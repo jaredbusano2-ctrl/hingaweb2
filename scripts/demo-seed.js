@@ -3,7 +3,7 @@
 // Usage: npx supabase db reset && node scripts/demo-seed.js
 // Applies the SQL through `docker exec` into the local Supabase db container (psql), so it needs
 // no extra npm packages. Scores and bands come from saw.js + scoring-config.js, never by hand.
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -59,13 +59,29 @@ function psql(sql, extra = []) {
   );
 }
 
-// ---- 2. Only once per reset ----
+// ---- 2. Reset existing demo records if present (idempotent re-seed) ----
 const already = psql(
   "select count(*) from auth.users where email like 'demo.student%@example.test';",
   ['-t', '-A'],
 ).trim();
-if (already !== '0')
-  fail('demo records are already loaded. Run `npx supabase db reset` first, then run this again.');
+if (already !== '0') {
+  console.log('demo-seed: clearing existing demo records for idempotent re-seed...');
+  psql(`
+    SET session_replication_role = 'replica';
+    delete from public.crisis_events where id in ('ddddddd1-0000-4000-8000-000000000001', 'ddddddd1-0000-4000-8000-000000000002');
+    delete from public.crisis_items where id in ('ccccccc1-0000-4000-8000-000000000001', 'ccccccc1-0000-4000-8000-000000000002', 'ccccccc1-0000-4000-8000-000000000003');
+    update public.crisis_items set is_active = true where set_version = 'v0-placeholder';
+    delete from public.resources where title in ('Problems at school', 'Family', 'Self-care', 'Believing in yourself', 'Friendships', 'Social media', 'Young carers');
+    delete from public.office_tags where request_id in (select id from public.support_requests where student_id in (select id from auth.users where email like 'demo.student%@example.test' or email = 'student.full@example.test'));
+    delete from public.support_requests where student_id in (select id from auth.users where email like 'demo.student%@example.test' or email = 'student.full@example.test');
+    delete from public.checkins where student_id in (select id from auth.users where email like 'demo.student%@example.test' or email = 'student.full@example.test');
+    delete from public.consent_records where student_id in (select id from auth.users where email like 'demo.student%@example.test');
+    delete from auth.identities where user_id in (select id from auth.users where email like 'demo.student%@example.test');
+    delete from public.students where id in (select id from auth.users where email like 'demo.student%@example.test');
+    delete from auth.users where email like 'demo.student%@example.test';
+    SET session_replication_role = 'origin';
+  `);
+}
 
 // ---- 3. Helpers ----
 const q = (v) => (v === null || v === undefined ? 'null' : `'${String(v).replace(/'/g, "''")}'`);
@@ -117,7 +133,7 @@ const STUDENTS = [
   ['Jasmine Aquino', 12, 'GAS-A', 'Mr. Noel Sy', 'assent'],
   ['Kevin Bautista', 11, 'TVL-A', 'Mr. Ben Lim', 'withdrawn'],
 ].map(([full_name, grade_level, section, class_adviser, consent], i) => ({
-  id: randomUUID(),
+  id: `d0000001-0000-4000-8000-${String(i + 1).padStart(12, '0')}`,
   email: `demo.student${String(i + 1).padStart(2, '0')}@example.test`,
   meta: { account_type: 'student', full_name, grade_level, section, class_adviser },
   consent,
@@ -137,6 +153,14 @@ for (const s of STUDENTS) {
       `update public.consent_records set status = 'withdrawn' where student_id = ${q(s.id)} and type = 'parental';`,
     );
 }
+
+// Staff 2FA (TOTP) factors for dev accounts
+sql.push(`
+delete from auth.mfa_factors where user_id in ('55555555-5555-4555-8555-555555555555', '66666666-6666-4666-8666-666666666666');
+insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret) values
+  ('55555555-5555-4555-8555-000000000001', '55555555-5555-4555-8555-555555555555', 'HingaWeb', 'totp', 'verified', now(), now(), 'LYTWDANUXHFOBZV6BHL2DMFYBRYNLSHY'),
+  ('66666666-6666-4666-8666-000000000001', '66666666-6666-4666-8666-666666666666', 'HingaWeb', 'totp', 'verified', now(), now(), '3JORNPGNDACBJT2KXDHY5GGARTSQIPLN');
+`);
 
 // ---- 5. Check-ins (backdated: the stamp trigger is off only while these rows go in) ----
 // Ana Reyes (student.full): 14 check-ins over the last 6 weeks, so My Trends has a real shape.
@@ -355,8 +379,13 @@ sql.push(
 
 // ---- 11. Apply ----
 psql(sql.join('\n\n') + '\n');
+const DEV_TOTP = {
+  'guidance.one@example.test': 'LYTWDANUXHFOBZV6BHL2DMFYBRYNLSHY',
+  'admin.one@example.test': '3JORNPGNDACBJT2KXDHY5GGARTSQIPLN',
+};
+writeFileSync(join(ROOT, '.dev-totp.json'), JSON.stringify(DEV_TOTP, null, 2));
 console.log(
   `demo-seed: added ${STUDENTS.length} students, ${checkinRows.length} check-ins (${ANA_CHECKINS.length} for student.full), ` +
     `${REQUESTS.length} support requests (bands ${[...bands].join(', ')}), 3 sample crisis items, 2 crisis events, ` +
-    `${RESOURCES.length} published resources, and YoungMinds links on the ${SEED_LINKS.length} seed resources.`,
+    `${RESOURCES.length} published resources, YoungMinds links on the ${SEED_LINKS.length} seed resources, and staff 2FA credentials.`,
 );

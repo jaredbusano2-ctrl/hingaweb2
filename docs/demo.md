@@ -78,7 +78,8 @@ node scripts/dev-enrol-totp.js   # staff authenticator secrets (a reset clears t
 ```
 
 The script uses `docker exec` with `psql` inside the local `supabase_db_<project_id>` container, so
-it needs no extra packages. It runs only once per reset; a second run stops with a message.
+it needs no extra packages. Running it again clears the demo records and loads them fresh
+(`npm run db:seed` does the same).
 
 ### What it adds
 
@@ -103,6 +104,9 @@ it needs no extra packages. It runs only once per reset; a second run stops with
     "Sleep and routine" stays the draft.
   - 7 more published guides are added, each titled to match its page: Problems at school, Family,
     Self-care, Believing in yourself, Friendships, Social media, Young carers.
+- **Staff authenticator secrets:** `guidance.one` and `admin.one` get a TOTP factor with a fixed
+  secret, saved to `.dev-totp.json` (git-ignored). In the dev server, the staff verify screen shows
+  the current code for these two accounts and also accepts `123456`.
 
 Demo guides link to YoungMinds (UK); the guidance office chooses the real library before the pilot.
 

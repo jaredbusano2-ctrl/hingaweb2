@@ -24,6 +24,7 @@
     "check:bundle": "node scripts/check-bundle.js",
     "backup": "node scripts/backup.js",
     "ahp": "node scripts/ahp.js",
+    "db:seed": "node scripts/demo-seed.js",
     "build:vercel": "node scripts/vercel-build.js"
   },
   "dependencies": {

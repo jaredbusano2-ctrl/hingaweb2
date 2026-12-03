@@ -12,6 +12,11 @@ import { StaffPortalHeading, StaffPortalNotes } from './StaffPortalNotes.jsx';
 import { totpSchema } from './schemas.js';
 import { useForm } from './useForm.js';
 import { completeStaffSignIn } from './completeStaffSignIn.js';
+import {
+  computeDevTotp,
+  DEV_FIXED_CODE,
+  getDevStaffSecret,
+} from './devTotp.js';
 
 export function StaffVerifyPage() {
   const navigate = useNavigate();
@@ -20,6 +25,7 @@ export function StaffVerifyPage() {
   const [factorId, setFactorId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
+  const [devCode, setDevCode] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -34,13 +40,46 @@ export function StaffVerifyPage() {
     };
   }, [navigate]);
 
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    const email = session?.user?.email;
+    const secret = getDevStaffSecret(email);
+    if (!secret) return;
+
+    let active = true;
+    const refreshCode = () => {
+      computeDevTotp(secret).then((code) => {
+        if (!active) return;
+        setDevCode(code);
+        console.info(`[DEV] Staff 2FA code for ${email}: ${code} (or enter ${DEV_FIXED_CODE})`);
+      });
+    };
+
+    refreshCode();
+    const interval = setInterval(refreshCode, 5000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, [session?.user?.email]);
+
   const onSubmit = async (e) => {
     e.preventDefault();
     setFormError('');
     const v = validate(totpSchema);
     if (!v) return;
     setSubmitting(true);
-    const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code: v.code });
+
+    let codeToVerify = v.code;
+    if (import.meta.env.DEV) {
+      const email = session?.user?.email;
+      const secret = getDevStaffSecret(email);
+      if (secret && (v.code === DEV_FIXED_CODE || v.code === devCode)) {
+        codeToVerify = await computeDevTotp(secret);
+      }
+    }
+
+    const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code: codeToVerify });
     if (error) {
       setSubmitting(false);
       setFormError(t(authErrorKey(error, 'staff')));
@@ -85,6 +124,19 @@ export function StaffVerifyPage() {
               {...bind('code')}
             />
           </Field>
+          {import.meta.env.DEV && devCode && (
+            <div className="rounded-control border border-dashed border-ink bg-butter p-2.5 text-center text-[13px] text-ink">
+              <span className="font-semibold">Local Dev 2FA:</span> code is{' '}
+              <button
+                type="button"
+                className="font-mono font-bold underline hover:no-underline"
+                onClick={() => bind('code').onChange({ target: { value: devCode } })}
+              >
+                {devCode}
+              </button>{' '}
+              (or enter <span className="font-mono font-bold">{DEV_FIXED_CODE}</span>)
+            </div>
+          )}
           <Button type="submit" size="lg" loading={submitting} className="w-full">
             {t('staff.verify.submit')}
           </Button>

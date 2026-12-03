@@ -875,3 +875,33 @@ container. **Fix (test environment only):** `src/test/setupTests.js` replaces
 `@lottiefiles/dotlottie-react` with a no-op in unit tests. No test checks the animation (it is
 decorative and aria-hidden); e2e still runs the real player. No app code or test expectation
 changed. Verify passes in the Linux container (57 files, 321 tests).
+
+## Dev shortcuts: staff 2FA codes and a repeatable demo seed (branch dev-staff-2fa, 2026-12-03)
+
+Found uncommitted on `ui-cbf-visible` next to that feature and moved to its own branch. Local
+development only; no app behaviour changes outside the dev server.
+- **Staff verify screen (dev server only):** `src/features/auth/devTotp.js` holds fixed TOTP secrets
+  for `guidance.one` and `admin.one`. On `/staff/verify` the current code shows in a box (press it to
+  fill the field) and is logged to the console every 5 s; `123456` is also accepted and swapped for
+  the real code before it is sent. Behind `import.meta.env.DEV`: the production build contains
+  neither the secrets nor the box (checked by searching `dist/`). The swap only works where the
+  factor uses these known secrets, i.e. the seeded local accounts.
+- **`scripts/demo-seed.js`:** inserts those two factors directly into `auth.mfa_factors` and writes
+  `.dev-totp.json`. A second run now clears the demo records and loads them again (it used to stop).
+  Demo students get fixed IDs. New `npm run db:seed`. `docs/demo.md` updated.
+- **`scripts/verify-all-accounts.js`:** logs in to every seeded account in a browser and prints a
+  table (needs the dev server on port 5173). No npm script.
+- Fixed here: the verify box used `amber-*` classes, which `check:colours` forbids (and which the
+  theme does not define); it now uses `butter`/`ink`.
+- **Open questions for the team:**
+  - `scripts/dev-enrol-totp.js` already enrols these factors through the auth API. Keep both, or
+    drop one? (After the demo seed, `dev-enrol-totp.js` just reports "already enrolled".)
+  - The clear-out runs with `session_replication_role = 'replica'`, which also turns off foreign-key
+    cascades, so rows that point at deleted demo users or requests (audit entries, guide views) can
+    be left behind.
+  - The clear-out also deletes the check-ins and requests of `student.full` and the 7 demo guides by
+    title.
+  - Once this and `ui-cbf-visible` are both merged, the `already loaded` catch in
+    `e2e/suggestions/suggestions.spec.js` can go, since the seed no longer stops on a second run.
+- Checks (2026-12-03): lint, check:copy, check:colours, unit tests, build, check:bundle OK. **Not
+  run:** the seed, the inserted factors, and `verify-all-accounts.js` (Docker was not running).
