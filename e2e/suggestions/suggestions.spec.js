@@ -118,11 +118,12 @@ test.describe('ui-cbf-visible · suggested guides from the content-based ranking
     page.on('request', (r) => {
       if (r.url().includes('/functions/v1/rank-resources')) ranked.push(r.url());
     });
+    // click, not check: the page leaves for /crisis at once, so the tick cannot be confirmed here.
     await page
       .getByRole('region', { name: 'Please tell us if any of these apply' })
       .getByRole('checkbox')
       .first()
-      .check();
+      .click();
     await expect(page).toHaveURL(/\/crisis$/);
     await expect(page.getByRole('heading', { name: 'Help is available right now' })).toBeVisible();
     await expect(page.getByText('Suggested for you')).toHaveCount(0);

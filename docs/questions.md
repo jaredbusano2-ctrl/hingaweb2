@@ -910,5 +910,11 @@ guide's order and area, never a similarity number or a vector.
   `e2e/suggestions/suggestions.spec.js` (desktop only; loads the demo records): Hannah's check-in puts
   "Managing exam pressure" first, Bea's puts "Young carers" first, the top-3 chips, the home row, and
   no call on the way to `/crisis`, with axe on each page.
-- Checks (2026-12-03): lint, check:copy, check:colours, unit 331/331, build, check:bundle OK.
-  **The new e2e spec has not run yet** (Docker was not running).
+- Checks (2026-12-03): lint, check:copy, check:colours, unit 331/331, build, check:bundle OK. Full
+  e2e 02–09 passed the plan's way (reset + `dev-enrol-totp` per phase; 75 passed, mobile skips as
+  designed).
+- **E2E fix (test only, first run):** the suggestions spec's safety-tick test used `.check()`, which
+  waits to confirm the box is ticked; the app leaves for `/crisis` at once (the failure snapshot shows
+  "Help is available right now"), so it timed out. Now `.click()`, as in
+  `e2e/phase-05/checkin-crisis.spec.js`. No expectation changed. After the fix the suggestions spec
+  passed 5/5 (desktop).
