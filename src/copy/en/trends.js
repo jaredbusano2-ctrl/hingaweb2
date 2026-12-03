@@ -40,13 +40,21 @@ export const resourcesCopy = {
   chip: 'Private to your account • Only you can see this',
   title: 'Suggested for you',
   lead: 'Chosen by matching your latest check-in to the topics of each guide. You are never compared to other students.',
+  // ui-cbf-visible (user request 2026-10-13): the ranking made visible. Order only, never a number.
+  orderNote: 'The first guides match your latest check-in best.',
+  topMatch: 'Top match',
   filterLabel: 'Show guides about',
   all: 'All',
   noCheckin: {
-    title: 'Do a check-in first',
-    body: 'Suggestions are matched to your latest check-in. Until then, you can browse every guide.',
+    title: 'Do a check-in to get guides picked for you.',
     checkin: 'Start a check-in',
     guides: 'Browse all guides',
+  },
+  suggested: {
+    title: 'Suggested for you',
+    afterCheckin: 'Picked to match the check-in you just did.',
+    home: 'Picked to match your latest check-in.',
+    seeAll: 'See all suggestions',
   },
   emptyLibrary: {
     title: 'No guides have been published yet',

@@ -59,7 +59,8 @@ describe('ResourcesPage (Fig 13; 2.1.5.1.5)', () => {
         .map((h) => h.textContent),
     ).toEqual(RANKED.map((r) => r.title));
     expect(c.functions.invoke).toHaveBeenCalledWith('rank-resources', { body: {} });
-    expect(list.textContent).not.toMatch(/\d+%|0\.\d|match|score|similar/i);
+    // ui-cbf-visible (user request 2026-10-13): "Top match" is now allowed; numbers never are.
+    expect(list.textContent).not.toMatch(/\d+%|0\.\d|score|similar|band/i);
     expect(
       screen.getByText(
         'Chosen by matching your latest check-in to the topics of each guide. You are never compared to other students.',
@@ -82,6 +83,34 @@ describe('ResourcesPage (Fig 13; 2.1.5.1.5)', () => {
     expect(screen.getByText('No suggested guides on this topic')).toBeInTheDocument();
   });
 
+  it('on All, marks the first three guides "Top match" and says the first guides match best', async () => {
+    const four = [
+      ...RANKED,
+      { id: 'r4', title: 'Friendships', url: 'https://example.org/4', area: 'managing' },
+    ];
+    setup({ data: { basis: 'latest_checkin', resources: four }, error: null });
+    const user = userEvent.setup();
+    renderPage();
+    const items = within(await screen.findByRole('list')).getAllByRole('listitem');
+    expect(items.map((li) => within(li).queryByText('Top match') != null)).toEqual([
+      true,
+      true,
+      true,
+      false,
+    ]);
+    expect(
+      screen.getByText('The first guides match your latest check-in best.'),
+    ).toBeInTheDocument();
+    // A topic tab keeps the ranked order within that topic and drops the chip.
+    await user.click(screen.getByRole('radio', { name: 'Managing' }));
+    expect(
+      within(screen.getByRole('list'))
+        .getAllByRole('heading')
+        .map((h) => h.textContent),
+    ).toEqual(['When everything feels like too much', 'Friendships']);
+    expect(screen.queryByText('Top match')).toBeNull();
+  });
+
   it('records an owner-only view when a guide is opened', async () => {
     const c = setup({ data: { basis: 'latest_checkin', resources: RANKED }, error: null });
     const user = userEvent.setup();
@@ -99,7 +128,11 @@ describe('ResourcesPage (Fig 13; 2.1.5.1.5)', () => {
   it('with no check-in yet, points to a check-in and the unranked guides', async () => {
     setup({ data: { basis: 'none', resources: [] }, error: null });
     renderPage();
-    expect(await screen.findByText('Do a check-in first')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Do a check-in to get guides picked for you.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('list')).toBeNull(); // no unranked list posing as suggestions
+    expect(screen.queryByText('The first guides match your latest check-in best.')).toBeNull();
     expect(screen.getByRole('link', { name: 'Start a check-in' })).toHaveAttribute(
       'href',
       '/check-in',

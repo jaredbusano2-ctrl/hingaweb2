@@ -45,7 +45,9 @@ export function createMockSupabase() {
     // my_support_requests when it opens; user request 2026-10-11).
     rpc: vi.fn(async () => ({ data: null, error: null })),
     from: vi.fn(),
-    functions: { invoke: vi.fn() },
+    // Resolves to an empty answer unless a test sets its own (the saved check-in screen also asks
+    // rank-resources for suggestions; ui-cbf-visible, 2026-10-13).
+    functions: { invoke: vi.fn(async () => ({ data: null, error: null })) },
     channel: vi.fn(),
     removeChannel: vi.fn(),
     auth: {

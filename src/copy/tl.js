@@ -220,4 +220,18 @@ export const tl = {
       loadError: 'Hindi namin ma-load ang mga request mo ngayon.',
     },
   },
+  // /resources and "Suggested for you" (ui-cbf-visible, 2026-10-13; AI draft; no language switch there yet).
+  resources: {
+    orderNote: 'Ang mga unang guide ang pinakatugma sa pinakabago mong check-in.',
+    topMatch: 'Pinakatugma',
+    noCheckin: {
+      title: 'Mag-check-in para makakuha ng mga guide na pinili para sa iyo.',
+    },
+    suggested: {
+      title: 'Iminumungkahi para sa iyo',
+      afterCheckin: 'Pinili para tumugma sa check-in na kakagawa mo lang.',
+      home: 'Pinili para tumugma sa pinakabago mong check-in.',
+      seeAll: 'Tingnan lahat ng mungkahi',
+    },
+  },
 };
