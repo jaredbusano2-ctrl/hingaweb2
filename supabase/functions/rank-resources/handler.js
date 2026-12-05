@@ -1,8 +1,10 @@
 // rank-resources (2.1.5.1.5, 2.1.6.1.5; Equation 2). Ranks the published resources against the
 // caller's latest check-in. Every read uses the caller's JWT, so RLS decides what is visible
 // (2.2.6). Returns the order and each guide's area only: no similarity and no vectors.
+// Phase 13: a "doing well" check-in holds mood only, so there is nothing to match; the published
+// guides come back A to Z with basis 'general'.
 import { bearer, makeHttp } from '../_shared/http.js';
-import { rankResources } from '../_shared/cbf.js';
+import { generalResources, rankResources } from '../_shared/cbf.js';
 
 /**
  * @param {{ z: object, makeUserClient: (auth: string) => object, allowedOrigin?: string }} deps
@@ -12,14 +14,17 @@ export function makeRankResources({ z, makeUserClient, allowedOrigin = '*' }) {
   const Area = z.enum(['school_work', 'home_family', 'future', 'managing']);
   const Output = z
     .object({
-      basis: z.enum(['latest_checkin', 'none']),
+      basis: z.enum(['latest_checkin', 'general', 'none']),
       resources: z.array(
         z.object({ id: z.guid(), title: z.string(), url: z.string(), area: Area }).strict(),
       ),
     })
     .strict();
   const Rating = z.number().int().min(1).max(5);
-  const Checkin = z.object({ c1: Rating, c2: Rating, c3: Rating, c4: Rating });
+  const Checkin = z.union([
+    z.object({ c1: Rating, c2: Rating, c3: Rating, c4: Rating }),
+    z.object({ c1: z.null(), c2: z.null(), c3: z.null(), c4: z.null() }), // mood only
+  ]);
 
   return async function rank(req) {
     if (req.method === 'OPTIONS') return http.preflight();
@@ -47,6 +52,11 @@ export function makeRankResources({ z, makeUserClient, allowedOrigin = '*' }) {
       .not('verified_at', 'is', null);
     if (lib.error) return http.json({ error: 'read_failed' }, 500);
 
+    if (checkin.data.c1 === null) {
+      return http.json(
+        Output.parse({ basis: 'general', resources: generalResources(lib.data ?? []) }),
+      );
+    }
     return http.json(
       Output.parse({
         basis: 'latest_checkin',

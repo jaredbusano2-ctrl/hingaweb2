@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { studentLogin } from '../helpers/auth.js';
+import { answerCheckin } from '../helpers/checkin.js';
 
 // Needs the local stack AND `npx supabase functions serve`. Run right after `npx supabase db reset`
 // (the first test expects student.full to have no check-in yet). Adds rows, so it runs once.
@@ -41,13 +42,14 @@ test.describe('Phase 07 · support request (Figs 16, 17)', () => {
     page,
   }) => {
     await studentLogin(page, 'student.full@example.test');
-    const picks = ['Very much', 'Very much', 'Not at all', 'Not at all', 'Low', 'Quite a lot'];
-    const groups = page.getByRole('radiogroup');
-    for (let i = 0; i < picks.length; i += 1) {
-      // One question per screen (ui-interactive Part 2): answer the visible question, then Next.
-      await groups.first().getByRole('radio', { name: picks[i], exact: true }).click();
-      await page.getByRole('button', { name: 'Next' }).click();
-    }
+    await answerCheckin(page, {
+      mood: 'Low',
+      c1: 'Very much',
+      c2: 'Very much',
+      c3: 'Not at all',
+      c4: 'Not at all',
+      stress: 'Quite a lot',
+    });
     await page.getByRole('button', { name: 'Save check-in' }).click();
     await page.getByRole('button', { name: 'Continue to send a request' }).click();
     await expect(page).toHaveURL(/\/request$/);

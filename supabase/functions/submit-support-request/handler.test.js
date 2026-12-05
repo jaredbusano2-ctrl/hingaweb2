@@ -106,6 +106,19 @@ describe('submit-support-request (2.1.5.1.6; 2.1.6.1.4)', () => {
     });
   });
 
+  it('after a "doing well" check-in (mood only), sends For Review with no score, linked to it', async () => {
+    const { handler, service } = setup({
+      latest: { data: { id: CID, c1: null, c2: null, c3: null, c4: null }, error: null },
+    });
+    const res = await handler(post(BODY));
+    expect(res.status).toBe(200);
+    expect(service.rpc.mock.calls[0][1]).toMatchObject({
+      p_checkin_id: CID,
+      p_score: null,
+      p_band: 'FR',
+    });
+  });
+
   it.each([
     ['40001', 409, 'stale_checkin'],
     ['42501', 403, 'not_allowed'],

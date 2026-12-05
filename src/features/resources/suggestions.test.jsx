@@ -10,6 +10,7 @@ import userEvent from '@testing-library/user-event';
 import { Route } from 'react-router';
 import { renderWithAuth, fakeAuth, STUDENT_T2 } from '../../test/renderWithAuth.jsx';
 import { createMockSupabase, queryResult } from '../../test/mockSupabase.js';
+import { OKAY_ANSWERS, answerCheckin } from '../../test/answerCheckin.js';
 
 const mock = vi.hoisted(() => ({ client: null }));
 vi.mock('../../lib/supabase.js', () => ({
@@ -57,12 +58,8 @@ function setupClient({
 }
 const rankCalls = (c) => c.functions.invoke.mock.calls.filter(([n]) => n === 'rank-resources');
 
-async function saveCheckin(user) {
-  const picks = ['Very much', 'Not at all', 'Not at all', 'Very much', 'Okay', 'A little'];
-  for (const pick of picks) {
-    await user.click(within(screen.getByRole('radiogroup')).getByRole('radio', { name: pick }));
-    await user.click(screen.getByRole('button', { name: 'Next' }));
-  }
+async function saveCheckin(user, answers = { ...OKAY_ANSWERS, c1: 'Very much' }) {
+  await answerCheckin(user, answers);
   await user.click(screen.getByRole('button', { name: 'Save check-in' }));
 }
 
@@ -102,6 +99,25 @@ describe('Suggested for you after a check-in', () => {
     expect(within(section).getAllByRole('link', { name: /Read guide/ })).toHaveLength(3);
     expect(section.textContent).not.toMatch(/\d+%|0\.\d|score|similar|band|P[123]/i);
     expect(rankCalls(c)).toHaveLength(1);
+  });
+
+  it('after a "doing well" check-in, shows the general list as "Guides to keep handy" (Phase 13)', async () => {
+    const general = [...RANKED].sort((a, b) => a.title.localeCompare(b.title));
+    const c = setupClient({ ranking: { basis: 'general', resources: general } });
+    const user = userEvent.setup();
+    renderCheckin();
+    await saveCheckin(user, { mood: 'Very good' });
+    await screen.findByRole('heading', { name: 'Your check-in is saved' });
+    const section = await screen.findByRole('region', { name: 'Guides to keep handy' });
+    expect(
+      within(section)
+        .getAllByRole('heading', { level: 3 })
+        .map((h) => h.textContent),
+    ).toEqual(['Friendships', 'Managing exam pressure', 'Problems at school']);
+    expect(within(section).getByText('Here whenever you want them.')).toBeVisible();
+    expect(screen.queryByRole('region', { name: 'Suggested for you' })).toBeNull();
+    expect(screen.queryByText('Top match')).toBeNull();
+    expect(c.functions.invoke).not.toHaveBeenCalledWith('evaluate-checkin', expect.anything());
   });
 
   it('waits for the help offer: suggestions show only after "Not now"', async () => {
@@ -180,6 +196,14 @@ describe('Suggested for you on the student home', () => {
         .map((h) => h.textContent),
     ).toEqual(['Managing exam pressure', 'Problems at school']);
     expect(within(section).getByText('Picked to match your latest check-in.')).toBeVisible();
+  });
+
+  it('after a "doing well" check-in the home shows no row (nothing is matched; Phase 13)', async () => {
+    const c = setupClient({ ranking: { basis: 'general', resources: RANKED } });
+    renderWithAuth(<Route path="/" element={<LandingPage />} />, { auth: student() });
+    await vi.waitFor(() => expect(rankCalls(c)).toHaveLength(1));
+    expect(screen.queryByRole('region', { name: 'Suggested for you' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Guides to keep handy' })).toBeNull();
   });
 
   it('a student without a check-in sees no row', async () => {

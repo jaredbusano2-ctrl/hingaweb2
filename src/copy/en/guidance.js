@@ -90,8 +90,9 @@ export const guidanceCopy = {
       },
       grayZone:
         'The score is within {gray} of a threshold, so the request went to For Review for a counselor to decide.',
+      // Phase 13: also after a mood-only check-in. Generic on purpose: mood is never shared (D-08).
       noCheckin:
-        'The student had no check-in when they sent this request, so it went to For Review with no score.',
+        'No check-in answers were shared with this request, so it went to For Review with no score.',
       provisional: 'These weights and thresholds are provisional until the scoring session.',
       retained:
         'Retained for audit. Not shown to the student. To check by hand: S is the sum of each weight times its rating.',

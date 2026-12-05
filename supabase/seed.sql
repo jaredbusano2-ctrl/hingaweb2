@@ -47,11 +47,13 @@ insert into public.consent_records (student_id, type, instrument_version) values
 update public.consent_records set status = 'withdrawn'
   where student_id = '44444444-4444-4444-8444-444444444444' and type = 'parental';
 
--- Crisis item set: placeholders until the guidance office co-designs the items (00 Section 11)
+-- Crisis item set: DRAFT for the three KII Round 3 concerns (harm to self, intent to harm others,
+-- abuse; Phase 13, docs/questions.md). Wording and the first two protocol steps wait for the
+-- guidance office (2026-12-16 review). Listed on screen in label order.
 insert into public.crisis_items (id, label, protocol_ref, set_version) values
-  ('aaaaaaa1-0000-4000-8000-000000000001', '[[GUIDANCE:crisis_item_1]]', '[[GUIDANCE:crisis_protocol_step_1]]', 'v0-placeholder'),
-  ('aaaaaaa1-0000-4000-8000-000000000002', '[[GUIDANCE:crisis_item_2]]', '[[GUIDANCE:crisis_protocol_step_2]]', 'v0-placeholder'),
-  ('aaaaaaa1-0000-4000-8000-000000000003', '[[GUIDANCE:crisis_item_3]]', '[[GUIDANCE:crisis_protocol_step_3]]', 'v0-placeholder');
+  ('aaaaaaa1-0000-4000-8000-000000000001', 'I am thinking about hurting myself or ending my life.', '[[GUIDANCE:protocol_harm_to_self]]', 'v1-draft'),
+  ('aaaaaaa1-0000-4000-8000-000000000002', 'I am thinking about hurting someone else.', '[[GUIDANCE:protocol_harm_to_others]]', 'v1-draft'),
+  ('aaaaaaa1-0000-4000-8000-000000000003', 'Someone is hurting me, or I do not feel safe.', 'Tell the Child Protection Committee or the principal, then refer to DSWD.', 'v1-draft');
 
 -- Resources (dev only; example.org is a reserved test domain). Last one is unpublished.
 insert into public.resources (id, title, url, attributes, verified_by) values

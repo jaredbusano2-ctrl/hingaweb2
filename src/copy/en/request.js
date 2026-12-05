@@ -13,6 +13,9 @@ export const requestCopy = {
     adviser: 'Your class adviser',
     answers: 'Your four answers from your latest check-in on {date}',
     noAnswers: 'You have no check-in yet, so no answers are shared.',
+    // Phase 13: a "doing well" check-in asks only how you are feeling, which is never shared.
+    moodOnly:
+      'Your latest check-in on {date} asked only how you were feeling, so no answers are shared.',
     concern: 'The kind of concern you choose below',
     note: 'Anything you write in the note below',
     when: 'That you asked for support, and when you sent it',

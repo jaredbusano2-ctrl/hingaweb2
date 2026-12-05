@@ -46,6 +46,11 @@ select throws_ok($$ insert into public.resources (title, url, attributes)
 select lives_ok($$ insert into public.crisis_items (label, protocol_ref, set_version)
                    values ('[[GUIDANCE:crisis_item_4]]', '[[GUIDANCE:crisis_protocol_step_4]]', 'v0-placeholder') $$,
   'admin publishes a crisis item');
+-- Phase 13 (Tables 13, 14): every item names its protocol step
+select throws_ok($$ insert into public.crisis_items (label, set_version) values ('No step', 'v1-draft') $$,
+  '23502', null, 'an item without a protocol step is refused');
+select throws_ok($$ insert into public.crisis_items (label, protocol_ref, set_version) values ('Blank step', '  ', 'v1-draft') $$,
+  '23514', null, 'a blank protocol step is refused');
 select lives_ok($$ update public.crisis_items set is_active = false where label = '[[GUIDANCE:crisis_item_4]]' $$,
   'admin retires a crisis item');
 select throws_ok($$ update public.crisis_items set is_active = true where label = '[[GUIDANCE:crisis_item_4]]' $$,

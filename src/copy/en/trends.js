@@ -56,6 +56,12 @@ export const resourcesCopy = {
     home: 'Picked to match your latest check-in.',
     seeAll: 'See all suggestions',
   },
+  // Phase 13: after a "doing well" check-in there is nothing to match, so the guides come A to Z.
+  general: {
+    title: 'Guides to keep handy',
+    afterCheckin: 'Here whenever you want them.',
+    note: 'Your latest check-in said you are doing well, so these guides are not matched to it.',
+  },
   emptyLibrary: {
     title: 'No guides have been published yet',
     body: 'The guidance office adds guides here after checking them.',

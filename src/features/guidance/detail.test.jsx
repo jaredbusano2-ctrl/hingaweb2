@@ -131,7 +131,8 @@ describe('RequestDetailPage (Fig 23; 2.1.3.6; 2.1.3.7)', () => {
       },
     });
     expect(
-      await screen.findByText(/had no check-in when they sent this request/),
+      // Phase 13: the same words after a mood-only check-in, so they say nothing about mood.
+      await screen.findByText(/No check-in answers were shared with this request/),
     ).toBeInTheDocument();
   });
 

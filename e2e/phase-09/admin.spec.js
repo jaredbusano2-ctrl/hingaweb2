@@ -99,6 +99,7 @@ test.describe('Phase 09 · administrator console (Figs 27-33)', () => {
     await page.getByRole('button', { name: 'Add agreed item' }).click();
     const dialog = page.getByRole('dialog', { name: 'Add agreed item' });
     await dialog.getByLabel('Item text').fill('E2E agreed item');
+    await dialog.getByLabel('Protocol step', { exact: true }).fill('Call the counselor on duty.'); // required (Phase 13)
     await dialog.getByLabel('Set version').fill('v-e2e');
     await dialog.getByRole('checkbox').check();
     await dialog.getByRole('button', { name: 'Add item' }).click();
@@ -115,11 +116,13 @@ test.describe('Phase 09 · administrator console (Figs 27-33)', () => {
     await page.getByRole('button', { name: 'Retire item' }).click();
     await expect(page.getByText('Saved.')).toBeVisible();
     // "Saved." is still on screen from adding the item; wait until the retire itself is stored.
-    await expect(
-      page.getByRole('button', { name: 'Retire the item E2E agreed item' }),
-    ).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Retire the item E2E agreed item' })).toHaveCount(
+      0,
+    );
     await s.reload();
-    await expect(s.getByLabel('[[GUIDANCE:crisis_item_1]]')).toBeVisible();
+    await expect(
+      s.getByLabel('I am thinking about hurting myself or ending my life.'),
+    ).toBeVisible();
     await expect(s.getByLabel('E2E agreed item')).toHaveCount(0);
     await other.close();
   });

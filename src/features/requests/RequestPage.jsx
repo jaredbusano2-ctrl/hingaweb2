@@ -206,7 +206,9 @@ export function RequestPage() {
         <div className="rounded-control bg-surface-muted px-3">
           <Checkbox
             id="ack"
-            label={checkin ? t('request.ack.withAnswers') : t('request.ack.withoutAnswers')}
+            label={
+              hasAnswers(checkin) ? t('request.ack.withAnswers') : t('request.ack.withoutAnswers')
+            }
             checked={ack}
             onChange={setAck}
             disabled={!ready}
@@ -247,6 +249,11 @@ export function RequestPage() {
   );
 }
 
+/** A "doing well" check-in (Phase 13) holds mood only, which is never shared: no answers to show. */
+function hasAnswers(checkin) {
+  return checkin != null && checkin.c1 != null;
+}
+
 function WillSee({ account, checkin }) {
   const rows = [
     [t('request.will.name'), account.full_name],
@@ -270,11 +277,13 @@ function WillSee({ account, checkin }) {
       <div>
         <p className="flex items-center gap-2 text-ink-muted">
           <CircleCheck aria-hidden="true" className="size-4 shrink-0 text-ink" />
-          {checkin
-            ? t('request.will.answers', { date: formatDate(checkin.created_at) })
-            : t('request.will.noAnswers')}
+          {!checkin
+            ? t('request.will.noAnswers')
+            : hasAnswers(checkin)
+              ? t('request.will.answers', { date: formatDate(checkin.created_at) })
+              : t('request.will.moodOnly', { date: formatDate(checkin.created_at) })}
         </p>
-        {checkin && (
+        {hasAnswers(checkin) && (
           <ul className="mt-2 flex flex-col gap-1 rounded-control bg-surface-muted p-3 text-[14px]">
             {CRITERION_ITEMS.map((item) => (
               <li key={item.column}>

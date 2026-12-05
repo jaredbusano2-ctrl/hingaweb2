@@ -140,21 +140,22 @@ for (const s of STUDENTS) {
 
 // ---- 5. Check-ins (backdated: the stamp trigger is off only while these rows go in) ----
 // Ana Reyes (student.full): 14 check-ins over the last 6 weeks, so My Trends has a real shape.
+// Phase 13: a mood of Good (4) or Very good (5) ends the check-in, so those rows hold mood only.
 const ANA_CHECKINS = [
   // [days ago, c1, c2, c3, c4, mood, stress, note]
-  [41, 2, 2, 1, 2, 4, 2, null],
-  [38, 2, 3, 2, 2, 4, 3, null],
+  [41, null, null, null, null, 4, null, null],
+  [38, null, null, null, null, 4, null, null],
   [35, 3, 3, 2, 2, 3, 3, 'Quiz week. Tired but okay.'],
   [32, 3, 4, 2, 3, 3, 4, null],
   [29, 4, 4, 3, 3, 2, 4, 'Too many deadlines at once.'],
   [26, 3, 4, 3, 3, 2, 4, null],
   [22, 3, 3, 2, 3, 3, 3, null],
   [19, 2, 3, 2, 2, 3, 3, 'Talked to my sister, felt better.'],
-  [15, 2, 2, 2, 2, 4, 2, null],
+  [15, null, null, null, null, 4, null, null],
   [12, 3, 3, 3, 2, 3, 3, null],
   [9, 3, 4, 3, 3, 2, 4, null],
   [6, 2, 3, 2, 3, 3, 3, null],
-  [3, 2, 2, 2, 2, 4, 2, 'Good week overall.'],
+  [3, null, null, null, null, 4, null, 'Good week overall.'],
   [1, 3, 3, 2, 2, 3, 3, null],
 ];
 const checkinRows = [];
@@ -174,7 +175,7 @@ const S = Object.fromEntries(STUDENTS.map((s) => [s.meta.full_name.split(' ')[0]
 addCheckin(S.Bea, [4, 4, 4, 3, 3, 2, 5, null], '12:15'); // expect P1
 addCheckin(S.Carlo, [5, 3, 3, 2, 2, 3, 3, null], '10:05'); // expect P2
 addCheckin(S.Dana, [3, 4, 4, 4, 3, 1, 4, null], '14:20'); // expect P1
-addCheckin(S.Elijah, [6, 2, 1, 2, 1, 4, 2, null], '08:30'); // expect P3
+addCheckin(S.Elijah, [6, 2, 1, 2, 1, 3, 2, null], '08:30'); // expect P3 (mood Okay: Phase 13)
 addCheckin(S.Faith, [2, 2, 2, 3, 3, 3, 3, null], '13:40'); // expect For Review (gray zone)
 addCheckin(S.Gabriel, [2, 3, 3, 2, 3, 3, 3, null], '09:50'); // expect P2
 
@@ -263,23 +264,11 @@ sql.push(
 sql.push(asGuidance(open('r1')));
 sql.push('drop table demo_req;');
 
-// ---- 8. Crisis items: retire the placeholders, add three sample items ----
-const PROTOCOL =
-  'Notify the guidance associate on duty and follow the school crisis protocol (sample)';
+// ---- 8. Crisis items: the seed's v1-draft set (Phase 13), so none are added or retired ----
 const ITEMS = [
-  [
-    'ccccccc1-0000-4000-8000-000000000001',
-    'I am being harmed or I do not feel safe at home (sample)',
-  ],
-  ['ccccccc1-0000-4000-8000-000000000002', 'I am thinking of hurting myself (sample)'],
-  ['ccccccc1-0000-4000-8000-000000000003', 'I am thinking of ending my life (sample)'],
+  ['aaaaaaa1-0000-4000-8000-000000000003', 'Someone is hurting me, or I do not feel safe.'],
+  ['aaaaaaa1-0000-4000-8000-000000000001', 'I am thinking about hurting myself or ending my life.'],
 ];
-sql.push(
-  "update public.crisis_items set is_active = false where label like '[[GUIDANCE:crisis_item_%' and is_active;",
-);
-sql.push(
-  `insert into public.crisis_items (id, label, protocol_ref, set_version) values\n  ${ITEMS.map(([id, label]) => `(${q(id)}, ${q(label)}, ${q(PROTOCOL)}, 'demo-v1')`).join(',\n  ')};`,
-);
 
 // ---- 9. Two crisis events: one active, one acknowledged and resolved ----
 sql.push(
@@ -357,6 +346,6 @@ sql.push(
 psql(sql.join('\n\n') + '\n');
 console.log(
   `demo-seed: added ${STUDENTS.length} students, ${checkinRows.length} check-ins (${ANA_CHECKINS.length} for student.full), ` +
-    `${REQUESTS.length} support requests (bands ${[...bands].join(', ')}), 3 sample crisis items, 2 crisis events, ` +
+    `${REQUESTS.length} support requests (bands ${[...bands].join(', ')}), 2 crisis events (on the v1-draft items), ` +
     `${RESOURCES.length} published resources, and YoungMinds links on the ${SEED_LINKS.length} seed resources.`,
 );

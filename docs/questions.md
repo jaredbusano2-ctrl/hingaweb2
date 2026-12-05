@@ -957,3 +957,77 @@ scoring order waits for the raters. Phases 13, 14 and 12 follow, in that order.
 - Checks (2026-12-05): verify 338/338, test:db 10 files (169 tests), e2e phase 02 and 04 passed
   (33). A first e2e run alongside `verify` failed one axe check on `/login` (colours caught mid
   fade-in) and one unit test timed out; both pass when run on their own. Run them one at a time.
+
+## Phase 13: the check-in follows the Rizalian Wellness Check (branch phase-13-checkin-branching, user decision, 2026-12-06)
+
+Source: the implementation plan's Phase 13 (2.1.3.11, 2.1.3.12, 2.1.3.15) and Phase 11 decision 1.
+**All new student wording is a draft taken from the plan, for the guidance office review on
+16 December 2026** (the user: "draft it, mark it provisional"; mood Good or Very good = doing well).
+`CHECKIN_ITEMS_STATUS` stays `'provisional'`, so `build:pilot` still fails until the office approves.
+
+- **The flow** (`checkinSteps()` in `src/config/checkin-items.js`): the opening question is now
+  "How are you feeling?" (the mood column, was "How has your mood been today?").
+  - **Good or Very good (stored 4 or 5, `DOING_WELL_MIN`):** "Glad you are doing well." with the
+    optional note, then Save. The row holds mood (and the note) only. `evaluate-checkin` is not
+    called and nothing is scored. The saved screen shows "Guides to keep handy": the published
+    guides A to Z (`rank-resources` answers `basis: 'general'`), not matched to anything.
+  - **Very low, Low or Okay:** C1, C2, C3 (each with the line "What is taking up the most space for
+    you right now?"), C4, stress, a Safety step, the note, then the existing prompt and request
+    flow. All six are saved, as before.
+- **Design note, for the review:** the plan's "What's taking up the most space?" is shown above each
+  of C1 to C3, and **each is still rated 1 to 5**, because Equation 1 and the guide ranking need all
+  three. One question where the student picks an area would need a new scoring rule from the raters.
+- **Safety items stay on every screen of both paths** (the October 11 decision), so a student who is
+  doing well can still tick one. The Safety step on the longer path is a pointer to them ("One more
+  thing before you finish"), not a second copy.
+- **Stepper:** `StepDots` is replaced by a labelled stepper (Feeling, Concerns, Safety, Note; only
+  Feeling and Note on the short path), an `<ol aria-label="Check-in steps">` with
+  `aria-current="step"`. "Question n of m" stays under it. The progress line now reads
+  "{answered} of {total} answered" (1 or 6).
+- **Schema** (migration `20261206000100_checkin_branching.sql`):
+  - `checkins`: c1..c4 nullable, mood NOT NULL, and a CHECK that a row is mood only or has all of
+    c1..c4 and stress. **The migration assumes no existing row has an empty mood** (true for the
+    seed and the demo; the pilot has not started). Old rows with mood 4 or 5 and ratings stay valid.
+  - `crisis_items.protocol_ref` and `crisis_events.protocol_ref` are NOT NULL (Tables 13 and 14), with
+    a check that the step has at least 2 characters. The admin "Add agreed item" dialog now requires
+    it ("Protocol step", was "(optional)").
+  - `create_support_request()` refuses a score or a band other than For Review when the check-in has
+    no ratings (as it already did with no check-in).
+- **Edge Functions:** `rank-resources` returns the general list for a mood-only check-in;
+  `evaluate-checkin` returns no prompt; `submit-support-request` sends the request to For Review with
+  no score. The disclosed copy then has empty c1..c4. Mood is never shared, so the request screen
+  says "Your latest check-in on {date} asked only how you were feeling, so no answers are shared."
+  and the guidance detail says "No check-in answers were shared with this request, so it went to For
+  Review with no score." (one sentence for both cases, so it says nothing about mood).
+- **Crisis items, v1-draft** (`supabase/seed.sql`, same ids, `set_version = 'v1-draft'`), for the
+  three KII Round 3 concerns. Wording is a draft for December 16:
+  1. "I am thinking about hurting myself or ending my life." Protocol: `[[GUIDANCE:protocol_harm_to_self]]`
+  2. "I am thinking about hurting someone else." Protocol: `[[GUIDANCE:protocol_harm_to_others]]`
+  3. "Someone is hurting me, or I do not feel safe." Protocol: "Tell the Child Protection Committee
+     or the principal, then refer to DSWD." (from the plan)
+
+  **Question for the guidance office:** the protocol steps for items 1 and 2. The placeholder count
+  went from 31 to 27 (`docs/placeholders.md`).
+- **Branching map:** `node scripts/branching-map.js` writes `docs/branching.md` (a Mermaid flow, each
+  screen's wording and answers, the safety items and their protocol steps, and four questions for
+  December 16). It is built from the live config, copy and seed; a unit test fails if the file is
+  out of date.
+- **Demo seed:** Ana's four Good check-ins are now mood only, Elijah's request check-in has mood Okay
+  (so it still bands P3), and the demo uses the v1-draft crisis items instead of adding "(sample)"
+  items. **This will conflict with the unmerged `dev-staff-2fa` branch, which also edits
+  `scripts/demo-seed.js`.**
+- **Translations:** AI drafts in `ceb.js` and `tl.js` for the 14 new student keys, with rows in
+  `docs/translation-sheet.csv` (now 171 rows). They need a native speaker's check like the rest.
+- **Tests:** `answerCheckin()` helpers (`src/test/answerCheckin.js`, `e2e/helpers/checkin.js`) read
+  each screen's question and tap the answer given for it, so specs no longer depend on the screen
+  order. New unit tests for the branching, the stepper, the general list, the mood-only request, and
+  the required protocol step. New pgTAP cases in 02, 03, 04 and 06. New e2e: the doing-well path saves
+  mood only, never calls `evaluate-checkin`, and shows "Guides to keep handy".
+- **For the manuscript (team):** Fig 11 and 2.1.3.11 describe the two paths; Tables 13 and 14 now
+  match the schema (protocol step required).
+- Checks (2026-12-06): verify 358/358 (check:copy OK in 3 languages, check:colours, build, check:bundle),
+  test:db 10 files (180 tests), e2e 02–09 and suggestions passed the plan's way (reset +
+  `dev-enrol-totp` per phase; 81 passed, mobile skips as before). The first e2e run found two test
+  problems, both fixed: the e2e `answerCheckin()` read the page before it had loaded and skipped the
+  first question (it now waits for the first screen), and phase 09's "Protocol step" label also
+  matched the confirm checkbox (now an exact match).

@@ -83,6 +83,26 @@ describe('rank-resources (2.1.5.1.5; 2.1.6.1.5)', () => {
     expect(calls.resources).toEqual([]);
   });
 
+  it('after a "doing well" check-in (mood only), sends every published guide A to Z, basis general', async () => {
+    const { handler, calls } = fake({
+      latest: { data: { c1: null, c2: null, c3: null, c4: null }, error: null },
+    });
+    const body = await (await handler(post())).json();
+    expect(body.basis).toBe('general');
+    expect(body.resources.map((r) => r.title)).toEqual([
+      'Managing exam pressure',
+      'Talking to family about money worries',
+      'When everything feels like too much',
+    ]);
+    expect(body.resources[1]).toEqual({
+      id: LIB[1].id,
+      title: LIB[1].title,
+      url: LIB[1].url,
+      area: 'home_family',
+    });
+    expect(calls.resources).toContainEqual(['not', 'verified_at', 'is', null]); // published only
+  });
+
   it('fails with no detail when a read fails', async () => {
     const { handler } = fake({ lib: { data: null, error: { message: 'boom' } } });
     const res = await handler(post());

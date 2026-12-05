@@ -65,6 +65,20 @@ describe('evaluate-checkin (2.1.5.1.7; N-01)', () => {
     ]);
   });
 
+  it('a "doing well" check-in (mood only) is never scored: no prompt (Phase 13)', async () => {
+    const { handler } = setup({ data: { c1: null, c2: null, c3: null, c4: null }, error: null });
+    const res = await handler(post({ checkin_id: ID }));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ prompt: null });
+  });
+
+  it('a row with only some ratings is refused, never half-scored', async () => {
+    const { handler } = setup({ data: { c1: 5, c2: null, c3: null, c4: null }, error: null });
+    const res = await handler(post({ checkin_id: ID }));
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ error: 'read_failed' });
+  });
+
   it('returns 404 when RLS hides the row (not the owner, or staff)', async () => {
     const { handler } = setup({ data: null, error: null });
     const res = await handler(post({ checkin_id: ID }));

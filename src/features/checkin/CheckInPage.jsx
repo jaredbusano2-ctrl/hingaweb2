@@ -1,6 +1,8 @@
 // Fig 11 · private check-in (2.1.5.1.3, 2.1.5.1.4, 2.1.5.1.7, 2.1.6.2.7; D-08, D-09; N-01).
 // Owner-only: the row is written with the student's own session and RLS. No score is ever shown.
 // Ticking a crisis item opens /crisis at once (no server wait) and sends the event in the background.
+// Phase 13: the Rizalian Wellness Check (2.1.3.11). Mood first; a student who is doing well gets an
+// encouraging message and the note, and only mood is saved (nothing scored). See docs/branching.md.
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import {
@@ -17,7 +19,14 @@ import {
   Smile,
 } from 'lucide-react';
 import { t } from '../../copy/index.js';
-import { CHECKIN_ITEMS, storedValue } from '../../config/checkin-items.js';
+import {
+  STAGES,
+  checkinSteps,
+  isDoingWell,
+  itemFor,
+  savedColumns,
+  storedValue,
+} from '../../config/checkin-items.js';
 import { supabase } from '../../lib/supabase.js';
 import { useAuth } from '../../lib/auth/useAuth.js';
 import {
@@ -53,6 +62,8 @@ const QUESTION_ICONS = {
   mood: Smile,
   stress: Gauge,
 };
+// The three concern questions share one lead: "What is taking up the most space?" (Phase 13).
+const CONCERN_COLUMNS = ['c1', 'c2', 'c3'];
 
 export function CheckInPage() {
   const navigate = useNavigate();
@@ -79,11 +90,15 @@ export function CheckInPage() {
     });
   };
   const answer = (column, value) => update({ answers: { ...draft.answers, [column]: value } });
-  // One question per screen (ui-interactive Part 2): steps 0-5 are the six questions in order,
-  // step 6 is the optional note and Save. The step lives in the in-memory draft, so it survives a
-  // trip to /crisis and back. Moving on is always manual (Next); nothing auto-advances.
-  const LAST = CHECKIN_ITEMS.length; // the note + Save step
+  // One question per screen (ui-interactive Part 2). Phase 13: the screens come from the answers so
+  // far (checkinSteps): mood, then either the note (doing well) or the concerns, coping, stress, a
+  // safety step, and the note. The last screen is always the note and Save. The step lives in the
+  // in-memory draft, so it survives a trip to /crisis and back. Moving on is always manual (Next).
+  const steps = checkinSteps(draft.answers);
+  const LAST = steps.length - 1; // the note + Save step
   const step = Math.min(Math.max(draft.step ?? 0, 0), LAST);
+  const current = steps[step];
+  const doingWell = isDoingWell(draft.answers);
   const goTo = (to, dir) => {
     moved.current = true;
     setDirection(dir);
@@ -95,10 +110,12 @@ export function CheckInPage() {
     // start at the new question (no outline: data-route-focus).
     stepHeading.current?.focus();
   }, [step]);
-  const complete = CHECKIN_ITEMS.every((i) => draft.answers[i.column] != null);
-  // Only the six questions count (not the note, not the safety items). No other number is shown.
+  const columns = savedColumns(draft.answers);
+  const complete = columns.every((c) => draft.answers[c] != null);
+  // Only this path's questions count (not the note, not the safety items). No other number is shown.
   const progress = t('checkin.progress', {
-    answered: CHECKIN_ITEMS.filter((i) => draft.answers[i.column] != null).length,
+    answered: columns.filter((c) => draft.answers[c] != null).length,
+    total: columns.length,
   });
 
   // While there is an unsaved answer or note, closing or reloading the tab asks first (the
@@ -127,8 +144,8 @@ export function CheckInPage() {
     setError('');
     setSaving(true);
     const row = { student_id: owner, note: draft.note.trim() === '' ? null : draft.note };
-    for (const item of CHECKIN_ITEMS)
-      row[item.column] = storedValue(item, draft.answers[item.column]);
+    // Mood only, or all six (Phase 11 decision 1). Answers left over from the other path stay out.
+    for (const column of columns) row[column] = storedValue(itemFor(column), draft.answers[column]);
     const { data, error: insertError } = await supabase
       .from('checkins')
       .insert(row)
@@ -142,6 +159,12 @@ export function CheckInPage() {
     // Saved. The prompt check runs on the server; only the prompt type comes back (N-01).
     clearDraft();
     setDraft(loadDraft(owner));
+    if (doingWell) {
+      // Nothing is scored after a "doing well" check-in, so there is no prompt to check.
+      setSaving(false);
+      setSaved(true);
+      return;
+    }
     const { data: result, error: fnError } = await supabase.functions.invoke('evaluate-checkin', {
       body: { checkin_id: data.id },
     });
@@ -179,13 +202,23 @@ export function CheckInPage() {
       <div className="flex flex-col gap-6">
         <SavedCard />
         {/* ui-cbf-visible: the top 3 guides for the check-in just saved (rank-resources). Shown
-            only here, after any help offer was answered; never on /crisis. */}
-        <SuggestedGuides limit={3} lead={t('resources.suggested.afterCheckin')} showLoading />
+            only here, after any help offer was answered; never on /crisis. Phase 13: after a
+            "doing well" check-in the guides are the general list, A to Z. */}
+        <SuggestedGuides
+          limit={3}
+          lead={t('resources.suggested.afterCheckin')}
+          generalLead={t('resources.general.afterCheckin')}
+          showLoading
+        />
         <MyRequests />
       </div>
     );
 
-  const item = step < LAST ? CHECKIN_ITEMS[step] : null;
+  const item = current.column ? itemFor(current.column) : null;
+  const questionSteps = steps.filter((s) => s.column);
+  const hintKey =
+    item?.hintKey ?? (CONCERN_COLUMNS.includes(item?.column) ? 'checkin.concernsHint' : null);
+  const NoteTitle = doingWell ? 'h3' : 'h2';
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-3">
@@ -197,7 +230,7 @@ export function CheckInPage() {
           {t('checkin.title')}
         </h1>
         <p className="text-base text-ink-muted">{t('checkin.lead')}</p>
-        <StepDots step={step} answers={draft.answers} />
+        <Stepper steps={steps} step={step} />
       </header>
 
       {/* Optional breathing exercise before the first question (Part 3). Skip moves focus on. */}
@@ -213,8 +246,8 @@ export function CheckInPage() {
             <ScaleButtons
               legendRef={stepHeading}
               name={item.column}
-              legend={`${step + 1}. ${t(item.textKey)}`}
-              hint={item.hintKey ? t(item.hintKey) : ''}
+              legend={`${questionSteps.indexOf(current) + 1}. ${t(item.textKey)}`}
+              hint={hintKey ? t(hintKey) : ''}
               options={item.scale}
               value={draft.answers[item.column] ?? null}
               onChange={(v) => answer(item.column, v)}
@@ -222,16 +255,42 @@ export function CheckInPage() {
               markAnswered
             />
           </Card>
-        ) : (
-          <Card>
+        ) : current.stage === 'safety' ? (
+          // Phase 13: the safety step points at the items below, which stay on every step.
+          <Card className="flex flex-col gap-2">
             <h2
               ref={stepHeading}
               tabIndex={-1}
               data-route-focus=""
+              className="text-[17px] font-semibold text-ink"
+            >
+              {t('checkin.safetyStep.title')}
+            </h2>
+            <p className="text-base text-ink-muted">{t('checkin.safetyStep.body')}</p>
+          </Card>
+        ) : (
+          <Card>
+            {doingWell && (
+              <div className="mb-5 flex flex-col gap-1">
+                <h2
+                  ref={stepHeading}
+                  tabIndex={-1}
+                  data-route-focus=""
+                  className="text-[20px] font-semibold text-ink"
+                >
+                  {t('checkin.doingWell.title')}
+                </h2>
+                <p className="text-base text-ink-muted">{t('checkin.doingWell.body')}</p>
+              </div>
+            )}
+            <NoteTitle
+              ref={doingWell ? undefined : stepHeading}
+              tabIndex={doingWell ? undefined : -1}
+              data-route-focus={doingWell ? undefined : ''}
               className="mb-4 text-[17px] font-semibold text-ink"
             >
               {t('checkin.note.title')}
-            </h2>
+            </NoteTitle>
             <Field id="checkin-note" label={t('checkin.note.label')} hint={t('checkin.note.hint')}>
               <Textarea
                 value={draft.note}
@@ -332,32 +391,43 @@ export function CheckInPage() {
 }
 
 /**
- * A row of dots, one per question (answered = filled, current = ringed), plus "Question n of 6".
- * No percentage. On the note step it shows the answered count instead. The dots are decorative.
+ * Phase 13 · the labeled stepper (the panel asked for one): the stages of this path only (doing
+ * well: Feeling, Note), finished stages with a check, the current one marked for screen readers
+ * (aria-current). On a question screen it also says "Question n of m". No percentage.
  */
-function StepDots({ step, answers }) {
-  const total = CHECKIN_ITEMS.length;
+function Stepper({ steps, step }) {
+  const stages = STAGES.filter((s) => steps.some((x) => x.stage === s));
+  const at = stages.indexOf(steps[step].stage);
+  const questions = steps.filter((s) => s.column);
+  const n = questions.indexOf(steps[step]) + 1;
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <ol aria-hidden="true" className="flex items-center gap-1.5">
-        {CHECKIN_ITEMS.map((it, i) => (
+    <div className="flex flex-col gap-2">
+      <ol aria-label={t('checkin.stepsLabel')} className="flex flex-wrap items-center gap-2">
+        {stages.map((s, i) => (
           <li
-            key={it.column}
+            key={s}
+            aria-current={i === at ? 'step' : undefined}
             className={cx(
-              'size-2.5 rounded-full border transition-colors duration-200',
-              answers[it.column] != null ? 'border-ink bg-ink' : 'border-ink-muted bg-transparent',
-              i === step && 'ring-2 ring-blush-strong ring-offset-1',
+              'flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] font-semibold transition-colors duration-200',
+              i < at && 'border-ink bg-ink text-white',
+              i === at && 'border-ink bg-blush-strong text-ink',
+              i > at && 'border-line bg-surface text-ink-muted',
             )}
-          />
+          >
+            {i < at ? (
+              <Check aria-hidden="true" className="size-3.5" />
+            ) : (
+              <span aria-hidden="true">{i + 1}</span>
+            )}
+            {t(`checkin.stages.${s}`)}
+          </li>
         ))}
       </ol>
-      <p className="text-[14px] font-semibold text-ink">
-        {step < total
-          ? t('checkin.stepOf', { n: step + 1, total })
-          : t('checkin.progress', {
-              answered: CHECKIN_ITEMS.filter((i) => answers[i.column] != null).length,
-            })}
-      </p>
+      {n > 0 && (
+        <p className="text-[14px] font-semibold text-ink">
+          {t('checkin.stepOf', { n, total: questions.length })}
+        </p>
+      )}
     </div>
   );
 }
