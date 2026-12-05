@@ -43,7 +43,7 @@ reset role;
 -- Referred still reads as "seen" (the word "referred" is never shown); resolved reads as "closed"
 set local request.jwt.claims = '{"sub":"55555555-5555-4555-8555-555555555555","role":"authenticated","aal":"aal2"}';
 set local role authenticated;
-select lives_ok($$ update public.support_requests set status = 'referred'
+select lives_ok($$ update public.support_requests set status = 'referred', referred_to = 'guidance_office'
                    where id = 'aaaaaaa1-0000-4000-8000-000000000002' $$, 'guidance marks it referred');
 reset role;
 set local request.jwt.claims = '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated","aal":"aal1"}';

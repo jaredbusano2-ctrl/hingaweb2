@@ -6,6 +6,9 @@ import { isFirstContactLate } from '../../lib/time.js';
 
 const RANK = { P1: 0, P2: 1, P3: 2 };
 
+/** Phase 14: after this many contact attempts the student sees the open-door message. */
+export const MAX_CONTACT_ATTEMPTS = 3;
+
 function oldestFirst(a, b) {
   return new Date(a.created_at) - new Date(b.created_at) || (a.id < b.id ? -1 : 1);
 }
@@ -37,6 +40,7 @@ export function markersFor(row, now = new Date()) {
   ) {
     out.push('firstContactLate');
   }
+  if (row.contact_attempts > 0) out.push('contactAttempts'); // Phase 14
   return out;
 }
 

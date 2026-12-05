@@ -64,6 +64,17 @@ export const SPECIALISTS = Object.freeze([
   }),
 ]);
 
+/**
+ * Phase 14 (Phase 11 decision 2): where a request was referred, as stored in
+ * support_requests.referred_to. The four targets of manuscript section 1.4, in this order. The
+ * database accepts only these values (migration 20261206000200), so referral notes cannot creep in.
+ */
+export const REFERRAL_TARGETS = Object.freeze([
+  GUIDANCE_OFFICE.id,
+  ...SPECIALISTS.map((s) => s.id),
+  'hotline',
+]);
+
 /** The hotline used in the not-for-emergencies sentence. */
 export function emergencyHotline() {
   return HOTLINES.find((h) => h.emergency);

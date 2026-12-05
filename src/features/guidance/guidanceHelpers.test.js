@@ -71,6 +71,13 @@ describe('markers (2.1.3.7, 2.1.3.8, 2.1.5.2.7)', () => {
       markersFor(row('a', 'P2', created, { status: 'resolved' }), new Date('2026-10-30T01:00:00Z')),
     ).toEqual([]);
   });
+  it('shows the contact attempts marker once there is at least one attempt (Phase 14)', () => {
+    const when = new Date('2026-10-14T01:00:00Z');
+    expect(markersFor(row('a', 'P2', created, { contact_attempts: 0 }), when)).toEqual([]);
+    expect(markersFor(row('a', 'P2', created, { contact_attempts: 2 }), when)).toEqual([
+      'contactAttempts',
+    ]);
+  });
 });
 
 describe('crisis order and follow-up', () => {

@@ -1031,3 +1031,52 @@ Source: the implementation plan's Phase 13 (2.1.3.11, 2.1.3.12, 2.1.3.15) and Ph
   problems, both fixed: the e2e `answerCheckin()` read the page before it had loaded and skipped the
   first question (it now waits for the first screen), and phase 09's "Protocol step" label also
   matched the confirm checkbox (now an exact match).
+
+## Phase 14: contact attempts, the open-door message, and the referral target (branch phase-14-contact-attempts, user decision, 2026-12-06)
+
+Source: the implementation plan's Phase 14 (1.3.2.5, 2.1.3.14) and Phase 11 decision 2.
+
+- **Contact attempts** (migration `20261206000200_contact_attempts.sql`):
+  - `support_requests.contact_attempts` (0 to 3, default 0). It has no UPDATE grant: only
+    `record_contact_attempt(id)` changes it (guidance only, open requests only, at most three). The
+    guard trigger allows it to go up by exactly one, even for the database owner.
+  - Each attempt writes one `contact_attempt` row to the audit trail, by the database, with the
+    staff member's name. The audit trail now has 9 actions (decision 5's 8 plus this one); the
+    admin "Audit trail" filter lists it as "Recorded contact attempt".
+  - Request detail: a "Contact attempts" card with "Contact attempts: n of 3" and a "Record a
+    contact attempt" button, disabled at 3 and on a resolved request. There is no confirm step; the
+    button is disabled while saving, so a double click records one attempt.
+  - Queue: `support_queue` has the count, shown as a "Contact attempts: n of 3" marker once there is
+    one.
+- **Overdue and first contact:** a contact attempt now counts as office action, so it clears
+  "Follow-up overdue" (the plan) **and also counts as first contact** for the "No first contact in 3
+  school days" marker. The plan only names `is_overdue`; counting an attempt to reach the student as
+  first contact is my reading. **Check:** if the manuscript's first-contact time must be a status
+  change only, remove `'contact_attempt'` from `first_contact_at` in the view.
+- **Open door:** `my_support_requests()` returns a fourth stage, `open_door`, once there are 3
+  attempts and the request is not resolved (resolved still shows Closed). The student's card shows it
+  on the "Seen" step with: "The guidance office has tried to reach you about this request. Their door
+  is open: you can drop by the office whenever you are ready." **This wording is a draft; the plan
+  says the office approves it** (16 December). The number of attempts never reaches the student.
+  AI drafts in `ceb.js` and `tl.js`, and a row in `docs/translation-sheet.csv` (now 172 rows).
+- **Referral target** (decision 2): `support_requests.referred_to`, one of `guidance_office`, `ipbm`,
+  `external_professionals`, `hotline` (the targets in `src/content/directory.js`, exported as
+  `REFERRAL_TARGETS`; a unit test checks they match the database). No free text. Choosing
+  "Referred" on the detail page now asks "Referred to" first and saves the status and the target
+  together; the database refuses a new referral without a target. The target shows as "Referred to:
+  ..." with a "Change" button, and a change is audited as a referral. Requests referred before this
+  migration keep an empty target.
+- **Demo seed:** the two referrals name their targets; Carlo's request has one attempt and Ana's
+  three, so `student.full` sees the open-door message.
+- **Tests:** pgTAP `11_contact_attempts.test.sql` (attempts, the cap, the guard, the audit rows, who
+  may call it, the open-door and closed stages, referral target rules, overdue); 04 and 09 now name a
+  target when referring. Unit tests for the detail page (referral picker, attempts, the cap, errors,
+  resolved), the queue marker, the open-door card, and the targets. New e2e in phase 08: three
+  attempts then a disabled button and the queue marker, the student's open-door message, and a
+  referral to IPBM that survives a reload.
+- **For the manuscript (team):** Table 9 gains `contact_attempts` and `referred_to`; Table 19 gains
+  `contact_attempt`; Fig 23 shows the attempts card; Fig 26 / 2.1.5.2.4 "record the referral
+  target".
+- Checks (2026-12-06): verify 366/366 (check:copy OK in 3 languages, check:colours, build, check:bundle),
+  test:db 11 files (209 tests), e2e 02–09 and suggestions passed the plan's way (reset +
+  `dev-enrol-totp` per phase; 84 passed, mobile skips as before).

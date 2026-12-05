@@ -54,7 +54,8 @@ select results_eq($$ select action from public.staff_access_audit $$, $$ values 
 
 -- Status and follow-up changes are audited by the database
 select lives_ok($$ update public.support_requests set status = 'reviewed' $$, 'guidance changes status');
-select lives_ok($$ update public.support_requests set status = 'referred' $$, 'guidance marks as referred');
+select lives_ok($$ update public.support_requests set status = 'referred', referred_to = 'ipbm' $$,
+  'guidance marks as referred (naming the target, Phase 14)');
 select lives_ok($$ update public.support_requests set follow_up_at = now() + interval '2 days' $$, 'guidance sets a follow-up date');
 -- (inside one test transaction now() is constant, so compare as a sorted set)
 select results_eq($$ select action from public.staff_access_audit order by action $$,

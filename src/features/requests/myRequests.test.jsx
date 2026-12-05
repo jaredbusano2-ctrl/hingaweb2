@@ -38,6 +38,14 @@ const CLOSED = {
   closed_at: '2026-10-01T03:00:00Z',
 };
 
+const OPEN_DOOR = {
+  id: 'ddddddd4-0000-4000-8000-000000000004',
+  created_at: '2026-10-02T01:00:00Z',
+  stage: 'open_door',
+  seen_at: '2026-10-03T02:00:00Z',
+  closed_at: null,
+};
+
 function setup(rpcResult) {
   const client = createMockSupabase();
   client.rpc.mockResolvedValue(rpcResult);
@@ -90,6 +98,22 @@ describe('MyRequests', () => {
     expect(
       screen.getByText(/The guidance office closed this request on 1 Oct 2026\./),
     ).toBeInTheDocument();
+  });
+
+  it('after three contact attempts, says the door is open, on the Seen step (Phase 14)', async () => {
+    setup({ data: [OPEN_DOOR], error: null });
+    const steps = await screen.findByRole('list', { name: 'Progress of Ref ddddddd4' });
+    expect(
+      within(steps)
+        .getByText(/Seen by the guidance office/)
+        .closest('li'),
+    ).toHaveAttribute('aria-current', 'step');
+    expect(
+      screen.getByText(
+        'The guidance office has tried to reach you about this request. Their door is open: you can drop by the office whenever you are ready.',
+      ),
+    ).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/\b[0-3] of 3\b|attempt/i);
   });
 
   it('never shows the office status words', async () => {

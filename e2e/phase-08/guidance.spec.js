@@ -89,6 +89,68 @@ test.describe('Phase 08 · guidance dashboard (Figs 21, 23, 24, 25, 26)', () => 
     await expect(card).not.toContainText(/reviewed|referred|pending|Phase 08 E2E note/i);
   });
 
+  // Phase 14: contact attempts (1.3.2.5, 2.1.3.14) and the referral target (Phase 11 decision 2).
+  test('three contact attempts are recorded one at a time, then the button stops', async ({
+    page,
+  }) => {
+    await staffLogin(page, 'guidance.one@example.test');
+    await page
+      .getByRole('row', { name: /Ana Reyes/ })
+      .getByRole('link', { name: /Open the request/ })
+      .click();
+    await expect(page.getByText('Contact attempts: 0 of 3')).toBeVisible();
+    const record = page.getByRole('button', { name: 'Record a contact attempt' });
+    for (const n of [1, 2, 3]) {
+      const saved = page.waitForResponse((r) =>
+        r.url().includes('/rest/v1/rpc/record_contact_attempt'),
+      );
+      await record.click();
+      expect((await saved).status()).toBe(200);
+      await expect(page.getByText(`Contact attempts: ${n} of 3`)).toBeVisible();
+    }
+    await expect(
+      page.getByText(
+        "All 3 attempts are recorded. The student now sees that the office's door is open to them.",
+      ),
+    ).toBeVisible();
+    await expect(record).toBeDisabled();
+    const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+    expect(results.violations).toEqual([]);
+    await page.getByRole('link', { name: 'Back to queue' }).click();
+    await expect(
+      page.getByRole('row', { name: /Ana Reyes/ }).getByText('Contact attempts: 3 of 3'),
+    ).toBeVisible();
+  });
+
+  test('after three attempts the student sees that the door is open', async ({ page }) => {
+    await studentLogin(page, 'student.full@example.test');
+    const card = page.getByRole('region', { name: 'My requests to the guidance office' });
+    await expect(card).toContainText(
+      'The guidance office has tried to reach you about this request. Their door is open',
+    );
+    await expect(card).not.toContainText(/attempt|of 3/i);
+  });
+
+  test('Referred asks where to; the target is saved and shown', async ({ page }) => {
+    await staffLogin(page, 'guidance.one@example.test');
+    await page
+      .getByRole('row', { name: /Ana Reyes/ })
+      .getByRole('link', { name: /Open the request/ })
+      .click();
+    await page.getByRole('radio', { name: 'Referred' }).click();
+    await page.getByLabel('Referred to').selectOption('ipbm');
+    await page.getByRole('button', { name: 'Mark as referred' }).click();
+    await expect(page.getByText('Referral saved.')).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('radio', { name: 'Referred' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    await expect(
+      page.getByText('Referred to: IPBM (Institute of Psychiatric and Behavioral Medicine)'),
+    ).toBeVisible();
+  });
+
   test('assigning an office tag starts with nothing selected', async ({ page }) => {
     await staffLogin(page, 'guidance.one@example.test');
     await page

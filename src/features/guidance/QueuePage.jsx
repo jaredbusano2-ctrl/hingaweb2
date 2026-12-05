@@ -21,7 +21,7 @@ import {
 } from '../../components/ui/index.js';
 import { BandBadge } from './BandBadge.jsx';
 import { useCrisisFeed } from './crisisFeed.js';
-import { markersFor, matchesStatus, splitQueue } from './guidanceHelpers.js';
+import { MAX_CONTACT_ATTEMPTS, markersFor, matchesStatus, splitQueue } from './guidanceHelpers.js';
 import { useSupportQueue } from './useSupportQueue.js';
 
 const STATUS_FILTERS = [
@@ -222,7 +222,12 @@ function QueueTable({ rows }) {
           render: (r) => (
             <span className="flex flex-wrap justify-end gap-1 md:justify-start">
               {markersFor(r, now).map((m) => (
-                <Chip key={m}>{t(`guidance.queue.markers.${m}`)}</Chip>
+                <Chip key={m}>
+                  {t(`guidance.queue.markers.${m}`, {
+                    n: r.contact_attempts,
+                    max: MAX_CONTACT_ATTEMPTS,
+                  })}
+                </Chip>
               ))}
             </span>
           ),

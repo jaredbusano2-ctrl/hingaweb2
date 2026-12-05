@@ -3,7 +3,7 @@ import { supabase } from '../../lib/supabase.js';
 
 /**
  * The signed-in student's own support requests, newest first (at most 5), from my_support_requests()
- * (user request 2026-10-11). Each row is { id, created_at, stage: 'sent'|'seen'|'closed', seen_at,
+ * (user request 2026-10-11). Each row is { id, created_at, stage: 'sent'|'seen'|'open_door'|'closed', seen_at,
  * closed_at }. The database never returns the office's status words, the note, or anything else.
  * @returns {{ status: 'loading'|'error'|'ready', requests: object[], reload: () => void }}
  */

@@ -2,6 +2,8 @@
 // own support requests are: Sent, Seen by the guidance office, Closed. Shown only when they have
 // sent at least one. Nothing here is stored on the device; the office's status words, the note,
 // and the follow-up date never reach this page (my_support_requests() returns only the stage).
+// Phase 14: after three contact attempts the stage is open_door. It sits on the "Seen" step with
+// the open-door message; the number of attempts never reaches the student.
 import { Check } from 'lucide-react';
 import { t } from '../../copy/index.js';
 import { formatDate, shortRef } from '../../lib/format.js';
@@ -41,7 +43,8 @@ export function MyRequests() {
 
 function RequestProgress({ request }) {
   const ref = shortRef(request.id);
-  const current = Math.max(STEPS.indexOf(request.stage), 0);
+  const step = request.stage === 'open_door' ? 'seen' : request.stage;
+  const current = Math.max(STEPS.indexOf(step), 0);
   return (
     <li className="flex flex-col gap-3 rounded-control bg-canvas p-4">
       <p className="text-[14px] text-ink-muted">
@@ -108,6 +111,7 @@ function RequestProgress({ request }) {
 }
 
 function explain({ stage, seen_at: seenAt, closed_at: closedAt }) {
+  if (stage === 'open_door') return t('request.mine.explain.openDoor');
   if (stage === 'closed')
     return closedAt
       ? t('request.mine.explain.closed', { date: formatDate(closedAt) })

@@ -94,7 +94,9 @@ it needs no extra packages. It runs only once per reset; a second run stops with
   - Every score and band comes from `saw.js` and `scoring-config.js`. The script stops if the
     sample ratings stop producing all of P1, P2, P3 and For Review.
 - **Guidance actions done as `guidance.one`:** opening requests, changing statuses, office tags and
-  one overdue follow-up. This fills the queue markers and the audit trail.
+  one overdue follow-up. This fills the queue markers and the audit trail. Phase 14: the two
+  referrals name their targets (guidance office, IPBM), Carlo's request has one contact attempt,
+  and Ana's (`student.full`) has three, so her "My requests" card shows the open-door message.
 - **Crisis items:** none are added. The demo uses the three v1-draft items from `supabase/seed.sql`
   (Phase 13), which still wait for the guidance office to agree them.
 - **2 crisis events:** one active, and one acknowledged and resolved.
