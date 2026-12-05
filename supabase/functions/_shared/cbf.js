@@ -36,6 +36,22 @@ export function primaryAttribute(attributes) {
   return best;
 }
 
+const byTitleThenId = (x, y) =>
+  x.title.localeCompare(y.title, 'en') || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0);
+
+/**
+ * Phase 13: the general list for a "doing well" check-in (mood only, nothing to match). Every
+ * published guide, title A-Z then id, in the same shape as rankResources().
+ */
+export function generalResources(resources) {
+  return [...resources].sort(byTitleThenId).map((r) => ({
+    id: r.id,
+    title: r.title,
+    url: r.url,
+    area: primaryAttribute(r.attributes),
+  }));
+}
+
 /**
  * Ranks resources for one check-in, most similar first. Ties: title A-Z, then id.
  * @param {{c1:number,c2:number,c3:number,c4:number}} checkin
@@ -46,12 +62,7 @@ export function rankResources(checkin, resources) {
   const student = toStudentVector(checkin);
   return resources
     .map((r) => ({ r, sim: cosine(student, toResourceVector(r.attributes)) }))
-    .sort(
-      (x, y) =>
-        y.sim - x.sim ||
-        x.r.title.localeCompare(y.r.title, 'en') ||
-        (x.r.id < y.r.id ? -1 : x.r.id > y.r.id ? 1 : 0),
-    )
+    .sort((x, y) => y.sim - x.sim || byTitleThenId(x.r, y.r))
     .map(({ r }) => ({
       id: r.id,
       title: r.title,

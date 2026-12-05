@@ -44,6 +44,10 @@ select results_eq(
   $$ select disclosed from public.crisis_events where student_id = '11111111-1111-4111-8111-111111111111' $$,
   $$ values ('{"full_name":"Ana Reyes","grade_level":12,"section":"HUMSS-A","class_adviser":"Mr. Ramon Cruz"}'::jsonb) $$,
   'disclosed holds exactly name, grade, section, adviser');
+select results_eq(
+  $$ select protocol_ref from public.crisis_events where student_id = '22222222-2222-4222-8222-222222222222' $$,
+  $$ select protocol_ref from public.crisis_items where id = 'aaaaaaa1-0000-4000-8000-000000000002' $$,
+  'every event carries its item''s protocol step (Phase 13: never empty)');
 
 -- Guidance at aal2 reads events; at aal1 does not; admin never
 set local request.jwt.claims = '{"sub":"55555555-5555-4555-8555-555555555555","role":"authenticated","aal":"aal2"}';

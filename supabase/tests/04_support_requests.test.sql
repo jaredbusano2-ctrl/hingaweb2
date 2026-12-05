@@ -83,5 +83,28 @@ select results_eq($$ select count(*)::int from public.staff_access_audit $$, $$ 
   'admin reads the audit trail rows');
 reset role;
 
+-- Phase 13: after a "doing well" (mood-only) check-in there is nothing to score, so a request
+-- goes to For Review with no score, and the disclosed copy carries no ratings (and never mood)
+-- (the stamp trigger sets created_at to the transaction time, so move the first check-in back
+-- as superuser to make the mood-only one the latest)
+update public.checkins set created_at = now() - interval '1 day'
+ where id = 'ccccccc1-0000-4000-8000-000000000001';
+insert into public.checkins (id, student_id, mood)
+values ('ccccccc1-0000-4000-8000-000000000009', '11111111-1111-4111-8111-111111111111', 5);
+set local role service_role;
+select throws_ok($$ select public.create_support_request('11111111-1111-4111-8111-111111111111',
+                    'ccccccc1-0000-4000-8000-000000000009', null, 'family', 3.0, 'P2', '{}') $$,
+  '23514', null, 'a mood-only check-in cannot carry a score or band');
+select lives_ok($$ select public.create_support_request('11111111-1111-4111-8111-111111111111',
+                   'ccccccc1-0000-4000-8000-000000000009', null, 'family', null, 'FR', '{}') $$,
+  'a request after a mood-only check-in goes to For Review with no score');
+reset role;
+select results_eq(
+  $$ select r.disclosed - 'full_name' - 'grade_level' - 'section' - 'class_adviser', t.band, t.score
+       from public.support_requests r join public.triage_decisions t on t.request_id = r.id
+      where r.concern_type = 'family' $$,
+  $$ values ('{"c1":null,"c2":null,"c3":null,"c4":null}'::jsonb, 'FR'::text, null::numeric) $$,
+  'the disclosed copy after a mood-only check-in has empty ratings and no mood');
+
 select * from finish();
 rollback;

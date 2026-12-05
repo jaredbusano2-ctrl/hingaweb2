@@ -83,6 +83,23 @@ export const ceb = {
   },
   // Check-in steps and breathing card (AI draft; /check-in has no language switch yet).
   checkin: {
+    // Phase 13 · Rizalian Wellness Check steps (AI draft, 2026-12-06; the English is a draft too).
+    stepsLabel: 'Mga lakang sa check-in',
+    stages: {
+      feeling: 'Gibati',
+      concerns: 'Kabalaka',
+      safety: 'Kaluwasan',
+      note: 'Note',
+    },
+    concernsHint: 'Unsa ang labing nagpuno sa imong hunahuna karon?',
+    doingWell: {
+      title: 'Nalipay mi nga okay ka.',
+      body: 'Padayona ang mga butang nga makatabang nimo. Pwede ka magsulat og note para sa imong kaugalingon kung gusto nimo, unya i-save.',
+    },
+    safetyStep: {
+      title: 'Usa pa ka butang sa dili pa ka mahuman',
+      body: 'Palihug basaha ang lista sa ubos. Kung naay usa nga tinuod para nimo, i-tick kini ug makita dayon nimo ang tabang. Kung wala, pilia ang Sunod.',
+    },
     next: 'Sunod',
     back: 'Balik',
     stepOf: 'Pangutana {n} sa {total}',
@@ -193,6 +210,11 @@ export const ceb = {
   },
   // "My requests" card on /check-in (user request 2026-10-11; AI draft; no language switch there yet).
   request: {
+    // Phase 13 (AI draft, 2026-12-06; no language switch on /request yet).
+    will: {
+      moodOnly:
+        'Ang imong pinakaulahing check-in niadtong {date} nangutana ra kung kumusta imong gibati, mao nga walay tubag nga ipakita.',
+    },
     mine: {
       title: 'Ang akong mga request sa guidance office',
       lead: 'Kanus-a nimo gipadala ang matag request ug kung nakita na ba kini sa guidance office. Wala dinhi gipakita ang imong note.',
@@ -223,6 +245,12 @@ export const ceb = {
   },
   // /resources and "Suggested for you" (ui-cbf-visible, 2026-10-13; AI draft; no language switch there yet).
   resources: {
+    // Phase 13: after a "doing well" check-in (AI draft, 2026-12-06).
+    general: {
+      title: 'Mga guide nga pwede nimo balikan',
+      afterCheckin: 'Naa ra dinhi kanus-a nimo gusto.',
+      note: 'Sa imong pinakaulahing check-in, okay ra ka, mao nga kini nga mga guide wala gipili base niini.',
+    },
     orderNote: 'Ang unang mga guide mao ang labing haom sa imong pinakaulahing check-in.',
     topMatch: 'Labing haom',
     noCheckin: {

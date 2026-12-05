@@ -125,6 +125,25 @@ describe('ResourcesPage (Fig 13; 2.1.5.1.5)', () => {
     expect(q.calls).toEqual([['insert', { student_id: UID, resource_id: 'r2' }]]);
   });
 
+  it('after a "doing well" check-in, lists the general guides with no "Top match" (Phase 13)', async () => {
+    const general = [...RANKED].sort((a, b) => a.title.localeCompare(b.title));
+    setup({ data: { basis: 'general', resources: general }, error: null });
+    renderPage();
+    const list = await screen.findByRole('list');
+    expect(
+      within(list)
+        .getAllByRole('heading')
+        .map((h) => h.textContent),
+    ).toEqual(general.map((r) => r.title));
+    expect(
+      screen.getByText(
+        'Your latest check-in said you are doing well, so these guides are not matched to it.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Top match')).toBeNull();
+    expect(screen.queryByText('The first guides match your latest check-in best.')).toBeNull();
+  });
+
   it('with no check-in yet, points to a check-in and the unranked guides', async () => {
     setup({ data: { basis: 'none', resources: [] }, error: null });
     renderPage();

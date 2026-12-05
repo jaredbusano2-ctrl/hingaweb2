@@ -4,8 +4,8 @@ create extension if not exists pgtap with schema extensions;
 select no_plan();
 
 -- Two requests for Ana (so each shows "has another open request") and a crisis event
-insert into public.checkins (id, student_id, c1, c2, c3, c4)
-values ('ccccccc1-0000-4000-8000-000000000002', '11111111-1111-4111-8111-111111111111', 5, 5, 1, 1);
+insert into public.checkins (id, student_id, c1, c2, c3, c4, mood, stress)
+values ('ccccccc1-0000-4000-8000-000000000002', '11111111-1111-4111-8111-111111111111', 5, 5, 1, 1, 2, 4);
 set local role service_role;
 do $$ begin perform public.create_support_request('11111111-1111-4111-8111-111111111111',
   'ccccccc1-0000-4000-8000-000000000002', null, 'academic', 3.8588, 'P1', '{"fired":[]}'); end $$;
@@ -46,7 +46,7 @@ select results_eq($$ select first_contact_at is not null from public.support_que
 
 -- Crisis channel: acknowledge then resolve, both derived from the audit trail
 select results_eq($$ select item_label, acknowledged_at is null from public.crisis_channel $$,
-  $$ values ('[[GUIDANCE:crisis_item_1]]'::text, true) $$, 'channel shows the explicit item and no acknowledgement yet');
+  $$ values ('I am thinking about hurting myself or ending my life.'::text, true) $$, 'channel shows the explicit item and no acknowledgement yet');
 select throws_ok($$ select public.resolve_crisis_event('ddddddd1-0000-4000-8000-000000000001') $$,
   '23514', null, 'an event must be acknowledged before it is resolved');
 select lives_ok($$ select public.acknowledge_crisis_event('ddddddd1-0000-4000-8000-000000000001') $$, 'guidance acknowledges');

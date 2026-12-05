@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { Route } from 'react-router';
 import { renderWithAuth, fakeAuth, STUDENT_T2 } from '../../test/renderWithAuth.jsx';
 import { createMockSupabase, queryResult } from '../../test/mockSupabase.js';
+import { answerCheckin } from '../../test/answerCheckin.js';
 
 const mock = vi.hoisted(() => ({ client: null }));
 vi.mock('../../lib/supabase.js', () => ({
@@ -64,17 +65,12 @@ describe('unsaved check-in warning', () => {
   it('asks once there is an answer or note text, and stops once saved', async () => {
     const user = userEvent.setup();
     setup();
-    for (let i = 0; i < 6; i += 1) await user.click(screen.getByRole('button', { name: 'Next' }));
+    // Six questions and the safety step (Phase 13), then the note.
+    for (let i = 0; i < 7; i += 1) await user.click(screen.getByRole('button', { name: 'Next' }));
     await user.type(screen.getByLabelText('Optional note'), 'x');
     expect(leaving()).toBe(true);
-    for (let i = 0; i < 6; i += 1) await user.click(screen.getByRole('button', { name: 'Back' }));
-    const picks = ['Not at all', 'Not at all', 'Not at all', 'Very much', 'Okay', 'A little'];
-    for (let i = 0; i < 6; i += 1) {
-      await user.click(
-        within(screen.getByRole('radiogroup')).getByRole('radio', { name: picks[i] }),
-      );
-      await user.click(screen.getByRole('button', { name: 'Next' }));
-    }
+    for (let i = 0; i < 7; i += 1) await user.click(screen.getByRole('button', { name: 'Back' }));
+    await answerCheckin(user);
     await user.click(screen.getByRole('button', { name: 'Save check-in' }));
     await screen.findByRole('heading', { name: 'Your check-in is saved' });
     expect(leaving()).toBe(false);
@@ -85,7 +81,7 @@ describe('unsaved check-in warning', () => {
     const user = userEvent.setup();
     setup();
     await user.click(
-      within(screen.getByRole('radiogroup')).getByRole('radio', { name: 'Somewhat' }),
+      within(screen.getByRole('radiogroup')).getByRole('radio', { name: 'Okay' }), // mood (Phase 13)
     );
     const unload = vi.fn();
     window.addEventListener('beforeunload', unload);

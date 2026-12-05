@@ -100,6 +100,29 @@ describe('RequestPage (Fig 16; 2.1.5.1.6; D-10, D-11)', () => {
     expect(screen.getByText(/the kind of concern, and my note will be shared/)).toBeInTheDocument();
   });
 
+  it('after a mood-only check-in, says no answers are shared and lists none (Phase 13)', async () => {
+    const c = setup({ checkin: { ...CHECKIN, c1: null, c2: null, c3: null, c4: null } });
+    const user = userEvent.setup();
+    renderPage();
+    const will = (
+      await screen.findByRole('heading', { name: 'What the guidance office will see' })
+    ).closest('section');
+    expect(
+      within(will).getByText(
+        'Your latest check-in on 9 Oct 2026 asked only how you were feeling, so no answers are shared.',
+      ),
+    ).toBeInTheDocument();
+    expect(within(will).queryByText(/School work and academic pressure/)).toBeNull();
+    expect(screen.getByText(/the kind of concern, and my note will be shared/)).toBeInTheDocument();
+    // The check-in id is still sent; the server sends it to For Review with no score.
+    await fill(user);
+    await user.click(screen.getByRole('button', { name: 'Send request' }));
+    await screen.findByRole('heading', { name: 'Your request was sent' });
+    expect(c.functions.invoke).toHaveBeenCalledWith('submit-support-request', {
+      body: { checkin_id: CID, concern_type: 'academic', note: null },
+    });
+  });
+
   it('cannot send until a concern is chosen and the box is ticked', async () => {
     setup();
     const user = userEvent.setup();

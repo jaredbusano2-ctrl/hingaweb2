@@ -66,12 +66,19 @@ describe('ReferencePage (Fig 30; Table 12)', () => {
     await user.type(within(dialog).getByLabelText('Item text'), '  Agreed wording  ');
     await user.type(within(dialog).getByLabelText('Set version'), 'v1');
     await user.click(within(dialog).getByRole('checkbox'));
+    // Phase 13 (Tables 13 and 14): the protocol step is required.
+    await user.click(within(dialog).getByRole('button', { name: 'Add item' }));
+    expect(
+      within(dialog).getByText('Enter the protocol step for this item (at least 2 characters).'),
+    ).toBeInTheDocument();
+    expect(queries.crisis_items.some((q) => q.calls[0][0] === 'insert')).toBe(false);
+    await user.type(within(dialog).getByLabelText('Protocol step'), 'Call the counselor on duty');
     await user.click(within(dialog).getByRole('button', { name: 'Add item' }));
     expect(await screen.findByText('Saved.')).toBeInTheDocument();
     const insert = queries.crisis_items.find((q) => q.calls[0][0] === 'insert');
     expect(insert.calls[0]).toEqual([
       'insert',
-      { label: 'Agreed wording', protocol_ref: null, set_version: 'v1' },
+      { label: 'Agreed wording', protocol_ref: 'Call the counselor on duty', set_version: 'v1' },
     ]);
   });
 

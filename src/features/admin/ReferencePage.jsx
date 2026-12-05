@@ -190,6 +190,8 @@ function AddItemDialog({ onClose, onSaved }) {
   const save = async () => {
     const next = {};
     if (label.trim().length < 2 || label.trim().length > 200) next.label = k('labelError');
+    // Phase 13 (Tables 13 and 14): every item names its protocol step.
+    if (protocol.trim().length < 2) next.protocol = k('protocolError');
     if (version.trim().length < 1 || version.trim().length > 20) next.version = k('versionError');
     setErrors(next);
     if (Object.keys(next).length) return;
@@ -199,7 +201,7 @@ function AddItemDialog({ onClose, onSaved }) {
       .from('crisis_items')
       .insert({
         label: label.trim(),
-        protocol_ref: protocol.trim() || null,
+        protocol_ref: protocol.trim(),
         set_version: version.trim(),
       })
       .select('id')
@@ -214,7 +216,12 @@ function AddItemDialog({ onClose, onSaved }) {
         <Field id="item-label" label={k('label')} hint={k('labelHint')} error={errors.label}>
           <TextInput value={label} onChange={(e) => setLabel(e.target.value)} autoComplete="off" />
         </Field>
-        <Field id="item-protocol" label={k('protocol')} hint={k('protocolHint')}>
+        <Field
+          id="item-protocol"
+          label={k('protocol')}
+          hint={k('protocolHint')}
+          error={errors.protocol}
+        >
           <TextInput
             value={protocol}
             onChange={(e) => setProtocol(e.target.value)}

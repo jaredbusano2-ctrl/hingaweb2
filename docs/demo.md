@@ -95,8 +95,8 @@ it needs no extra packages. It runs only once per reset; a second run stops with
     sample ratings stop producing all of P1, P2, P3 and For Review.
 - **Guidance actions done as `guidance.one`:** opening requests, changing statuses, office tags and
   one overdue follow-up. This fills the queue markers and the audit trail.
-- **Crisis items:** the three placeholder crisis items are retired, and three "(sample)" items with a
-  sample protocol step are added.
+- **Crisis items:** none are added. The demo uses the three v1-draft items from `supabase/seed.sql`
+  (Phase 13), which still wait for the guidance office to agree them.
 - **2 crisis events:** one active, and one acknowledged and resolved.
 - **Resources:** real guide links instead of `example.org`.
   - The five seed resources keep their titles and areas and get matching YoungMinds pages.

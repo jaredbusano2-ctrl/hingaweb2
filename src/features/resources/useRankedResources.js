@@ -8,7 +8,10 @@ import { supabase } from '../../lib/supabase.js';
 /**
  * @param {{ enabled?: boolean }} [options]  enabled: false skips the call (e.g. a visitor who is
  *   not a student) and reports status 'off'.
- * @returns {{ status: 'off'|'loading'|'error'|'ready', basis: 'latest_checkin'|'none'|null,
+ * basis 'general' (Phase 13): the latest check-in was "doing well" (mood only), so the published
+ * guides come A to Z, not matched.
+ * @returns {{ status: 'off'|'loading'|'error'|'ready',
+ *   basis: 'latest_checkin'|'general'|'none'|null,
  *   resources: {id:string,title:string,url:string,area:string}[], retry: () => void }}
  */
 export function useRankedResources({ enabled = true } = {}) {

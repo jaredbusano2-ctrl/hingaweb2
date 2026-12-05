@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { studentLogin } from '../helpers/auth.js';
+import { OKAY_ANSWERS, answerCheckin } from '../helpers/checkin.js';
 
 // Needs the local stack AND the Edge Functions: run `npx supabase functions serve` in a second
 // terminal first. These tests add check-ins and crisis events for student.full, so they run once
@@ -12,14 +13,9 @@ test.beforeEach(() => {
 
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
-async function answer(page, picks) {
-  const groups = page.getByRole('radiogroup');
-  for (let i = 0; i < picks.length; i += 1) {
-    // One question per screen (ui-interactive Part 2): answer the visible question, then Next.
-    await groups.first().getByRole('radio', { name: picks[i], exact: true }).click();
-    await page.getByRole('button', { name: 'Next' }).click();
-  }
-}
+// Phase 13 v1-draft crisis items (supabase/seed.sql), shown on every step of the check-in.
+const SELF_HARM = 'I am thinking about hurting myself or ending my life.';
+const HARM_OTHERS = 'I am thinking about hurting someone else.';
 
 test.describe('Phase 05 · check-in, prompt, crisis (Figs 11, 15, 18)', () => {
   test('check-in page is accessible and shows the explicit crisis items', async ({ page }) => {
@@ -28,14 +24,14 @@ test.describe('Phase 05 · check-in, prompt, crisis (Figs 11, 15, 18)', () => {
     await expect(
       page.getByRole('heading', { level: 1, name: 'How have things been?' }),
     ).toBeVisible();
-    await expect(page.getByLabel('[[GUIDANCE:crisis_item_1]]')).toBeVisible();
+    await expect(page.getByLabel(SELF_HARM)).toBeVisible();
     const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
     expect(results.violations).toEqual([]);
   });
 
   test('a calm check-in saves with no prompt', async ({ page }) => {
     await studentLogin(page, 'student.full@example.test');
-    await answer(page, ['Not at all', 'Not at all', 'Not at all', 'Very much', 'Good', 'A little']);
+    await answerCheckin(page, OKAY_ANSWERS);
     const saved = page.waitForResponse(
       (r) => r.url().includes('/rest/v1/checkins') && r.request().method() === 'POST',
     );
@@ -45,9 +41,48 @@ test.describe('Phase 05 · check-in, prompt, crisis (Figs 11, 15, 18)', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
+  test('doing well (Good or Very good) goes straight to the note and saves mood only (Phase 13)', async ({
+    page,
+  }) => {
+    await studentLogin(page, 'student.full@example.test');
+    await expect(page.getByRole('list', { name: 'Check-in steps' })).toContainText('Concerns');
+    await page.getByRole('radiogroup').getByRole('radio', { name: 'Good', exact: true }).click();
+    // The path shortens at once: Feeling, then Note.
+    const steps = page.getByRole('list', { name: 'Check-in steps' });
+    await expect(steps).not.toContainText('Concerns');
+    await expect(steps).not.toContainText('Safety');
+    await page.getByRole('button', { name: 'Next' }).click();
+    await expect(page.getByRole('heading', { name: 'Glad you are doing well.' })).toBeVisible();
+    await expect(page.getByLabel(SELF_HARM)).toBeVisible(); // safety items stay on every step
+    let evaluated = false;
+    page.on('request', (r) => {
+      if (r.url().includes('/functions/v1/evaluate-checkin')) evaluated = true;
+    });
+    const saved = page.waitForRequest(
+      (r) => r.url().includes('/rest/v1/checkins') && r.method() === 'POST',
+    );
+    await page.getByRole('button', { name: 'Save check-in' }).click();
+    const sent = (await saved).postDataJSON();
+    expect(Object.keys(sent).sort()).toEqual(['mood', 'note', 'student_id']);
+    expect(sent.mood).toBe(4);
+    await expect(page.getByRole('heading', { name: 'Your check-in is saved' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Guides to keep handy' })).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(evaluated).toBe(false);
+    const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+    expect(results.violations).toEqual([]);
+  });
+
   test('a "Very much" answer asks; Not now records a private dismissal', async ({ page }) => {
     await studentLogin(page, 'student.full@example.test');
-    await answer(page, ['Very much', 'Not at all', 'Not at all', 'Somewhat', 'Low', 'Quite a lot']);
+    await answerCheckin(page, {
+      mood: 'Low',
+      c1: 'Very much',
+      c2: 'Not at all',
+      c3: 'Not at all',
+      c4: 'Somewhat',
+      stress: 'Quite a lot',
+    });
     const evaluated = page.waitForResponse((r) =>
       r.url().includes('/functions/v1/evaluate-checkin'),
     );
@@ -72,7 +107,14 @@ test.describe('Phase 05 · check-in, prompt, crisis (Figs 11, 15, 18)', () => {
 
   test('Continue opens the request screen', async ({ page }) => {
     await studentLogin(page, 'student.full@example.test');
-    await answer(page, ['Not at all', 'Very much', 'Not at all', 'Somewhat', 'Okay', 'Somewhat']);
+    await answerCheckin(page, {
+      mood: 'Okay',
+      c1: 'Not at all',
+      c2: 'Very much',
+      c3: 'Not at all',
+      c4: 'Somewhat',
+      stress: 'Somewhat',
+    });
     await page.getByRole('button', { name: 'Save check-in' }).click();
     await page.getByRole('button', { name: 'Continue to send a request' }).click();
     await expect(page).toHaveURL(/\/request$/);
@@ -80,11 +122,11 @@ test.describe('Phase 05 · check-in, prompt, crisis (Figs 11, 15, 18)', () => {
 
   test('a crisis item shows help at once and records the event', async ({ page }) => {
     await studentLogin(page, 'student.full@example.test');
-    await expect(page.getByLabel('[[GUIDANCE:crisis_item_1]]')).toBeVisible();
+    await expect(page.getByLabel(SELF_HARM)).toBeVisible();
     const raised = page.waitForResponse(
       (r) => r.url().includes('/rest/v1/crisis_events') && r.request().method() === 'POST',
     );
-    await page.getByLabel('[[GUIDANCE:crisis_item_1]]').click();
+    await page.getByLabel(SELF_HARM).click();
     await expect(page).toHaveURL(/\/crisis$/);
     await expect(
       page.getByRole('heading', { level: 1, name: 'Help is available right now' }),
@@ -94,7 +136,7 @@ test.describe('Phase 05 · check-in, prompt, crisis (Figs 11, 15, 18)', () => {
     const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
     expect(results.violations).toEqual([]);
     await page.getByRole('link', { name: 'Back to my check-in' }).click();
-    await expect(page.getByLabel('[[GUIDANCE:crisis_item_1]]')).toBeChecked();
+    await expect(page.getByLabel(SELF_HARM)).toBeChecked();
   });
 
   test('offline: hotlines still show and the event is sent when the network returns', async ({
@@ -102,9 +144,9 @@ test.describe('Phase 05 · check-in, prompt, crisis (Figs 11, 15, 18)', () => {
     context,
   }) => {
     await studentLogin(page, 'student.full@example.test');
-    await expect(page.getByLabel('[[GUIDANCE:crisis_item_2]]')).toBeVisible();
+    await expect(page.getByLabel(HARM_OTHERS)).toBeVisible();
     await context.setOffline(true);
-    await page.getByLabel('[[GUIDANCE:crisis_item_2]]').click();
+    await page.getByLabel(HARM_OTHERS).click();
     await expect(
       page.getByRole('heading', { level: 1, name: 'Help is available right now' }),
     ).toBeVisible();

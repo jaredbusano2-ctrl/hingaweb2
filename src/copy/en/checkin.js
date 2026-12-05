@@ -10,8 +10,20 @@ export const checkinCopy = {
     c3: 'Worries about graduating, college, or my future have been affecting me.',
     c4: 'I have been able to manage what I am carrying.',
     c4Hint: 'Answer honestly. There is no right answer here.',
-    mood: 'How has your mood been today?',
+    mood: 'How are you feeling?',
     stress: 'How stressed have you felt today?',
+  },
+  // Phase 13 · Rizalian Wellness Check (2.1.3.11; DRAFT wording for the 2026-12-16 review).
+  stepsLabel: 'Check-in steps',
+  stages: { feeling: 'Feeling', concerns: 'Concerns', safety: 'Safety', note: 'Note' },
+  concernsHint: 'What is taking up the most space for you right now?',
+  doingWell: {
+    title: 'Glad you are doing well.',
+    body: 'Keep doing what helps you. You can write a note for yourself if you like, then save.',
+  },
+  safetyStep: {
+    title: 'One more thing before you finish',
+    body: 'Please read the list below. If any of them apply to you, tick it and you will see help right away. If none apply, choose Next.',
   },
   note: {
     title: 'Anything you want to write down?',
@@ -28,7 +40,7 @@ export const checkinCopy = {
     empty: 'If you need help now, the hotlines are on Where to get help.',
   },
   required: 'Answer questions 1 to 6 to save. The note is optional.',
-  progress: '{answered} of 6 answered', // ui-students item 7 (the one new line)
+  progress: '{answered} of {total} answered', // ui-students item 7; Phase 13: 1 or 6 questions
   save: 'Save check-in',
   cancel: 'Cancel and return',
   // ui-interactive Part 2: one question per screen

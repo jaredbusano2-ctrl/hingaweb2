@@ -6,6 +6,8 @@
 // 4. Saves the request and the decision in ONE database transaction through
 //    create_support_request() with the service client. This is the only service-client write.
 // Returns only { request_id, created_at }: never the score, band, or rule (00 must-never 4).
+// Phase 13: after a "doing well" check-in (mood only) there is nothing to score, so the request goes
+// to For Review with no score, as with no check-in.
 // Never log the request body: it holds the student's note.
 import { bearer, makeHttp, readJson } from '../_shared/http.js';
 import { triage } from '../_shared/saw.js';
@@ -32,7 +34,10 @@ export function makeSubmitSupportRequest({
     })
     .strict();
   const Rating = z.number().int().min(1).max(5);
-  const Checkin = z.object({ id: z.guid(), c1: Rating, c2: Rating, c3: Rating, c4: Rating });
+  const Checkin = z.union([
+    z.object({ id: z.guid(), c1: Rating, c2: Rating, c3: Rating, c4: Rating }),
+    z.object({ id: z.guid(), c1: z.null(), c2: z.null(), c3: z.null(), c4: z.null() }), // mood only
+  ]);
   const Saved = z.object({ request_id: z.guid(), created_at: z.string() });
 
   return async function submit(req) {
@@ -67,7 +72,8 @@ export function makeSubmitSupportRequest({
       return http.json({ error: 'stale_checkin' }, 409);
     }
 
-    const decision = triage(checkin, config); // no check-in -> For Review with no score
+    // No check-in, or a mood-only one -> For Review with no score
+    const decision = triage(checkin && checkin.c1 !== null ? checkin : null, config);
     const { data, error } = await makeServiceClient().rpc('create_support_request', {
       p_student_id: userId,
       p_checkin_id: checkin?.id ?? null,

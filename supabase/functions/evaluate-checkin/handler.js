@@ -2,6 +2,7 @@
 // after a private check-in. Computes Equation 1 IN MEMORY under the student's own JWT and returns
 // only { prompt: 'max_sev' | 'gray_zone' | null }. The score is never returned, logged, or stored.
 // The browser stores nothing either, except the prompt_events row the student's answer creates.
+// Phase 13: a "doing well" check-in holds mood only; nothing is scored, so the answer is no prompt.
 import { bearer, makeHttp, readJson } from '../_shared/http.js';
 import { checkinPrompt } from '../_shared/saw.js';
 
@@ -14,7 +15,10 @@ export function makeEvaluateCheckin({ z, makeUserClient, config, allowedOrigin =
   const Input = z.object({ checkin_id: z.guid() }).strict();
   const Output = z.object({ prompt: z.enum(['max_sev', 'gray_zone']).nullable() }).strict();
   const Rating = z.number().int().min(1).max(5);
-  const Row = z.object({ c1: Rating, c2: Rating, c3: Rating, c4: Rating });
+  const Row = z.union([
+    z.object({ c1: Rating, c2: Rating, c3: Rating, c4: Rating }),
+    z.object({ c1: z.null(), c2: z.null(), c3: z.null(), c4: z.null() }), // mood only
+  ]);
 
   return async function evaluateCheckin(req) {
     if (req.method === 'OPTIONS') return http.preflight();
@@ -38,6 +42,7 @@ export function makeEvaluateCheckin({ z, makeUserClient, config, allowedOrigin =
 
     const row = Row.safeParse(data);
     if (!row.success) return http.json({ error: 'read_failed' }, 500);
+    if (row.data.c1 === null) return http.json(Output.parse({ prompt: null }));
 
     return http.json(Output.parse({ prompt: checkinPrompt(row.data, config) }));
   };

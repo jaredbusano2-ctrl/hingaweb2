@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { studentLogin } from '../helpers/auth.js';
+import { answerCheckin } from '../helpers/checkin.js';
 
 // Needs the local stack AND `npx supabase functions serve`. Adds one check-in for student.full,
 // so it runs once (desktop project only).
@@ -17,13 +18,14 @@ test.describe('Phase 06 · trends and ranked resources (Figs 12, 13)', () => {
   }) => {
     await studentLogin(page, 'student.full@example.test');
     await expect(page).toHaveURL(/\/check-in$/);
-    const picks = ['Not at all', 'Very much', 'Not at all', 'Very much', 'Okay', 'Somewhat'];
-    const groups = page.getByRole('radiogroup');
-    for (let i = 0; i < picks.length; i += 1) {
-      // One question per screen (ui-interactive Part 2): answer the visible question, then Next.
-      await groups.first().getByRole('radio', { name: picks[i], exact: true }).click();
-      await page.getByRole('button', { name: 'Next' }).click();
-    }
+    await answerCheckin(page, {
+      mood: 'Okay',
+      c1: 'Not at all',
+      c2: 'Very much',
+      c3: 'Not at all',
+      c4: 'Very much',
+      stress: 'Somewhat',
+    });
     await page.getByRole('button', { name: 'Save check-in' }).click();
     await page.getByRole('button', { name: 'Not now' }).click();
     await expect(page.getByRole('heading', { name: 'Your check-in is saved' })).toBeVisible();

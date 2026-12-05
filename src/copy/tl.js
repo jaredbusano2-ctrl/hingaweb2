@@ -83,6 +83,23 @@ export const tl = {
   },
   // Check-in steps and breathing card (AI draft; /check-in has no language switch yet).
   checkin: {
+    // Phase 13 · Rizalian Wellness Check steps (AI draft, 2026-12-06; the English is a draft too).
+    stepsLabel: 'Mga hakbang ng check-in',
+    stages: {
+      feeling: 'Pakiramdam',
+      concerns: 'Alalahanin',
+      safety: 'Kaligtasan',
+      note: 'Note',
+    },
+    concernsHint: 'Ano ang pinakamalaking laman ng isip mo ngayon?',
+    doingWell: {
+      title: 'Natutuwa kaming maayos ka.',
+      body: 'Ipagpatuloy mo ang mga nakakatulong sa iyo. Puwede kang magsulat ng note para sa sarili mo kung gusto mo, saka i-save.',
+    },
+    safetyStep: {
+      title: 'Isa pang bagay bago ka matapos',
+      body: 'Pakibasa ang listahan sa ibaba. Kung may tumutugma sa iyo, i-tick ito at makikita mo agad ang tulong. Kung wala, piliin ang Susunod.',
+    },
     next: 'Susunod',
     back: 'Bumalik',
     stepOf: 'Tanong {n} ng {total}',
@@ -192,6 +209,11 @@ export const tl = {
   },
   // "My requests" card on /check-in (user request 2026-10-11; AI draft; no language switch there yet).
   request: {
+    // Phase 13 (AI draft, 2026-12-06; no language switch on /request yet).
+    will: {
+      moodOnly:
+        'Ang pinakabago mong check-in noong {date} ay nagtanong lang kung ano ang pakiramdam mo, kaya walang sagot na ibabahagi.',
+    },
     mine: {
       title: 'Ang mga request ko sa guidance office',
       lead: 'Kailan mo ipinadala ang bawat request at kung nakita na ito ng guidance office. Hindi ipinapakita rito ang note mo.',
@@ -222,6 +244,12 @@ export const tl = {
   },
   // /resources and "Suggested for you" (ui-cbf-visible, 2026-10-13; AI draft; no language switch there yet).
   resources: {
+    // Phase 13: after a "doing well" check-in (AI draft, 2026-12-06).
+    general: {
+      title: 'Mga guide na puwede mong balikan',
+      afterCheckin: 'Nandito lang kahit kailan mo gusto.',
+      note: 'Sabi ng pinakabago mong check-in na maayos ka, kaya hindi itinugma rito ang mga guide na ito.',
+    },
     orderNote: 'Ang mga unang guide ang pinakatugma sa pinakabago mong check-in.',
     topMatch: 'Pinakatugma',
     noCheckin: {

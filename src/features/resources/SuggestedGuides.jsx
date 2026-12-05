@@ -16,11 +16,14 @@ import { recordResourceView, useRankedResources } from './useRankedResources.js'
  *   className?: string }} props
  *   lead: the line under the heading. showLoading: show a placeholder while the ranking loads
  *   (after a check-in); otherwise nothing shows until there is something to show (home row).
+ *   generalLead (Phase 13): after a "doing well" check-in the server sends the general list (A to
+ *   Z, not matched); it shows, as "Guides to keep handy", only where this line is given.
  *   Shows nothing when there is no check-in, no published guide, or the ranking failed.
  */
 export function SuggestedGuides({
   limit,
   lead,
+  generalLead = null,
   enabled = true,
   showLoading = false,
   className = '',
@@ -28,6 +31,7 @@ export function SuggestedGuides({
   const { session } = useAuth();
   const { status, basis, resources } = useRankedResources({ enabled });
   const titleId = useId();
+  const general = basis === 'general' && generalLead != null;
   if (status === 'loading' && showLoading) {
     return (
       <div className={className}>
@@ -36,15 +40,16 @@ export function SuggestedGuides({
       </div>
     );
   }
-  if (status !== 'ready' || basis !== 'latest_checkin' || resources.length === 0) return null;
+  if (status !== 'ready' || !(basis === 'latest_checkin' || general) || resources.length === 0)
+    return null;
   const top = resources.slice(0, limit);
   return (
     <section aria-labelledby={titleId} className={cx('flex flex-col gap-4', className)}>
       <div className="flex flex-col gap-1">
         <h2 id={titleId} className="text-[20px] font-semibold text-ink">
-          {t('resources.suggested.title')}
+          {general ? t('resources.general.title') : t('resources.suggested.title')}
         </h2>
-        <p className="text-[15px] text-ink-muted">{lead}</p>
+        <p className="text-[15px] text-ink-muted">{general ? generalLead : lead}</p>
       </div>
       <ol className={cx('grid gap-4 sm:grid-cols-2', limit >= 3 && 'lg:grid-cols-3')}>
         {top.map((r) => (

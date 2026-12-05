@@ -57,6 +57,12 @@ export function ResourcesPage() {
         {status === 'ready' && state.basis === 'latest_checkin' && state.resources.length > 0 && (
           <p className="max-w-2xl text-[15px] font-semibold text-ink">{t('resources.orderNote')}</p>
         )}
+        {/* Phase 13: after a "doing well" check-in the list is A to Z, not matched. */}
+        {status === 'ready' && state.basis === 'general' && state.resources.length > 0 && (
+          <p className="max-w-2xl text-[15px] font-semibold text-ink">
+            {t('resources.general.note')}
+          </p>
+        )}
       </header>
 
       {status === 'loading' && (
@@ -110,7 +116,9 @@ export function ResourcesPage() {
                   <ResourceCard
                     resource={r}
                     onOpen={onOpen}
-                    topMatch={filter === 'all' && i < TOP_MATCHES}
+                    topMatch={
+                      state.basis === 'latest_checkin' && filter === 'all' && i < TOP_MATCHES
+                    }
                     className="h-full w-full"
                   />
                 </li>

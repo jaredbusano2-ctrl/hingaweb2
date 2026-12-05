@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { studentLogin } from '../helpers/auth.js';
+import { answerCheckin } from '../helpers/checkin.js';
 
 // ui-cbf-visible (user request 2026-10-13): the existing rank-resources order, made visible after a
 // check-in, on /resources ("Top match"), and on the student home. Needs the local stack AND
@@ -23,13 +24,9 @@ test.beforeAll(() => {
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 const NUMBERS = /\b0\.\d{2,}|\d+%|similarity|score|\bP[123]\b/i;
 
-/** Answers the six questions (one per screen) and saves. */
-async function checkIn(page, picks) {
-  const groups = page.getByRole('radiogroup');
-  for (const pick of picks) {
-    await groups.first().getByRole('radio', { name: pick, exact: true }).click();
-    await page.getByRole('button', { name: 'Next' }).click();
-  }
+/** Answers the check-in (one question per screen; tapped labels by column) and saves. */
+async function checkIn(page, answers) {
+  await answerCheckin(page, answers);
   await page.getByRole('button', { name: 'Save check-in' }).click();
 }
 
@@ -40,7 +37,14 @@ test.describe('ui-cbf-visible · suggested guides from the content-based ranking
     await studentLogin(page, 'demo.student07@example.test');
     await expect(page).toHaveURL(/\/check-in$/);
     // Stored c1..c4 = 5, 1, 1, 1 (C4 "Very much" is stored as 1).
-    await checkIn(page, ['Very much', 'Not at all', 'Not at all', 'Very much', 'Okay', 'Somewhat']);
+    await checkIn(page, {
+      mood: 'Okay',
+      c1: 'Very much',
+      c2: 'Not at all',
+      c3: 'Not at all',
+      c4: 'Very much',
+      stress: 'Somewhat',
+    });
     // An answer at 5 brings the help offer first; no suggestions behind it yet.
     await expect(page.getByRole('dialog')).toBeVisible();
     await expect(page.getByRole('region', { name: 'Suggested for you' })).toHaveCount(0);
@@ -67,7 +71,14 @@ test.describe('ui-cbf-visible · suggested guides from the content-based ranking
     await studentLogin(page, 'demo.student01@example.test');
     await expect(page).toHaveURL(/\/check-in$/);
     // Stored c1..c4 = 4, 4, 3, 3 (C4 "Somewhat" is stored as 3). No answer at 5, no gray zone.
-    await checkIn(page, ['Quite a lot', 'Quite a lot', 'Somewhat', 'Somewhat', 'Okay', 'Somewhat']);
+    await checkIn(page, {
+      mood: 'Okay',
+      c1: 'Quite a lot',
+      c2: 'Quite a lot',
+      c3: 'Somewhat',
+      c4: 'Somewhat',
+      stress: 'Somewhat',
+    });
     await expect(page.getByRole('heading', { name: 'Your check-in is saved' })).toBeVisible();
     const titles = page
       .getByRole('region', { name: 'Suggested for you' })

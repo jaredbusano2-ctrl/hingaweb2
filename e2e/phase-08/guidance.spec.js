@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { staffLogin, studentLogin } from '../helpers/auth.js';
+import { answerCheckin } from '../helpers/checkin.js';
 
 // Needs the local stack, `npx supabase functions serve`, and `node scripts/dev-enrol-totp.js`.
 // Run right after `npx supabase db reset`. Adds rows, so it runs once (desktop project only).
@@ -11,17 +12,20 @@ test.beforeEach(() => {
 
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 const NOTE = 'Phase 08 E2E note. Please ignore.';
+// Phase 13 v1-draft crisis item (supabase/seed.sql).
+const SELF_HARM = 'I am thinking about hurting myself or ending my life.';
 
 test.describe('Phase 08 · guidance dashboard (Figs 21, 23, 24, 25, 26)', () => {
   test('setup: a student sends a request after a check-in', async ({ page }) => {
     await studentLogin(page, 'student.full@example.test');
-    const picks = ['Very much', 'Very much', 'Not at all', 'Not at all', 'Low', 'Quite a lot'];
-    const groups = page.getByRole('radiogroup');
-    for (let i = 0; i < picks.length; i += 1) {
-      // One question per screen (ui-interactive Part 2): answer the visible question, then Next.
-      await groups.first().getByRole('radio', { name: picks[i], exact: true }).click();
-      await page.getByRole('button', { name: 'Next' }).click();
-    }
+    await answerCheckin(page, {
+      mood: 'Low',
+      c1: 'Very much',
+      c2: 'Very much',
+      c3: 'Not at all',
+      c4: 'Not at all',
+      stress: 'Quite a lot',
+    });
     await page.getByRole('button', { name: 'Save check-in' }).click();
     await page.getByRole('button', { name: 'Continue to send a request' }).click();
     await page.getByLabel('What is this mostly about?').selectOption('academic');
@@ -112,7 +116,7 @@ test.describe('Phase 08 · guidance dashboard (Figs 21, 23, 24, 25, 26)', () => 
     const studentContext = await browser.newContext();
     const student = await studentContext.newPage();
     await studentLogin(student, 'student.full@example.test');
-    await student.getByLabel('[[GUIDANCE:crisis_item_1]]').click();
+    await student.getByLabel(SELF_HARM).click();
     await expect(student.getByText('The guidance office has been told.')).toBeVisible();
     await studentContext.close();
 
@@ -120,7 +124,7 @@ test.describe('Phase 08 · guidance dashboard (Figs 21, 23, 24, 25, 26)', () => 
     await expect(page.getByText(/crisis events? needs? attention/)).toBeVisible();
     await page.getByRole('link', { name: 'Open crisis channel' }).first().click();
     const card = page.getByRole('article').filter({ hasText: 'Ana Reyes' }).first();
-    await expect(card.getByText('[[GUIDANCE:crisis_item_1]]')).toBeVisible();
+    await expect(card.getByText(SELF_HARM)).toBeVisible();
     const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
     expect(results.violations).toEqual([]);
     await card.getByRole('button', { name: 'Acknowledge' }).click();

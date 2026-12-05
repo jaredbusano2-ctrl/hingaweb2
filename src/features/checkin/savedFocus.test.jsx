@@ -4,11 +4,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 // The one-question-per-screen check-in needs many clicks per test; 5 s is too tight when the whole
 // suite runs at once (timing only, no expectation changed).
 vi.setConfig({ testTimeout: 15000 });
-import { screen, within } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route } from 'react-router';
 import { renderWithAuth, fakeAuth, STUDENT_T2 } from '../../test/renderWithAuth.jsx';
 import { createMockSupabase, queryResult } from '../../test/mockSupabase.js';
+import { answerCheckin } from '../../test/answerCheckin.js';
 
 const mock = vi.hoisted(() => ({ client: null }));
 vi.mock('../../lib/supabase.js', () => ({
@@ -40,11 +41,7 @@ function setup(prompt = null) {
 }
 
 async function answerAndSave(user) {
-  const picks = ['Not at all', 'Not at all', 'Not at all', 'Very much', 'Okay', 'A little'];
-  for (let i = 0; i < 6; i += 1) {
-    await user.click(within(screen.getByRole('radiogroup')).getByRole('radio', { name: picks[i] }));
-    await user.click(screen.getByRole('button', { name: 'Next' }));
-  }
+  await answerCheckin(user);
   await user.click(screen.getByRole('button', { name: 'Save check-in' }));
 }
 
