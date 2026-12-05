@@ -10,6 +10,8 @@ export function authErrorKey(error, area = 'student') {
   const code = error?.code ?? '';
   if (code === 'invalid_credentials') return `${base}.invalidCredentials`;
   if (code === 'email_not_confirmed' && area === 'student') return 'auth.errors.emailNotConfirmed';
+  // Phase 12: a wrong or expired emailed code (Supabase Auth answers otp_expired for both)
+  if (code === 'otp_expired') return `${base}.invalidCode`;
   if (code === 'mfa_verification_failed' || code === 'mfa_challenge_expired')
     return 'staff.errors.invalidCode';
   if (code === 'weak_password') return 'auth.errors.passwordShort';

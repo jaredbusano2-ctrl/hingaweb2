@@ -6,6 +6,7 @@ import { trendsCopy, resourcesCopy } from './trends.js';
 import { requestCopy } from './request.js';
 import { guidanceCopy } from './guidance.js';
 import { adminCopy } from './admin.js';
+import { journalCopy } from './journal.js';
 
 export const sections = {
   public: publicCopy,
@@ -18,4 +19,5 @@ export const sections = {
   request: requestCopy,
   guidance: guidanceCopy,
   admin: adminCopy,
+  journal: journalCopy,
 };

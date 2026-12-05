@@ -1,4 +1,5 @@
-// Fig 9 · student log in. Staff accounts are refused here and pointed to the staff portal; a link
+// Fig 9 · student log in. Phase 12 (1.3.2.6): no password; the student enters their email, then the
+// 6-digit code we email them. Staff accounts are refused here and pointed to the staff portal; a link
 // to the staff sign-in is also always shown under the form (user request).
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
@@ -6,10 +7,11 @@ import { ArrowLeft, KeyRound, Shield } from 'lucide-react';
 import { t } from '../../copy/index.js';
 import { supabase } from '../../lib/supabase.js';
 import { useAuth } from '../../lib/auth/useAuth.js';
-import { authErrorKey } from '../../lib/auth/errors.js';
 import { homePathFor } from '../../lib/auth/homePath.js';
-import { Button, Chip, Field, PasswordInput, TextInput } from '../../components/ui/index.js';
+import { Button, Chip, Field, TextInput } from '../../components/ui/index.js';
 import { AuthCard, AuthLogo, FormMessage } from './AuthCard.jsx';
+import { EmailCodeForm } from './EmailCodeForm.jsx';
+import { sendLoginCode, verifyEmailCode } from './emailCode.js';
 import { loginSchema } from './schemas.js';
 import { useForm } from './useForm.js';
 import { usePageTitle } from '../../lib/usePageTitle.js';
@@ -19,10 +21,11 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { refresh, signOut, setAuthBusy } = useAuth();
-  const { bind, errors, validate } = useForm({ email: '', password: '' });
-  const [submitting, setSubmitting] = useState(false);
+  const { bind, errors, validate } = useForm({ email: '' });
+  const [sending, setSending] = useState(false);
   const [formError, setFormError] = useState(null);
-  usePageTitle(t('auth.login.title'));
+  const [sentTo, setSentTo] = useState('');
+  usePageTitle(sentTo ? t('auth.code.title') : t('auth.login.title'));
 
   const onSubmit = async (e) => {
     e.preventDefault();
@@ -32,37 +35,47 @@ export function LoginPage() {
       focusFirstError(e.currentTarget);
       return;
     }
-    setSubmitting(true);
+    setSending(true);
+    const errorKey = await sendLoginCode(v.email);
+    setSending(false);
+    if (errorKey) {
+      setFormError({ key: errorKey });
+      return;
+    }
+    setSentTo(v.email);
+  };
+
+  /** Signs out and goes back to the email step with a message (staff, or not a student). */
+  const refuse = async (error) => {
+    await signOut();
+    setSentTo('');
+    setFormError(error);
+  };
+
+  const onSubmitCode = async (code) => {
     setAuthBusy(true);
     try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: v.email,
-        password: v.password,
-      });
-      if (error) {
-        setFormError({ key: authErrorKey(error) });
-        return;
-      }
+      const codeError = await verifyEmailCode(sentTo, code);
+      if (codeError) return codeError;
       const { data: account, error: accError } = await supabase.rpc('my_account');
       if (accError) {
         await signOut();
-        setFormError({ key: 'auth.errors.generic' });
-        return;
+        return 'auth.errors.generic';
       }
+      // Awaited inside the try: the guards must stay paused (authBusy) until the sign-out is done,
+      // or they would briefly send the staff session to its own sign-in step.
       if (account.kind === 'guidance' || account.kind === 'administrator') {
-        await signOut();
-        setFormError({ key: 'auth.errors.staffOnStudentPage', staffLink: true });
-        return;
+        await refuse({ key: 'auth.errors.staffOnStudentPage', staffLink: true });
+        return null;
       }
       if (account.kind !== 'student') {
-        await signOut();
-        setFormError({ key: 'auth.errors.notStudent' });
-        return;
+        await refuse({ key: 'auth.errors.notStudent' });
+        return null;
       }
       const loaded = await refresh();
       navigate(location.state?.from ?? homePathFor(loaded.account, loaded.aal), { replace: true });
+      return null;
     } finally {
-      setSubmitting(false);
       setAuthBusy(false);
     }
   };
@@ -92,48 +105,57 @@ export function LoginPage() {
       }
     >
       <AuthLogo />
-      <h1 className="text-center text-[28px] font-semibold leading-9 text-ink">
-        {t('auth.login.title')}
-      </h1>
-      <p className="mt-2 text-base text-ink-muted">{t('auth.login.lead')}</p>
-      <form noValidate onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
-        <FormMessage>
-          {formError && (
-            <>
-              {t(formError.key)}
-              {formError.staffLink && (
+      {sentTo ? (
+        <>
+          <h1 className="text-center text-[28px] font-semibold leading-9 text-ink">
+            {t('auth.code.title')}
+          </h1>
+          <p className="mt-2 mb-6 text-base text-ink-muted">
+            {t('auth.code.lead', { email: sentTo })}
+          </p>
+          <EmailCodeForm
+            submitLabel={t('auth.login.submit')}
+            onSubmitCode={onSubmitCode}
+            onResend={() => sendLoginCode(sentTo)}
+            onBack={() => setSentTo('')}
+          />
+        </>
+      ) : (
+        <>
+          <h1 className="text-center text-[28px] font-semibold leading-9 text-ink">
+            {t('auth.login.title')}
+          </h1>
+          <p className="mt-2 text-base text-ink-muted">{t('auth.login.lead')}</p>
+          <form noValidate onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
+            <FormMessage>
+              {formError && (
                 <>
-                  {' '}
-                  <Link to="/staff/login" className="font-semibold underline">
-                    {t('auth.errors.staffPortalLink')}
-                  </Link>
+                  {t(formError.key)}
+                  {formError.staffLink && (
+                    <>
+                      {' '}
+                      <Link to="/staff/login" className="font-semibold underline">
+                        {t('auth.errors.staffPortalLink')}
+                      </Link>
+                    </>
+                  )}
                 </>
               )}
-            </>
-          )}
-        </FormMessage>
-        <Field id="email" label={t('auth.login.email')} error={errors.email && t(errors.email)}>
-          <TextInput type="email" autoComplete="email" inputMode="email" {...bind('email')} />
-        </Field>
-        <Field
-          id="password"
-          label={t('auth.login.password')}
-          error={errors.password && t(errors.password)}
-        >
-          <PasswordInput autoComplete="current-password" {...bind('password')} />
-        </Field>
-        <div className="flex justify-end">
-          <Link
-            to="/forgot-password"
-            className="inline-flex min-h-11 items-center text-[14px] text-ink underline"
-          >
-            {t('auth.login.forgot')}
-          </Link>
-        </div>
-        <Button type="submit" size="lg" loading={submitting} className="w-full">
-          {t('auth.login.submit')}
-        </Button>
-      </form>
+            </FormMessage>
+            <Field
+              id="email"
+              label={t('auth.login.email')}
+              hint={t('auth.login.codeHint')}
+              error={errors.email && t(errors.email)}
+            >
+              <TextInput type="email" autoComplete="email" inputMode="email" {...bind('email')} />
+            </Field>
+            <Button type="submit" size="lg" loading={sending} className="w-full">
+              {t('auth.login.send')}
+            </Button>
+          </form>
+        </>
+      )}
       <hr className="my-6 border-line" />
       <p className="text-center text-[15px] text-ink-muted">
         {t('auth.login.newHere')}{' '}

@@ -1,20 +1,17 @@
-// Fig 8 · requirement 2.1.5.1.1 · D-01 (section and adviser added) · D-22 (12 characters) · D-32
+// Fig 8 · requirement 2.1.5.1.1 · D-01 (section and adviser added) · D-32
+// Phase 12 (1.3.2.6): no password. The student fills in the form, then enters the 6-digit code we
+// email them; the account is created from the form (tg_handle_new_user reads the metadata).
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ArrowLeft, Lock } from 'lucide-react';
 import { t } from '../../copy/index.js';
 import { supabase } from '../../lib/supabase.js';
 import { useAuth } from '../../lib/auth/useAuth.js';
-import { authErrorKey } from '../../lib/auth/errors.js';
-import {
-  Button,
-  Chip,
-  Field,
-  PasswordInput,
-  Select,
-  TextInput,
-} from '../../components/ui/index.js';
+import { homePathFor } from '../../lib/auth/homePath.js';
+import { Button, Chip, Field, Select, TextInput } from '../../components/ui/index.js';
 import { AuthCard, AuthLogo, FormMessage } from './AuthCard.jsx';
+import { EmailCodeForm } from './EmailCodeForm.jsx';
+import { sendSignupCode, verifyEmailCode } from './emailCode.js';
 import { registerSchema } from './schemas.js';
 import { useForm } from './useForm.js';
 import { usePageTitle } from '../../lib/usePageTitle.js';
@@ -22,19 +19,18 @@ import { focusFirstError } from '../../lib/focusFirstError.js';
 
 export function RegisterPage() {
   const navigate = useNavigate();
-  const { refresh } = useAuth();
+  const { refresh, signOut, setAuthBusy } = useAuth();
   const { bind, errors, validate } = useForm({
     fullName: '',
     email: '',
     gradeLevel: '',
     section: '',
     classAdviser: '',
-    password: '',
-    confirmPassword: '',
   });
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
-  const [sentTo, setSentTo] = useState('');
+  // The address the code went to, and the metadata it was sent with (used again by "Send a new code")
+  const [sent, setSent] = useState(null);
 
   const onSubmit = async (e) => {
     e.preventDefault();
@@ -44,50 +40,58 @@ export function RegisterPage() {
       focusFirstError(e.currentTarget);
       return;
     }
+    const data = {
+      account_type: 'student',
+      full_name: v.fullName,
+      grade_level: Number(v.gradeLevel),
+      section: v.section,
+      class_adviser: v.classAdviser,
+    };
     setSubmitting(true);
-    const { data, error } = await supabase.auth.signUp({
-      email: v.email,
-      password: v.password,
-      options: {
-        emailRedirectTo: `${window.location.origin}/auth/confirmed`,
-        data: {
-          account_type: 'student',
-          full_name: v.fullName,
-          grade_level: Number(v.gradeLevel),
-          section: v.section,
-          class_adviser: v.classAdviser,
-        },
-      },
-    });
+    const errorKey = await sendSignupCode(v.email, data);
     setSubmitting(false);
-    if (error) {
-      setFormError(t(authErrorKey(error)));
+    if (errorKey) {
+      setFormError(t(errorKey));
       return;
     }
-    if (data.session) {
-      // Only when email confirmation is off (never in the pilot): go straight to the walkthrough.
-      await refresh();
-      navigate('/welcome', { replace: true });
-      return;
-    }
-    // Same message whether or not the email was already registered (no account enumeration).
-    setSentTo(v.email);
+    // Same next step whether or not the address already has an account (no account enumeration).
+    setSent({ email: v.email, data });
   };
 
-  usePageTitle(sentTo ? t('auth.register.sentTitle') : t('auth.register.title'));
+  const onSubmitCode = async (code) => {
+    setAuthBusy(true);
+    try {
+      const codeError = await verifyEmailCode(sent.email, code);
+      if (codeError) return codeError;
+      // An address that already belonged to a staff account signs in as that account: refuse it here.
+      const { data: account, error } = await supabase.rpc('my_account');
+      if (error || account?.kind !== 'student') {
+        await signOut();
+        setSent(null);
+        setFormError(t(error ? 'auth.errors.generic' : 'auth.errors.staffOnStudentPage'));
+        return null;
+      }
+      const loaded = await refresh();
+      navigate(homePathFor(loaded.account, loaded.aal), { replace: true });
+      return null;
+    } finally {
+      setAuthBusy(false);
+    }
+  };
 
-  if (sentTo) {
+  usePageTitle(sent ? t('auth.code.title') : t('auth.register.title'));
+
+  if (sent) {
     return (
       <AuthCard>
-        <h1 className="text-[28px] font-semibold text-ink">{t('auth.register.sentTitle')}</h1>
-        <p className="mt-3 text-base text-ink">{t('auth.register.sentBody', { email: sentTo })}</p>
-        <p className="mt-2 text-[14px] text-ink-muted">{t('auth.register.sentNote')}</p>
-        <Link
-          to="/login"
-          className="mt-6 inline-flex min-h-11 items-center font-semibold text-ink underline"
-        >
-          {t('auth.register.login')}
-        </Link>
+        <h1 className="text-[28px] font-semibold text-ink">{t('auth.code.title')}</h1>
+        <p className="mt-3 mb-6 text-base text-ink">{t('auth.code.lead', { email: sent.email })}</p>
+        <EmailCodeForm
+          submitLabel={t('auth.register.codeSubmit')}
+          onSubmitCode={onSubmitCode}
+          onResend={() => sendSignupCode(sent.email, sent.data)}
+          onBack={() => setSent(null)}
+        />
       </AuthCard>
     );
   }
@@ -169,22 +173,8 @@ export function RegisterPage() {
         >
           <TextInput autoComplete="off" {...bind('classAdviser')} />
         </Field>
-        <Field
-          id="password"
-          label={t('auth.register.password')}
-          hint={t('auth.register.passwordHint')}
-          error={errors.password && t(errors.password)}
-        >
-          <PasswordInput autoComplete="new-password" {...bind('password')} />
-        </Field>
-        <Field
-          id="confirmPassword"
-          label={t('auth.register.confirmPassword')}
-          error={errors.confirmPassword && t(errors.confirmPassword)}
-        >
-          <PasswordInput autoComplete="new-password" {...bind('confirmPassword')} />
-        </Field>
-        <Button type="submit" size="lg" loading={submitting} className="mt-2 w-full">
+        <p className="text-[14px] text-ink-muted">{t('auth.register.codeHint')}</p>
+        <Button type="submit" size="lg" loading={submitting} className="w-full">
           {t('auth.register.submit')}
         </Button>
         <p className="text-center text-[14px] text-ink-muted">{t('auth.register.next')}</p>

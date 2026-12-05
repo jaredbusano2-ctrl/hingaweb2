@@ -21,6 +21,7 @@ export function StudentLayout({ width = 'reading' }) {
     { to: '/', label: t('nav.student.home'), end: true },
     { to: '/check-in', label: t('nav.student.checkin') },
     { to: '/trends', label: t('nav.student.trends') },
+    { to: '/journal', label: t('nav.student.journal') },
     { to: '/resources', label: t('nav.student.resources') },
     { to: '/help', label: t('nav.student.help') },
   ];

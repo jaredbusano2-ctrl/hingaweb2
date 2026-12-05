@@ -205,9 +205,11 @@ anonymous_users = 30
 # Number of sessions that can be refreshed in a 5 minute interval per IP address.
 token_refresh = 150
 # Number of sign up and sign-in requests that can be made in a 5 minute interval per IP address (excludes anonymous users).
-sign_in_sign_ups = 30
+# Phase 12: students sign in with an emailed code, and the e2e suite signs in many times in a row.
+# LOCAL ONLY: the hosted project keeps its own limits (set in the dashboard, with custom SMTP).
+sign_in_sign_ups = 300
 # Number of OTP / Magic link verifications that can be made in a 5 minute interval per IP address.
-token_verifications = 30
+token_verifications = 300
 # Number of Web3 logins that can be made in a 5 minute interval per IP address.
 web3 = 30
 
@@ -232,7 +234,8 @@ max_frequency = "1s"
 # Number of characters used in the email OTP.
 otp_length = 6
 # Number of seconds before the email OTP expires (defaults to 1 hour).
-otp_expiry = 3600
+# Phase 12 (1.3.2.6): a login code lasts 10 minutes (was 3600).
+otp_expiry = 600
 
 # Use a production-ready SMTP server
 # [auth.email.smtp]
@@ -243,6 +246,17 @@ otp_expiry = 3600
 # pass = "env(SENDGRID_API_KEY)"
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
+
+# Phase 12: students sign in with a 6-digit code, so these emails show the code and no link.
+# "magic_link" is sent to an existing account, "confirmation" when the code creates the account.
+# The hosted project needs the same two templates (Dashboard > Authentication > Email Templates).
+[auth.email.template.magic_link]
+subject = "Your HingaWeb code"
+content_path = "./supabase/templates/login-code.html"
+
+[auth.email.template.confirmation]
+subject = "Your HingaWeb code"
+content_path = "./supabase/templates/signup-code.html"
 
 # Uncomment to customize email template
 # [auth.email.template.invite]

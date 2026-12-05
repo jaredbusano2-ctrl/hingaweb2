@@ -8,6 +8,11 @@ export function formatDateTime(value) {
   return format(new TZDate(new Date(value).getTime(), SITE.timeZone), 'd MMM yyyy, h:mm a');
 }
 
+/** "8:14 AM" in Manila time. */
+export function formatTime(value) {
+  return format(new TZDate(new Date(value).getTime(), SITE.timeZone), 'h:mm a');
+}
+
 /** "12 Oct 2026" in Manila time. */
 export function formatDate(value) {
   return format(new TZDate(new Date(value).getTime(), SITE.timeZone), 'd MMM yyyy');

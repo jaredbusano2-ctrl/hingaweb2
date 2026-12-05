@@ -13,52 +13,86 @@ vi.mock('../../lib/supabase.js', () => ({
 }));
 const { LoginPage } = await import('./LoginPage.jsx');
 
-async function fillAndSubmit() {
-  await userEvent.type(screen.getByLabelText('School email address'), 'ana@example.test');
-  await userEvent.type(screen.getByLabelText('Password'), 'LocalOnly-Pass-2026');
+async function sendCode(email = 'ana@example.test') {
+  await userEvent.type(screen.getByLabelText('School email address'), email);
+  await userEvent.click(screen.getByRole('button', { name: 'Send me a code' }));
+}
+
+async function enterCode(code = '042757') {
+  await userEvent.type(await screen.findByLabelText('6-digit code'), code);
   await userEvent.click(screen.getByRole('button', { name: 'Log in' }));
 }
 
-describe('LoginPage (Fig 9)', () => {
+describe('LoginPage (Fig 9; Phase 12 emailed code)', () => {
   beforeEach(() => {
     mock.client = createMockSupabase();
   });
 
-  it('shows the exact Fig 9 copy', () => {
+  it('shows the Fig 9 copy, asks for the email only, and has no password reset', () => {
     renderWithAuth(<Route path="/login" element={<LoginPage />} />, { path: '/login' });
     expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
     expect(
       screen.getByText('Take a slow breath. Your thoughts remain your own.'),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Forgot password?' })).toHaveAttribute(
-      'href',
-      '/forgot-password',
-    );
+    expect(
+      screen.getByText('We will email you a 6-digit code. No password needed.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText(/password/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /forgot/i })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute(
       'href',
       '/register',
     );
   });
 
-  it('signs a Tier 2 student in and goes to the check-in', async () => {
-    mock.client.auth.signInWithPassword.mockResolvedValue({ error: null });
+  it('sends a log-in code that never creates an account', async () => {
+    renderWithAuth(<Route path="/login" element={<LoginPage />} />, { path: '/login' });
+    await sendCode('Ana@Example.test');
+    expect(mock.client.auth.signInWithOtp).toHaveBeenCalledWith({
+      email: 'ana@example.test',
+      options: { shouldCreateUser: false },
+    });
+    expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeInTheDocument();
+    expect(
+      screen.getByText('We sent a 6-digit code to ana@example.test. It works for 10 minutes.'),
+    ).toBeInTheDocument();
+  });
+
+  it('answers the same for an address with no account (no account enumeration)', async () => {
+    mock.client.auth.signInWithOtp.mockResolvedValue({
+      data: {},
+      error: { code: 'otp_disabled', status: 422, message: 'Signups not allowed for otp' },
+    });
+    renderWithAuth(<Route path="/login" element={<LoginPage />} />, { path: '/login' });
+    await sendCode('nobody@example.test');
+    expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('signs a Tier 2 student in with the code and goes to the check-in', async () => {
     mock.client.rpc.mockResolvedValue({ data: STUDENT_T2, error: null });
     const auth = fakeAuth();
     auth.refresh = vi.fn(async () => ({ account: STUDENT_T2, aal: null }));
     renderWithAuth(<Route path="/login" element={<LoginPage />} />, { path: '/login', auth });
-    await fillAndSubmit();
+    await sendCode();
+    await enterCode('042757');
+    expect(mock.client.auth.verifyOtp).toHaveBeenCalledWith({
+      email: 'ana@example.test',
+      token: '042757',
+      type: 'email',
+    });
     await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/check-in'));
     expect(auth.setAuthBusy).toHaveBeenCalledWith(true);
     expect(auth.setAuthBusy).toHaveBeenLastCalledWith(false);
   });
 
   it('refuses a staff account and points to the staff portal', async () => {
-    mock.client.auth.signInWithPassword.mockResolvedValue({ error: null });
     mock.client.rpc.mockResolvedValue({ data: GUIDANCE, error: null });
     const { auth } = renderWithAuth(<Route path="/login" element={<LoginPage />} />, {
       path: '/login',
     });
-    await fillAndSubmit();
+    await sendCode('guidance.one@example.test');
+    await enterCode();
     expect(await screen.findByText(/This is the student log in\./)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Go to the staff portal' })).toHaveAttribute(
       'href',
@@ -67,15 +101,42 @@ describe('LoginPage (Fig 9)', () => {
     expect(auth.signOut).toHaveBeenCalled();
   });
 
-  it('shows a plain message for wrong credentials', async () => {
-    mock.client.auth.signInWithPassword.mockResolvedValue({
-      error: { code: 'invalid_credentials' },
+  it('keeps the guards paused until the staff session is signed out', async () => {
+    mock.client.rpc.mockResolvedValue({ data: GUIDANCE, error: null });
+    const order = [];
+    const auth = fakeAuth();
+    auth.signOut = vi.fn(async () => {
+      await new Promise((r) => setTimeout(r, 20));
+      order.push('signedOut');
+    });
+    auth.setAuthBusy = vi.fn((busy) => order.push(`busy:${busy}`));
+    renderWithAuth(<Route path="/login" element={<LoginPage />} />, { path: '/login', auth });
+    await sendCode('guidance.one@example.test');
+    await enterCode();
+    expect(await screen.findByText(/This is the student log in\./)).toBeInTheDocument();
+    expect(order).toEqual(['busy:true', 'signedOut', 'busy:false']);
+  });
+
+  it('shows a plain message for a wrong or expired code', async () => {
+    mock.client.auth.verifyOtp.mockResolvedValue({
+      data: {},
+      error: { code: 'otp_expired', status: 403 },
     });
     renderWithAuth(<Route path="/login" element={<LoginPage />} />, { path: '/login' });
-    await fillAndSubmit();
+    await sendCode();
+    await enterCode('000000');
     expect(
-      await screen.findByText('That email and password do not match. Try again.'),
+      await screen.findByText(
+        'That code is wrong or has expired. Check the newest email, or send a new code.',
+      ),
     ).toBeInTheDocument();
     expect(mock.client.rpc).not.toHaveBeenCalled();
+  });
+
+  it('"Use a different email" goes back to the first step', async () => {
+    renderWithAuth(<Route path="/login" element={<LoginPage />} />, { path: '/login' });
+    await sendCode();
+    await userEvent.click(await screen.findByRole('button', { name: 'Use a different email' }));
+    expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
   });
 });

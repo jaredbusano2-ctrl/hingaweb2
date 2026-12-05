@@ -17,8 +17,6 @@ import { PortalLayout } from './components/layout/PortalLayout.jsx';
 import { AdminLayout } from './components/layout/AdminLayout.jsx';
 import { RegisterPage } from './features/auth/RegisterPage.jsx';
 import { LoginPage } from './features/auth/LoginPage.jsx';
-import { ForgotPasswordPage } from './features/auth/ForgotPasswordPage.jsx';
-import { ResetPasswordPage } from './features/auth/ResetPasswordPage.jsx';
 import { EmailConfirmedPage } from './features/auth/EmailConfirmedPage.jsx';
 import { NotFoundPage } from './features/auth/NotFoundPage.jsx';
 import { LandingPage } from './features/public/LandingPage.jsx';
@@ -44,6 +42,7 @@ const StaffSetupPage = lazyNamed(
   'StaffSetupPage',
 );
 const TrendsPage = lazyNamed(() => import('./features/trends/TrendsPage.jsx'), 'TrendsPage');
+const JournalPage = lazyNamed(() => import('./features/journal/JournalPage.jsx'), 'JournalPage');
 const ResourcesPage = lazyNamed(
   () => import('./features/resources/ResourcesPage.jsx'),
   'ResourcesPage',
@@ -104,14 +103,13 @@ export function AppRoutes() {
         <Route path="help" element={<HelpPage />} />
       </Route>
 
-      {/* Student account pages */}
+      {/* Student account pages. Phase 12: students sign in with an emailed code, so there is no
+          student password to reset (the forgot-password and reset-password screens are gone). */}
       <Route element={<PublicLayout />}>
         <Route element={<RequireGuest />}>
           <Route path="register" element={<RegisterPage />} />
           <Route path="login" element={<LoginPage />} />
-          <Route path="forgot-password" element={<ForgotPasswordPage />} />
         </Route>
-        <Route path="reset-password" element={<ResetPasswordPage />} />
         <Route path="auth/confirmed" element={<EmailConfirmedPage />} />
       </Route>
 
@@ -144,6 +142,14 @@ export function AppRoutes() {
             element={
               <LazyPage>
                 <TrendsPage />
+              </LazyPage>
+            }
+          />
+          <Route
+            path="journal"
+            element={
+              <LazyPage>
+                <JournalPage />
               </LazyPage>
             }
           />
