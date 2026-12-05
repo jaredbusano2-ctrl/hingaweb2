@@ -94,6 +94,7 @@ export const AUDIT_ACTIONS = Object.freeze([
   Object.freeze({ value: 'referral', label: 'Marked as referred' }),
   Object.freeze({ value: 'tag', label: 'Assigned office tag' }),
   Object.freeze({ value: 'follow_up', label: 'Set follow-up date' }),
+  Object.freeze({ value: 'contact_attempt', label: 'Recorded contact attempt' }), // Phase 14
   Object.freeze({ value: 'view_crisis', label: 'Opened crisis event' }),
   Object.freeze({ value: 'crisis_acknowledged', label: 'Acknowledged crisis event' }),
   Object.freeze({ value: 'crisis_resolved', label: 'Resolved crisis event' }),

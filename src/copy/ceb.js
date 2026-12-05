@@ -239,6 +239,9 @@ export const ceb = {
           'Gisirado sa guidance office kini nga request niadtong {date}. Kung gusto nimo silang makaistorya pag-usab, pwede ka mopadala og bag-ong request.',
         closedNoDate:
           'Gisirado na sa guidance office kini nga request. Kung gusto nimo silang makaistorya pag-usab, pwede ka mopadala og bag-ong request.',
+        // Phase 14 (AI draft, 2026-12-06; the English is a draft too).
+        openDoor:
+          'Gisulayan ka sa guidance office nga kontakon bahin ani nga request. Abli ang ilang pultahan: pwede ka moadto sa office kanus-a ka andam.',
       },
       loadError: 'Dili namo ma-load ang imong mga request karon.',
     },

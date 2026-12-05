@@ -105,6 +105,9 @@ export const requestCopy = {
         'The guidance office closed this request on {date}. If you want to talk to them again, you can send a new request.',
       closedNoDate:
         'The guidance office closed this request. If you want to talk to them again, you can send a new request.',
+      // Phase 14 (2.1.3.14): after three contact attempts. DRAFT: the guidance office approves this wording.
+      openDoor:
+        'The guidance office has tried to reach you about this request. Their door is open: you can drop by the office whenever you are ready.',
     },
     loadError: 'We could not load your requests right now.',
   },

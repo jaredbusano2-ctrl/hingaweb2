@@ -36,6 +36,7 @@ export const guidanceCopy = {
       otherOpen: 'Has another open request',
       followUpOverdue: 'Follow-up overdue',
       firstContactLate: 'No first contact in 3 school days',
+      contactAttempts: 'Contact attempts: {n} of {max}', // Phase 14
     },
     empty: 'No requests here',
     emptyBody: 'Nothing matches these filters.',
@@ -55,7 +56,21 @@ export const guidanceCopy = {
     statusSaved: 'Status saved.',
     statusError: 'The status was not saved. Try again.',
     referralHint:
-      "Choosing Referred is recorded in the audit trail as a referral. Referral notes are not kept in HingaWeb; keep them in the office's counseling log.",
+      "Choosing Referred asks where the student was referred, and is recorded in the audit trail as a referral. Referral notes are not kept in HingaWeb; keep them in the office's counseling log.",
+    // Phase 14 (Phase 11 decision 2): the referral target, one of four. Never free text.
+    referTo: 'Referred to',
+    referChoose: 'Choose where the student was referred',
+    referSave: 'Mark as referred',
+    referCancel: 'Cancel',
+    referChange: 'Change',
+    referSaved: 'Referral saved.',
+    referredTo: 'Referred to: {target}',
+    referralTargets: {
+      guidance_office: 'Guidance office',
+      ipbm: 'IPBM (Institute of Psychiatric and Behavioral Medicine)',
+      external_professionals: 'External professional',
+      hotline: 'Hotline',
+    },
     auditNotice:
       'Your access to this request was recorded at {time}. Audit entries cannot be edited or deleted by any account, including the administrator.',
     sentTitle: 'What the student sent',
@@ -99,7 +114,19 @@ export const guidanceCopy = {
     },
     followUpTitle: 'Follow-up date',
     followUpLabel: 'Follow up by',
-    followUpHint: 'If this date passes with no status change, the request is marked overdue.',
+    followUpHint:
+      'If this date passes with no status change or contact attempt, the request is marked overdue.',
+    // Phase 14 (1.3.2.5, 2.1.3.14): attempts to reach the student, up to three.
+    contactTitle: 'Contact attempts',
+    contactCount: 'Contact attempts: {n} of {max}',
+    contactHint:
+      "Record each time the office tries to reach the student, for example a call slip or a message through the class adviser. Each attempt is recorded with your name. After {max}, the student sees that the office's door is open to them.",
+    contactRecord: 'Record a contact attempt',
+    contactSaved: 'Contact attempt recorded.',
+    contactError: 'The contact attempt was not recorded. Try again.',
+    contactMax:
+      "All {max} attempts are recorded. The student now sees that the office's door is open to them.",
+    contactClosed: 'This request is resolved, so no more attempts are recorded.',
     followUpSave: 'Set follow-up date',
     followUpClear: 'Clear',
     followUpSaved: 'Follow-up date saved.',

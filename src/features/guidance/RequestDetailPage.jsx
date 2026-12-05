@@ -2,11 +2,14 @@
 // 2.1.5.2.7; D-02, D-15, D-16, D-17, D-29; P08-D7..D10).
 // Opening calls open_support_request(), which writes the audit row BEFORE returning the note.
 // Status and follow-up changes are audited by the database (Phase 01 trigger).
+// Phase 14: marking a request as referred names the target (one of four, never free text), and the
+// office records each attempt to reach the student (up to three; record_contact_attempt()).
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
-import { ChevronLeft, Lock, Quote, Tag, BookUser } from 'lucide-react';
+import { ChevronLeft, Lock, Quote, Tag, BookUser, PhoneOutgoing } from 'lucide-react';
 import { t } from '../../copy/index.js';
 import { CONCERN_TYPES, WORKFLOW_STATES, labelFor } from '../../config/vocabulary.js';
+import { REFERRAL_TARGETS } from '../../content/directory.js';
 import { supabase } from '../../lib/supabase.js';
 import { formatDate, formatDateTime, shortRef } from '../../lib/format.js';
 import { manilaDate } from '../../lib/time.js';
@@ -17,6 +20,7 @@ import {
   ErrorState,
   Field,
   SegmentedControl,
+  Select,
   Skeleton,
   TextInput,
   buttonClasses,
@@ -24,7 +28,7 @@ import {
 import { BandBadge } from './BandBadge.jsx';
 import { ComputationTable } from './ComputationTable.jsx';
 import { OfficeTagBadge } from './OfficeTagBadge.jsx';
-import { followUpTimestamp } from './guidanceHelpers.js';
+import { MAX_CONTACT_ATTEMPTS, followUpTimestamp } from './guidanceHelpers.js';
 
 export function RequestDetailPage() {
   const { id } = useParams();
@@ -111,7 +115,7 @@ export function RequestDetailPage() {
             })}
           </p>
         </div>
-        <StatusControl request={r} onSaved={(status) => update({ status })} />
+        <StatusControl request={r} onSaved={update} />
       </Card>
 
       <p className="flex items-start gap-3 rounded-card border border-line bg-surface p-4 text-[15px] text-ink">
@@ -184,6 +188,7 @@ export function RequestDetailPage() {
       </Card>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <ContactAttempts request={r} onSaved={(contact_attempts) => update({ contact_attempts })} />
         <FollowUp request={r} onSaved={(follow_up_at) => update({ follow_up_at })} />
         <Card className="flex flex-col gap-3">
           <h2 className="text-[17px] font-semibold text-ink">
@@ -224,25 +229,41 @@ export function RequestDetailPage() {
 function StatusControl({ request, onSaved }) {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
-  const onChange = async (status) => {
-    if (status === request.status || saving) return;
+  // Phase 14: choosing Referred first asks for the target; nothing is saved until it is chosen.
+  const [choosing, setChoosing] = useState(false);
+  const [target, setTarget] = useState(request.referred_to ?? '');
+  const save = async (patch) => {
     setSaving(true);
     setMessage('');
     // .select().single() confirms the row really changed (00 must-never 16).
     const { data, error } = await supabase
       .from('support_requests')
-      .update({ status })
+      .update(patch)
       .eq('id', request.id)
-      .select('id, status')
+      .select('id, status, referred_to')
       .single();
     setSaving(false);
-    if (error || data?.status !== status) {
+    if (error || data?.status !== patch.status) {
       setMessage(t('guidance.detail.statusError'));
       return;
     }
-    onSaved(status);
-    setMessage(t('guidance.detail.statusSaved'));
+    setChoosing(false);
+    onSaved({ status: data.status, referred_to: data.referred_to });
+    setMessage(
+      patch.referred_to ? t('guidance.detail.referSaved') : t('guidance.detail.statusSaved'),
+    );
   };
+  const onChange = (status) => {
+    if (status === request.status || saving) return;
+    if (status === 'referred') {
+      setMessage('');
+      setChoosing(true);
+      return;
+    }
+    setChoosing(false);
+    save({ status });
+  };
+  const targetLabel = (id) => t(`guidance.detail.referralTargets.${id}`);
   return (
     <div className="flex flex-col gap-2 lg:items-end">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -256,6 +277,40 @@ function StatusControl({ request, onSaved }) {
           onChange={onChange}
         />
       </div>
+      {request.referred_to && !choosing && (
+        <p className="flex items-center gap-2 text-[14px] text-ink">
+          {t('guidance.detail.referredTo', { target: targetLabel(request.referred_to) })}
+          {request.status === 'referred' && (
+            <Button variant="ghost" onClick={() => setChoosing(true)}>
+              {t('guidance.detail.referChange')}
+            </Button>
+          )}
+        </p>
+      )}
+      {choosing && (
+        <div className="flex w-full max-w-md flex-col gap-3 rounded-card border border-line bg-surface p-3">
+          <Field id="referred-to" label={t('guidance.detail.referTo')}>
+            <Select
+              value={target}
+              placeholder={t('guidance.detail.referChoose')}
+              options={REFERRAL_TARGETS.map((id) => ({ value: id, label: targetLabel(id) }))}
+              onChange={(e) => setTarget(e.target.value)}
+            />
+          </Field>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button
+              onClick={() => save({ status: 'referred', referred_to: target })}
+              disabled={!target || saving}
+              loading={saving}
+            >
+              {t('guidance.detail.referSave')}
+            </Button>
+            <Button variant="ghost" onClick={() => setChoosing(false)} disabled={saving}>
+              {t('guidance.detail.referCancel')}
+            </Button>
+          </div>
+        </div>
+      )}
       <p role="status" className="text-[14px] font-semibold text-ink">
         {message}
       </p>
@@ -263,6 +318,56 @@ function StatusControl({ request, onSaved }) {
         {t('guidance.detail.referralHint')}
       </p>
     </div>
+  );
+}
+
+function ContactAttempts({ request, onSaved }) {
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState('');
+  const count = request.contact_attempts ?? 0;
+  const closed = request.status === 'resolved';
+  const max = MAX_CONTACT_ATTEMPTS;
+  const record = async () => {
+    setSaving(true);
+    setMessage('');
+    const { data, error } = await supabase.rpc('record_contact_attempt', {
+      p_request_id: request.id,
+    });
+    setSaving(false);
+    if (error || typeof data !== 'number') {
+      setMessage(t('guidance.detail.contactError'));
+      return;
+    }
+    onSaved(data);
+    setMessage(
+      data >= max ? t('guidance.detail.contactMax', { max }) : t('guidance.detail.contactSaved'),
+    );
+  };
+  return (
+    <Card className="flex flex-col gap-3">
+      <h2 className="text-[17px] font-semibold text-ink">{t('guidance.detail.contactTitle')}</h2>
+      <p className="text-[15px] font-semibold text-ink">
+        {t('guidance.detail.contactCount', { n: count, max })}
+      </p>
+      <p className="text-[13px] text-ink-muted">{t('guidance.detail.contactHint', { max })}</p>
+      <div>
+        <Button
+          variant="outline"
+          onClick={record}
+          disabled={count >= max || closed || saving}
+          loading={saving}
+          iconLeft={<PhoneOutgoing aria-hidden="true" className="size-4" />}
+        >
+          {t('guidance.detail.contactRecord')}
+        </Button>
+      </div>
+      {closed && count < max && (
+        <p className="text-[14px] text-ink-muted">{t('guidance.detail.contactClosed')}</p>
+      )}
+      <p role="status" className="text-[14px] font-semibold text-ink">
+        {message}
+      </p>
+    </Card>
   );
 }
 

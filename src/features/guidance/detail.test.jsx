@@ -47,15 +47,21 @@ const REQUEST = {
   office_tag: null,
   has_other_open_request: false,
   viewed_at: '2026-10-12T00:22:00Z',
+  contact_attempts: 1,
+  referred_to: null,
 };
 
 function renderDetail({
   rpc = { data: REQUEST, error: null },
+  rpcs = {},
   tables = {},
   strict = false,
   state,
 } = {}) {
-  const { client, queries } = guidanceClient({ rpc: { open_support_request: rpc }, tables });
+  const { client, queries } = guidanceClient({
+    rpc: { open_support_request: rpc, ...rpcs },
+    tables,
+  });
   mock.client = client;
   const page = strict ? (
     <StrictMode>
@@ -147,10 +153,94 @@ describe('RequestDetailPage (Fig 23; 2.1.3.6; 2.1.3.7)', () => {
     expect(queries.support_requests[0].calls).toEqual([
       ['update', { status: 'reviewed' }],
       ['eq', 'id', RID],
-      ['select', 'id, status'],
+      ['select', 'id, status, referred_to'],
       ['single'],
     ]);
     expect(screen.getByRole('radio', { name: 'Reviewed' })).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('Referred first asks where to, then saves the status and the target together (Phase 14)', async () => {
+    const { queries } = renderDetail({
+      tables: {
+        support_requests: {
+          data: { id: RID, status: 'referred', referred_to: 'ipbm' },
+          error: null,
+        },
+      },
+    });
+    const user = userEvent.setup();
+    await screen.findByText(/Ana Reyes/);
+    await user.click(screen.getByRole('radio', { name: 'Referred' }));
+    expect(queries.support_requests).toBeUndefined(); // nothing saved before a target is chosen
+    const save = screen.getByRole('button', { name: 'Mark as referred' });
+    expect(save).toBeDisabled();
+    const select = screen.getByLabelText('Referred to');
+    expect(
+      [...select.querySelectorAll('option:not([disabled])')].map((o) => o.textContent),
+    ).toEqual([
+      'Guidance office',
+      'IPBM (Institute of Psychiatric and Behavioral Medicine)',
+      'External professional',
+      'Hotline',
+    ]);
+    await user.selectOptions(select, 'ipbm');
+    await user.click(save);
+    expect(await screen.findByText('Referral saved.')).toBeInTheDocument();
+    expect(queries.support_requests[0].calls[0]).toEqual([
+      'update',
+      { status: 'referred', referred_to: 'ipbm' },
+    ]);
+    expect(
+      screen.getByText('Referred to: IPBM (Institute of Psychiatric and Behavioral Medicine)'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Referred' })).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('records a contact attempt and shows the new count (Phase 14)', async () => {
+    const { client } = renderDetail({
+      rpcs: { record_contact_attempt: { data: 2, error: null } },
+    });
+    const user = userEvent.setup();
+    expect(await screen.findByText('Contact attempts: 1 of 3')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Record a contact attempt' }));
+    expect(await screen.findByText('Contact attempt recorded.')).toBeInTheDocument();
+    expect(screen.getByText('Contact attempts: 2 of 3')).toBeInTheDocument();
+    expect(client.rpc).toHaveBeenCalledWith('record_contact_attempt', { p_request_id: RID });
+  });
+
+  it('the third attempt says the student now sees the open door, and the button stops', async () => {
+    renderDetail({
+      rpc: { data: { ...REQUEST, contact_attempts: 2 }, error: null },
+      rpcs: { record_contact_attempt: { data: 3, error: null } },
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Record a contact attempt' }));
+    expect(
+      await screen.findByText(
+        "All 3 attempts are recorded. The student now sees that the office's door is open to them.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Record a contact attempt' })).toBeDisabled();
+  });
+
+  it('a failed attempt says so and keeps the count', async () => {
+    renderDetail({
+      rpcs: { record_contact_attempt: { data: null, error: { code: '23514' } } },
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Record a contact attempt' }));
+    expect(
+      await screen.findByText('The contact attempt was not recorded. Try again.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Contact attempts: 1 of 3')).toBeInTheDocument();
+  });
+
+  it('a resolved request takes no more attempts', async () => {
+    renderDetail({ rpc: { data: { ...REQUEST, status: 'resolved' }, error: null } });
+    expect(await screen.findByRole('button', { name: 'Record a contact attempt' })).toBeDisabled();
+    expect(
+      screen.getByText('This request is resolved, so no more attempts are recorded.'),
+    ).toBeInTheDocument();
   });
 
   it('says so when the status was not saved', async () => {

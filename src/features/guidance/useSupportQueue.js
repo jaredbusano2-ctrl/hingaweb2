@@ -3,7 +3,7 @@ import { supabase } from '../../lib/supabase.js';
 
 /** Columns of the support_queue view (Phase 01). There is no note column (2.1.3.7). */
 export const QUEUE_COLUMNS =
-  'id, created_at, status, concern_type, follow_up_at, full_name, grade_level, section, class_adviser, band, has_other_open_request, first_contact_at, is_overdue';
+  'id, created_at, status, concern_type, follow_up_at, full_name, grade_level, section, class_adviser, band, has_other_open_request, first_contact_at, is_overdue, contact_attempts';
 export const QUEUE_POLL_MS = 60000;
 
 /**

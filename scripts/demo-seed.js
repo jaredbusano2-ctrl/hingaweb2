@@ -243,15 +243,19 @@ const req = (key) => `(select id from demo_req where key = ${q(key)})`;
 const open = (key) => `select public.open_support_request(${req(key)});`;
 const status = (key, s) =>
   `update public.support_requests set status = ${q(s)} where id = ${req(key)};`;
+// Phase 14: a referral names its target (one of the four in src/content/directory.js).
+const refer = (key, target) =>
+  `update public.support_requests set status = 'referred', referred_to = ${q(target)} where id = ${req(key)};`;
+const attempt = (key) => `select public.record_contact_attempt(${req(key)});`;
 const tag = (key, value) =>
   `insert into public.office_tags (request_id, tag) values (${req(key)}, ${q(value)});`;
 sql.push('grant select on demo_req to authenticated;');
 sql.push(asGuidance([open('r2'), tag('r2', TAG_3)].join('\n')));
-sql.push(asGuidance(status('r2', 'referred')));
+sql.push(asGuidance(refer('r2', 'guidance_office')));
 sql.push(asGuidance([open('r3'), status('r3', 'reviewed'), tag('r3', TAG_2)].join('\n')));
 sql.push(asGuidance([open('r5'), tag('r5', TAG_2)].join('\n')));
 sql.push(asGuidance(status('r5', 'reviewed')));
-sql.push(asGuidance(status('r5', 'referred')));
+sql.push(asGuidance(refer('r5', 'ipbm')));
 sql.push(asGuidance([open('r6'), status('r6', 'reviewed'), tag('r6', TAG_1)].join('\n')));
 sql.push(asGuidance(status('r6', 'resolved')));
 // r7: reviewed, then a follow-up date that has already passed -> "Follow-up overdue"
@@ -262,6 +266,10 @@ sql.push(
   ),
 );
 sql.push(asGuidance(open('r1')));
+// Phase 14: contact attempts. r3 has one; r1 (Ana, student.full) has three, so her "My requests"
+// card shows the open-door message.
+sql.push(asGuidance(attempt('r3')));
+sql.push(asGuidance([attempt('r1'), attempt('r1'), attempt('r1')].join('\n')));
 sql.push('drop table demo_req;');
 
 // ---- 8. Crisis items: the seed's v1-draft set (Phase 13), so none are added or retired ----

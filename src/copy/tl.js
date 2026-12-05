@@ -238,6 +238,9 @@ export const tl = {
           'Isinara ng guidance office ang request na ito noong {date}. Kung gusto mo ulit silang makausap, puwede kang magpadala ng bagong request.',
         closedNoDate:
           'Isinara na ng guidance office ang request na ito. Kung gusto mo ulit silang makausap, puwede kang magpadala ng bagong request.',
+        // Phase 14 (AI draft, 2026-12-06; the English is a draft too).
+        openDoor:
+          'Sinubukan kang kausapin ng guidance office tungkol sa request na ito. Bukas ang pinto nila: puwede kang dumaan sa office kahit kailan ka handa.',
       },
       loadError: 'Hindi namin ma-load ang mga request mo ngayon.',
     },
