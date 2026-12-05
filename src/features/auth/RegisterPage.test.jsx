@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route } from 'react-router';
-import { renderWithAuth } from '../../test/renderWithAuth.jsx';
+import { renderWithAuth, fakeAuth, GUIDANCE } from '../../test/renderWithAuth.jsx';
 import { createMockSupabase } from '../../test/mockSupabase.js';
 
 const mock = vi.hoisted(() => ({ client: null }));
@@ -13,12 +13,30 @@ vi.mock('../../lib/supabase.js', () => ({
 }));
 const { RegisterPage } = await import('./RegisterPage.jsx');
 
-describe('RegisterPage (Fig 8, 2.1.5.1.1, D-01)', () => {
+const NEW_STUDENT = { kind: 'student', assent: 'none', tier2: false };
+const METADATA = {
+  account_type: 'student',
+  full_name: 'Ana Reyes',
+  grade_level: 12,
+  section: 'HUMSS-A',
+  class_adviser: 'Mr. Ramon Cruz',
+};
+
+async function fillAndSend() {
+  await userEvent.type(screen.getByLabelText('Full name'), 'Ana Reyes');
+  await userEvent.type(screen.getByLabelText('School email address'), 'Ana@Example.test');
+  await userEvent.selectOptions(screen.getByLabelText('Grade level'), '12');
+  await userEvent.type(screen.getByLabelText('Section'), 'HUMSS-A');
+  await userEvent.type(screen.getByLabelText('Class adviser'), 'Mr. Ramon Cruz');
+  await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+}
+
+describe('RegisterPage (Fig 8, 2.1.5.1.1, D-01; Phase 12 emailed code)', () => {
   beforeEach(() => {
     mock.client = createMockSupabase();
   });
 
-  it('shows every field, including section and class adviser', () => {
+  it('shows every field, including section and class adviser, and no password', () => {
     renderWithAuth(<Route path="/register" element={<RegisterPage />} />, { path: '/register' });
     for (const label of [
       'Full name',
@@ -26,12 +44,16 @@ describe('RegisterPage (Fig 8, 2.1.5.1.1, D-01)', () => {
       'Grade level',
       'Section',
       'Class adviser',
-      'Password',
-      'Confirm password',
     ]) {
       expect(screen.getByLabelText(label)).toBeInTheDocument();
     }
+    expect(screen.queryByLabelText(/password/i)).not.toBeInTheDocument();
     expect(screen.getByText('Step 1 of 2 · Student Registration')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'We will email you a 6-digit code to confirm the address. No password needed.',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('blocks submission and explains each missing field', async () => {
@@ -39,38 +61,63 @@ describe('RegisterPage (Fig 8, 2.1.5.1.1, D-01)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(screen.getByText('Enter your full name.')).toBeInTheDocument();
     expect(screen.getByText('Choose your grade level.')).toBeInTheDocument();
-    expect(
-      screen.getByText('Use at least 12 characters.', { selector: '[role=alert]' }),
-    ).toBeInTheDocument();
-    expect(mock.client.auth.signUp).not.toHaveBeenCalled();
+    expect(mock.client.auth.signInWithOtp).not.toHaveBeenCalled();
   });
 
-  it('signs up with exactly the student metadata the database trigger reads', async () => {
-    mock.client.auth.signUp.mockResolvedValue({ data: { session: null, user: {} }, error: null });
-    renderWithAuth(<Route path="/register" element={<RegisterPage />} />, { path: '/register' });
-    await userEvent.type(screen.getByLabelText('Full name'), 'Ana Reyes');
-    await userEvent.type(screen.getByLabelText('School email address'), 'Ana@Example.test');
-    await userEvent.selectOptions(screen.getByLabelText('Grade level'), '12');
-    await userEvent.type(screen.getByLabelText('Section'), 'HUMSS-A');
-    await userEvent.type(screen.getByLabelText('Class adviser'), 'Mr. Ramon Cruz');
-    await userEvent.type(screen.getByLabelText('Password'), 'a-long-password');
-    await userEvent.type(screen.getByLabelText('Confirm password'), 'a-long-password');
-    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    expect(mock.client.auth.signUp).toHaveBeenCalledWith({
+  it('sends a code with exactly the student metadata the database trigger reads, then signs in', async () => {
+    mock.client.rpc.mockResolvedValue({ data: NEW_STUDENT, error: null });
+    const auth = fakeAuth();
+    auth.refresh = vi.fn(async () => ({ account: NEW_STUDENT, aal: null }));
+    renderWithAuth(<Route path="/register" element={<RegisterPage />} />, {
+      path: '/register',
+      auth,
+    });
+    await fillAndSend();
+    expect(mock.client.auth.signInWithOtp).toHaveBeenCalledWith({
       email: 'ana@example.test',
-      password: 'a-long-password',
-      options: {
-        emailRedirectTo: `${window.location.origin}/auth/confirmed`,
-        data: {
-          account_type: 'student',
-          full_name: 'Ana Reyes',
-          grade_level: 12,
-          section: 'HUMSS-A',
-          class_adviser: 'Mr. Ramon Cruz',
-        },
-      },
+      options: { shouldCreateUser: true, data: METADATA },
     });
     expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeInTheDocument();
+    expect(
+      screen.getByText('We sent a 6-digit code to ana@example.test. It works for 10 minutes.'),
+    ).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText('6-digit code'), '042757');
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm my email' }));
+    expect(mock.client.auth.verifyOtp).toHaveBeenCalledWith({
+      email: 'ana@example.test',
+      token: '042757',
+      type: 'email',
+    });
+    // A new account goes to the walkthrough (assent) first
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/welcome'));
+    expect(auth.setAuthBusy).toHaveBeenLastCalledWith(false);
     // Types about 80 characters key by key (~3.5 s here); the 5 s default timed out under load.
+  }, 15000);
+
+  it('"Send a new code" sends the same metadata again', async () => {
+    renderWithAuth(<Route path="/register" element={<RegisterPage />} />, { path: '/register' });
+    await fillAndSend();
+    await userEvent.click(await screen.findByRole('button', { name: 'Send a new code' }));
+    expect(mock.client.auth.signInWithOtp).toHaveBeenCalledTimes(2);
+    expect(mock.client.auth.signInWithOtp).toHaveBeenLastCalledWith({
+      email: 'ana@example.test',
+      options: { shouldCreateUser: true, data: METADATA },
+    });
+    expect(
+      await screen.findByText('A new code is on its way. Use the newest one.'),
+    ).toBeInTheDocument();
+  }, 15000);
+
+  it('a staff address is signed out again and sent to the staff portal', async () => {
+    mock.client.rpc.mockResolvedValue({ data: GUIDANCE, error: null });
+    const { auth } = renderWithAuth(<Route path="/register" element={<RegisterPage />} />, {
+      path: '/register',
+    });
+    await fillAndSend();
+    await userEvent.type(await screen.findByLabelText('6-digit code'), '042757');
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm my email' }));
+    expect(await screen.findByText(/This is the student log in\./)).toBeInTheDocument();
+    expect(auth.signOut).toHaveBeenCalled();
   }, 15000);
 });

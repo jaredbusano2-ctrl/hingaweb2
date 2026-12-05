@@ -51,10 +51,11 @@ export function createMockSupabase() {
     channel: vi.fn(),
     removeChannel: vi.fn(),
     auth: {
-      signUp: vi.fn(),
+      // Phase 12: students sign up and log in with an emailed code; staff keep a password
+      signInWithOtp: vi.fn(async () => ({ data: {}, error: null })),
+      verifyOtp: vi.fn(async () => ({ data: {}, error: null })),
       signInWithPassword: vi.fn(),
       signOut: vi.fn(async () => ({ error: null })),
-      resetPasswordForEmail: vi.fn(),
       updateUser: vi.fn(),
       getSession: vi.fn(async () => ({ data: { session: null } })),
       onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe: vi.fn() } } })),

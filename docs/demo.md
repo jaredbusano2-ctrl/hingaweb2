@@ -82,8 +82,8 @@ it needs no extra packages. It runs only once per reset; a second run stops with
 
 ### What it adds
 
-- **10 fictional students** in grades 11 and 12, all with emails `demo.studentNN@example.test` and
-  the usual dev password.
+- **10 fictional students** in grades 11 and 12, all with emails `demo.studentNN@example.test`.
+  They sign in with an emailed code, like every student (see "Signing in" below).
   - 7 have both consents.
   - 2 are waiting for parental consent.
   - 1 has withdrawn parental consent.
@@ -110,6 +110,16 @@ Demo guides link to YoungMinds (UK); the guidance office chooses the real librar
 
 Requests, audit entries and crisis events carry the time the script ran, because the database
 stamps them. Only the check-ins are backdated.
+
+### Signing in (Phase 12)
+
+- **Students** (`student.full@example.test`, the `demo.studentNN` accounts, and any you register)
+  have no password. Enter the email on the log-in page and press **Send me a code**. Then open
+  the local inbox, Mailpit, at <http://127.0.0.1:54324>, open the newest "Your HingaWeb code"
+  email, and type the 6-digit code. A code works for 10 minutes.
+- **My Journal** shows Ana's four check-in notes. It opens for 10 minutes after a code. After that
+  it locks and asks for a new code, which arrives in Mailpit the same way.
+- **Staff** are unchanged: the dev password `LocalOnly-Pass-2026`, then the authenticator code.
 
 ### Remove the demo records
 

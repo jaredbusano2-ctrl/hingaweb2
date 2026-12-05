@@ -12,6 +12,7 @@ describe('authErrorKey', () => {
       'staff.errors.invalidCode',
     );
     expect(authErrorKey({ code: 'weak_password' })).toBe('auth.errors.passwordShort');
+    expect(authErrorKey({ code: 'otp_expired', status: 403 })).toBe('auth.errors.invalidCode');
     expect(authErrorKey({ code: 'over_request_rate_limit' })).toBe('auth.errors.rateLimited');
     expect(authErrorKey({ status: 429 }, 'staff')).toBe('staff.errors.rateLimited');
   });

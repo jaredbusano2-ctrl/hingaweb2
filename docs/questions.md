@@ -1080,3 +1080,77 @@ Source: the implementation plan's Phase 14 (1.3.2.5, 2.1.3.14) and Phase 11 deci
 - Checks (2026-12-06): verify 366/366 (check:copy OK in 3 languages, check:colours, build, check:bundle),
   test:db 11 files (209 tests), e2e 02–09 and suggestions passed the plan's way (reset +
   `dev-enrol-totp` per phase; 84 passed, mobile skips as before).
+
+## Phase 12: email-code log in and the code-locked journal (branch phase-12-otp-journal, user decision, 2026-12-06)
+
+Source: the implementation plan's Phase 12 (1.3.2.6) and Phase 11 decision 3 (email only). Run
+locally with Mailpit, as agreed; the hosted pilot needs the items under "Before the hosted pilot".
+
+- **Student log in** (Fig 9): email, then **Send me a code**, then the 6-digit code from the email
+  (`signInWithOtp` with `shouldCreateUser: false`, then `verifyOtp`). Staff are still refused on this
+  page after the code, as before. An address with no account gets the same "Check your email" step
+  and no email (Supabase answers `otp_disabled`; the page treats it as sent), so the page never
+  tells whether an address has an account. "Send a new code" and "Use a different email" are on the
+  code step.
+- **Sign up** (Fig 8): the same form without the two password fields, then the code. The account is
+  made from the form's metadata by the existing `tg_handle_new_user` trigger (no change there). An
+  address that already has an account just gets a log-in code; a staff address is signed out again.
+  A new student goes to the walkthrough (`/welcome`).
+- **Removed:** the student password reset (`/forgot-password`, `/reset-password`, their pages, copy
+  and links). Staff never used them: the staff portal has no "forgot password" link, and staff set
+  their password on first sign-in (`/staff/setup`). **D-22's 12-character rule is now staff-only.**
+  `/auth/confirmed` stays for confirmation links sent before this change.
+- **Auth config** (`supabase/config.toml`): codes expire after 10 minutes (`otp_expiry = 600`, was
+  one hour). The "magic link" and "confirm sign-up" emails are code-only templates
+  (`supabase/templates/`, subject "Your HingaWeb code"). The sign-in and verification rate limits
+  are raised to 300 per 5 minutes **for the local stack only**, because the e2e suite signs in many
+  times in a row.
+- **Journal** (migration `20261206000300_otp_journal.sql`):
+  - Students can no longer read `checkins.note` directly (column SELECT revoked; every other column
+    is still granted, so trends, the request preview and the Edge Functions work as before).
+  - `my_journal()` returns the student's own notes, newest first, only when the session's JWT `amr`
+    claim shows an email code (method `otp`, checked on the local stack) entered in the last 10
+    minutes. Otherwise it refuses with `fresh_code_required`. It also returns `unlocked_until`.
+  - `/journal` ("My Journal" in the student menu, after My Trends): the notes as cards with their
+    date. When locked, **Send me a code** emails a code to the account's own address; entering it
+    opens the journal. The notes leave the screen when the 10 minutes are up.
+  - **My reading:** a code entered to log in also counts, so the journal is open for the first 10
+    minutes after logging in. The plan says "an OTP verified within the last 10 minutes" and does
+    not ask for a second code. **Check:** if the panel wants a new code every time the journal is
+    opened, the page can ask for one on each visit.
+  - Students without parental consent cannot open `/journal`, the same rule as My Trends. They
+    cannot save a check-in, so they have no notes.
+- **Still possible, by design:** Supabase Auth accepts a password for any account that has one.
+  Staff have one. The local seed students also keep their dev password, and the e2e suite uses it
+  to make a session without a code. The student screens never ask for a password, and the journal
+  never opens on a password session. Email codes are on for the whole project, so a staff member
+  could get a first-step (aal1) session with a code. Every staff screen and staff data rule still
+  needs the authenticator step (aal2), as before.
+- **Before the hosted pilot (blockers):**
+  - A custom SMTP provider. Without one, Supabase sends only to the project team's own addresses,
+    at about 2 emails an hour. One class logging in, plus journal codes, passes that at once.
+  - In the dashboard, the same two code-only templates and a 600-second expiry. `config.toml` only
+    sets up the local stack.
+  - The hosted default allows one code per address every 60 seconds. A student who opens the
+    journal within a minute of logging in sees "Too many attempts. Wait a minute, then try again."
+    Until then the login code still opens the journal, so this is rare.
+- **For the manuscript (team):** 1.2 "email or phone" becomes email (decision 3). Section 2.1.7.2's
+  line that the code is "sent by email through Supabase Auth at no charge" needs a custom email
+  provider added. Fig 8 and Fig 9 lose their password fields. The data dictionary (Table 10) notes
+  that `note` is read only through the journal.
+- **Not changed:** `docs/plan/` still describes password log in and the reset screens. That update
+  is in Phase 16 (docs).
+- **Performance check (phase 10):** it runs only against a deployed site, which has no Mailpit, so
+  the student part now waits up to 2 minutes for the code to be typed by hand (`--headed`).
+- **Tests:** pgTAP `12_journal.test.sql` (15 checks). Unit tests: the log-in and sign-up code
+  steps, no enumeration, staff refusal, wrong codes, focus, the journal states (open, empty, locked
+  then opened, wrong code, auto-lock, error), the new nav item, and the staff portal still sending
+  its password (the staff page now has its own `staffLoginSchema`). E2E: phase 02 rewritten for
+  codes (sign-up, routing, staff refused, wrong code, unknown address, no reset); a new phase 06
+  `journal.spec.js` (a note shows after a code log-in; a password session cannot read the note by
+  the API or the screen until a new code is entered). The e2e helpers read codes from Mailpit.
+- Checks (2026-12-06): verify 381/381 (check:copy OK in 3 languages, check:colours, build, check:bundle),
+  test:db 12 files (224 tests), e2e 02–09 and suggestions passed the plan's way (reset +
+  `dev-enrol-totp` per phase; 88 passed, mobile skips as before). The first phase 02 run found two
+  bugs, both fixed before this run: the staff portal lost its password (shared `loginSchema`), and a
+  staff session on the student page briefly reached the staff sign-in step (an un-awaited sign-out).

@@ -10,7 +10,7 @@ import { homePathFor } from '../../lib/auth/homePath.js';
 import { Button, Chip, Field, PasswordInput, TextInput } from '../../components/ui/index.js';
 import { AuthCard, FormMessage } from './AuthCard.jsx';
 import { StaffPortalHeading, StaffPortalNotes } from './StaffPortalNotes.jsx';
-import { loginSchema } from './schemas.js';
+import { staffLoginSchema } from './schemas.js';
 import { useForm } from './useForm.js';
 
 export function StaffLoginPage() {
@@ -23,7 +23,7 @@ export function StaffLoginPage() {
   const onSubmit = async (e) => {
     e.preventDefault();
     setFormError('');
-    const v = validate(loginSchema);
+    const v = validate(staffLoginSchema);
     if (!v) return;
     setSubmitting(true);
     setAuthBusy(true);

@@ -22,7 +22,7 @@ afterEach(() => {
 });
 
 describe('StudentLayout (00 Section 8.5)', () => {
-  it('shows the five student nav items and marks the current one', () => {
+  it('shows the student nav items (Phase 12 adds My Journal) and marks the current one', () => {
     renderWithAuth(
       <Route element={<StudentLayout />}>
         <Route path="/check-in" element={<p>body</p>} />
@@ -35,6 +35,7 @@ describe('StudentLayout (00 Section 8.5)', () => {
       'Home',
       'Check-in',
       'My Trends',
+      'My Journal',
       'Resources',
       'Where to get help',
     ]);
