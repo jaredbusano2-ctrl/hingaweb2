@@ -8,6 +8,8 @@ import { t } from '../../copy/index.js';
 import { LinkButton, buttonClasses } from '../../components/ui/index.js';
 import { lazyNamed } from '../../lib/lazyNamed.js';
 import { usePublishedResources } from './usePublishedResources.js';
+import { useAuth } from '../../lib/auth/useAuth.js';
+import { SuggestedGuides } from '../resources/SuggestedGuides.jsx';
 import { MoodPicker } from './landing/MoodPicker.jsx';
 import {
   BreatheSection,
@@ -24,6 +26,10 @@ const BreathAnimation = lazyNamed(() => import('./BreathAnimation.jsx'), 'Breath
 export function LandingPage() {
   const { status, resources, reload } = usePublishedResources();
   const { hash } = useLocation();
+  const { account } = useAuth();
+  // ui-cbf-visible: a signed-in student with full access sees their top 2 guides (rank-resources).
+  // Nobody else triggers the ranking call. Nothing shows until they have a check-in.
+  const student = account.kind === 'student' && account.tier2 === true;
 
   // "/#how", "/#breathe", "/#help" from the header, footer, or another page: scroll to the section.
   useEffect(() => {
@@ -69,6 +75,12 @@ export function LandingPage() {
           </div>
         </div>
       </Container>
+
+      {student && (
+        <Container className="pb-8">
+          <SuggestedGuides limit={2} lead={t('resources.suggested.home')} />
+        </Container>
+      )}
 
       <Container className="pb-6">
         <MoodPicker />

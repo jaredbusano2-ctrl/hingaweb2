@@ -875,3 +875,46 @@ container. **Fix (test environment only):** `src/test/setupTests.js` replaces
 `@lottiefiles/dotlottie-react` with a no-op in unit tests. No test checks the animation (it is
 decorative and aria-hidden); e2e still runs the real player. No app code or test expectation
 changed. Verify passes in the Linux container (57 files, 321 tests).
+
+## "Suggested for you": the guide ranking made visible (branch ui-cbf-visible, user request, 2026-10-13)
+
+The existing content-based ranking (`rank-resources`, Equation 2) now shows outside `/resources`.
+The ranking itself is unchanged: `supabase/` 0 files changed, and the browser still gets only each
+guide's order and area, never a similarity number or a vector.
+- **Plan conflict for the team:** Fig 13 / plan 06 says "no 'match' wording". At the user's request
+  `/resources` now marks the first three guides under "All" with a **"Top match"** chip and adds the
+  line "The first guides match your latest check-in best." Topic tabs keep the ranked order with no
+  chip. Numbers, scores, and bands are still never shown.
+- **After a check-in is saved** (`/check-in`): "Suggested for you" with the top 3 guides, under the
+  saved card and above "My requests", only after any help offer is answered. A safety tick still goes
+  straight to `/crisis`, which never shows suggestions or calls `rank-resources`.
+- **`/request/sent`:** the same top 3, only when the request came from the check-in's help offer
+  (`fromCheckin` in the route state).
+- **Home (`/`):** the top 2 for a signed-in student with full access. Nobody else triggers the
+  ranking call.
+- Nothing shows when the student has no check-in, no guide is published, or the ranking fails. After
+  a check-in a placeholder shows while it loads; the home row shows nothing until it is ready.
+- `/resources` with no check-in: the title reads "Do a check-in to get guides picked for you." and
+  the body sentence is removed.
+- **Code:** the call moved from `ResourcesPage.jsx` to `useRankedResources.js` (with the owner-only
+  `resource_views` record); new `SuggestedGuides.jsx`; `ResourceCard` gets a `topMatch` prop. Each
+  place makes its own call (no cache).
+- New English keys (`resources.orderNote`, `resources.topMatch`, `resources.suggested.*`) with Bisaya
+  and Tagalog drafts (AI) in `ceb.js`/`tl.js` and the sheet (7 rows, now 157). These pages have no
+  language switch, so they show English only.
+- **Tests:** new `src/features/resources/suggestions.test.jsx` (9 tests). `resources.test.jsx`: one
+  new test for the chip and line; **one expectation changed at the user's request**: the ranked list
+  may now contain "match" (numbers, "score", "similar", "band" are still checked for).
+  `src/test/mockSupabase.js`: `functions.invoke` resolves to `{ data: null, error: null }` by default,
+  because the saved check-in screen now calls `rank-resources`. New e2e
+  `e2e/suggestions/suggestions.spec.js` (desktop only; loads the demo records): Hannah's check-in puts
+  "Managing exam pressure" first, Bea's puts "Young carers" first, the top-3 chips, the home row, and
+  no call on the way to `/crisis`, with axe on each page.
+- Checks (2026-12-03): lint, check:copy, check:colours, unit 331/331, build, check:bundle OK. Full
+  e2e 02–09 passed the plan's way (reset + `dev-enrol-totp` per phase; 75 passed, mobile skips as
+  designed).
+- **E2E fix (test only, first run):** the suggestions spec's safety-tick test used `.check()`, which
+  waits to confirm the box is ticked; the app leaves for `/crisis` at once (the failure snapshot shows
+  "Help is available right now"), so it timed out. Now `.click()`, as in
+  `e2e/phase-05/checkin-crisis.spec.js`. No expectation changed. After the fix the suggestions spec
+  passed 5/5 (desktop).

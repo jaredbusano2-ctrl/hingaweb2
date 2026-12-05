@@ -41,6 +41,7 @@ import { BreathCard } from './BreathCard.jsx';
 import { reportCrisisItem, useCrisisReport } from '../crisis/crisisReport.js';
 import { CrisisStatus } from '../crisis/CrisisStatus.jsx';
 import { MyRequests } from '../requests/MyRequests.jsx';
+import { SuggestedGuides } from '../resources/SuggestedGuides.jsx';
 import { usePageTitle } from '../../lib/usePageTitle.js';
 
 // One small icon per question card, a visual anchor only (aria-hidden; ui-students item 8).
@@ -177,6 +178,9 @@ export function CheckInPage() {
     return (
       <div className="flex flex-col gap-6">
         <SavedCard />
+        {/* ui-cbf-visible: the top 3 guides for the check-in just saved (rank-resources). Shown
+            only here, after any help offer was answered; never on /crisis. */}
+        <SuggestedGuides limit={3} lead={t('resources.suggested.afterCheckin')} showLoading />
         <MyRequests />
       </div>
     );

@@ -99,7 +99,9 @@ export function RequestPage() {
       }
       navigate('/request/sent', {
         replace: true,
-        state: { requestId: data.request_id, createdAt: data.created_at },
+        // fromCheckin: the request came from the check-in's help offer, so the sent screen also
+        // shows the guides picked for that check-in (ui-cbf-visible).
+        state: { requestId: data.request_id, createdAt: data.created_at, fromCheckin: !!prompt },
       });
       return;
     }

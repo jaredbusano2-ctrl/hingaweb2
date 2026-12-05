@@ -221,4 +221,18 @@ export const ceb = {
       loadError: 'Dili namo ma-load ang imong mga request karon.',
     },
   },
+  // /resources and "Suggested for you" (ui-cbf-visible, 2026-10-13; AI draft; no language switch there yet).
+  resources: {
+    orderNote: 'Ang unang mga guide mao ang labing haom sa imong pinakaulahing check-in.',
+    topMatch: 'Labing haom',
+    noCheckin: {
+      title: 'Pag-check-in una aron makakuha og mga guide nga gipili para nimo.',
+    },
+    suggested: {
+      title: 'Gisugyot para nimo',
+      afterCheckin: 'Gipili aron mohaom sa check-in nga bag-o lang nimo gihimo.',
+      home: 'Gipili aron mohaom sa imong pinakaulahing check-in.',
+      seeAll: 'Tan-awa ang tanang sugyot',
+    },
+  },
 };
