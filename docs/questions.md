@@ -918,3 +918,42 @@ guide's order and area, never a similarity number or a vector.
   "Help is available right now"), so it timed out. Now `.click()`, as in
   `e2e/phase-05/checkin-crisis.spec.js`. No expectation changed. After the fix the suggestions spec
   passed 5/5 (desktop).
+
+## Phase 11: decisions from the December 4 manuscript (branch phase-11-decisions, user decision, 2026-12-05)
+
+Source: `HingaWeb_System_Implementation_Plan.md` (2026-12-04), which compares the repo with the
+manuscript revised December 4. **The December 4 manuscript itself is not in the repo**; section and
+table numbers below are the plan's. The user adopted the plan's recommendations, except that the
+scoring order waits for the raters. Phases 13, 14 and 12 follow, in that order.
+
+| # | Decision | Where it lands |
+|---|---|---|
+| 1 | A check-in row holds mood only ("doing well") or mood + stress + c1..c4, enforced by an all-or-none CHECK | Phase 13 (schema and the branching check-in) |
+| 2 | Referral notes become `referred_to`, one of four fixed targets (guidance office, IPBM, external professional, hotline); no free text | Phase 14 |
+| 3 | Login codes go by email only for the pilot | Phase 12 |
+| 4 | Gray zone or guardrail floors first: **taken to the raters, `saw.js` unchanged** | Brief below |
+| 5 | Keep the repo's 8 audit actions (plus `contact_attempt` in Phase 14) | Manuscript only |
+| 6 | Parental consent after the study is one switch | Done here |
+
+- **Decision 6:** migration `20261205000100_parental_consent_flag.sql` adds
+  `parental_consent_required()` (returns true) and makes `student_has_tier2()` use it. While it is
+  true nothing changes (both consents, D-27). If the school answers on December 16 that parental
+  consent is not needed after the study, a new migration re-creates the function with
+  `select false` and assent alone gives Tier 2. **The plan gives only the section number (2.1.3.19);
+  "after the study" was read as "once the research period ends". Check against the manuscript.**
+  **Question for the school:** with the switch off, a student whose parent withdrew consent would
+  still get Tier 2. Is that intended? pgTAP `10_parental_consent_flag.test.sql` flips the switch
+  inside its transaction.
+- **Decision 4:** `scripts/gray-zone-report.js` writes `docs/raters/gray-zone-and-floors.md` from the
+  live `saw.js` and config. With the provisional config, 95 of 625 profiles go to For Review and 72 of
+  those have a floor fired (the plan's numbers, checked). They split two ways: 18 sit beside 2.25,
+  where the P2 floor settles the band; 54 sit beside 3.5, where the floor only guarantees P2. "Floors
+  first" would put 28 of the 54 straight into P1 with no person looking first. The brief gives three
+  options (A today, B floors first, C floors first beside 2.25 only) with their band totals.
+  Unit tests: `scripts/gray-zone-report.test.js`.
+- **For the manuscript (team):** Table 10 (decision 1), "record referral notes" becomes "record the
+  referral target" in 2.1.3.9, 2.1.5.2.4, 2.1.5.2.7 and Fig 26 (decision 2), section 1.2 says email
+  only (decision 3), Table 19 lists the repo's actions (decision 5).
+- Checks (2026-12-05): verify 338/338, test:db 10 files (169 tests), e2e phase 02 and 04 passed
+  (33). A first e2e run alongside `verify` failed one axe check on `/login` (colours caught mid
+  fade-in) and one unit test timed out; both pass when run on their own. Run them one at a time.
