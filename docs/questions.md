@@ -1154,3 +1154,75 @@ locally with Mailpit, as agreed; the hosted pilot needs the items under "Before 
   `dev-enrol-totp` per phase; 88 passed, mobile skips as before). The first phase 02 run found two
   bugs, both fixed before this run: the staff portal lost its password (shared `loginSchema`), and a
   staff session on the student page briefly reached the staff sign-in step (an un-awaited sign-out).
+
+## Phase 15: guidance-approved resources, office tag meanings, data alignment (branch phase-15-resources-alignment, user decision, 2026-12-06)
+
+Source: the implementation plan's Phase 15. The plan had Phases 15 and 16 wait until after the
+December 16 review; the user asked on 2026-12-06 to continue with them. The user chose: notes at
+most 1000 characters, like the manuscript; drafts may lack a link (publishing needs one).
+
+- **Resource approval.** The panel asked that "recommendations must be coming from the guidance".
+  - The administrator drafts, tags, edits and deletes resources. The administrator can no longer
+    publish them (the `verified_by` grants are revoked).
+  - The guidance office has a new **Resources** screen (`/staff/resources`). It lists drafts
+    waiting for approval and the published ones, each with its source link. **Approve and publish**
+    calls `publish_resource()`, which records the office member as `verified_by`. **Withdraw
+    approval** calls `unpublish_resource()`.
+  - `verified_by` must be an active guidance account (trigger). The migration returns any resource
+    verified by another account to draft. Locally none was; the seed and demo data already used
+    `guidance.one`.
+  - **My reading:** editing a published resource's title, link or tags sends it back to the office,
+    because the approval was for what it said. The administrator can also **take down** a published
+    resource at once (`unpublish_resource()` allows both roles), for a broken link for example.
+    Taking a resource away never shows students anything unapproved. Change either if the team
+    disagrees.
+- **Office tag screen.** Each tag shows its KII Round 3 meaning: Green "Well-balanced.", Yellow "Has
+  a concern but copes with support.", Red "Suicidal thoughts, signs of depression, or self-harm."
+  The meanings live in `OFFICE_TAGS` inside the `office-tags` block, as the plan says, so
+  `check:colours` passes. **Flag:** "depression" is a word `check:copy` refuses in staff copy. It
+  is shown here only because it quotes the office's own definition, and `vocabulary.js` is not a
+  copy file. Marked draft on screen until the office's December 16 review.
+- **Schema vs. the December 4 data dictionary:**
+
+| Item | Now | Manuscript action (team) |
+|---|---|---|
+| `note` length | 1000, check-in and request notes (migration, textarea, `submit-support-request`) | none |
+| `mood`, `stress` | mood NOT NULL; stress empty only on a "doing well" row (Phase 13) | Table 10 as in Phase 11 decision 1 |
+| `protocol_ref` | NOT NULL (Phase 13) | none |
+| `resources.url` | empty allowed on drafts; publishing needs it | Table 18: "required before publishing" |
+| Audit actions | the repo's 8 plus `contact_attempt` (Phase 11 decision 5) | Table 19 lists them |
+| Table numbers | comments use 10 to 22 | none |
+
+- **Table numbers:** 37 code and test comments moved from the October numbers (8 to 20) to the
+  December 4 ones (10 to 22), and a migration re-issues every table comment in the database. Not
+  changed: earlier migration files (history), `docs/plan/` (Phase 16), and **`saw.js`'s two
+  comments (Tables 9 and 10, now 11 and 12)**, because `saw.js` stays untouched until the raters
+  decide. The +2 mapping comes from the plan's table; two points check it (checkins 8 to 10, audit
+  17 to 19).
+- **Panel UI items:**
+  - Numbers right, text left: the count cards (accounts, consent) now put the label on the left and
+    the number on the right (`CountCard`, tabular figures). No table has a numeric column; the
+    computation table already right-aligns its numbers. Text inside cards that was centered is now
+    left-aligned: the student log-in card, the sign-up notes, the staff verify note, the code step,
+    the staff obligation card, the help page's closing card, and the session-ended card. Page
+    footers outside cards stay centered.
+  - Large gaps: the footer's top margin goes from 64 to 40 px, and the landing sections from 56–64
+    to 40–48 px. **Question for the team:** which gaps did the panel mean? These are the largest
+    in the app.
+  - "One-page app": HingaWeb is a React single-page app. **Question for the team:** confirm this is
+    what the panel meant.
+- **Tests:** pgTAP `13_resource_approval.test.sql` (the admin cannot publish; guidance publishes;
+  a draft without a link and an unknown id are refused; publishing twice changes nothing; an edit
+  clears the approval; both roles can unpublish; students and anon cannot; the verifier must be
+  guidance; notes of 1001 characters are refused). `06` now expects the admin's publish to fail.
+  Unit tests: the approval screen, the admin edit page (no publish controls, take down), the tag
+  meanings as each radio's description, the 1000-character limits. E2E phase 09: an admin draft
+  stays off the public Guides page until `guidance.one` approves it.
+- **Demo data:** `scripts/demo-seed.js` gives the seed guides real links. The new trigger then sent
+  the four published ones back to draft, and the first e2e run caught it: the suggestions spec
+  no longer saw "Managing exam pressure". The script now re-applies each guide's earlier approver
+  after the relink; "Sleep and routine" stays a draft.
+- Checks (2026-12-06): verify 387/387 (check:copy OK in 3 languages, check:colours, build, check:bundle),
+  test:db 13 files (248 tests), e2e 02–09 and suggestions passed the plan's way (reset +
+  `dev-enrol-totp` per phase; 88 passed, mobile skips as before; suggestions rerun after the
+  demo-seed fix).

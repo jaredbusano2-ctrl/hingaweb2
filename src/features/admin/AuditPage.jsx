@@ -1,4 +1,4 @@
-// Fig 33 · audit trail (2.1.3.6, 2.1.6.2.8; Table 17; D-04, D-16; P09-D15..D17).
+// Fig 33 · audit trail (2.1.3.6, 2.1.6.2.8; Table 19; D-04, D-16; P09-D15..D17).
 // Read-only. Lists who opened or acted on a support request or crisis event, and when.
 // It shows a Ref for the record, never its contents, and never a student's name.
 import { useCallback, useEffect, useState } from 'react';

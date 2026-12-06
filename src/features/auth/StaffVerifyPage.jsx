@@ -94,7 +94,7 @@ export function StaffVerifyPage() {
         </form>
       )}
       <hr className="my-6 border-line" />
-      <p className="text-center text-[14px] text-ink-muted">
+      <p className="text-[14px] text-ink-muted">
         {t('staff.verify.lost', { contact: SITE.staffSupportContact })}
       </p>
     </AuthCard>

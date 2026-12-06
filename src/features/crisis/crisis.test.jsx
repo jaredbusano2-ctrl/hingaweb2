@@ -115,7 +115,7 @@ describe('CrisisPage (Fig 18; 2.1.6.1.6; 2.1.6.4.6)', () => {
   });
 });
 
-describe('crisisReport (Table 11; 2.1.6.4.7)', () => {
+describe('crisisReport (Table 13; 2.1.6.4.7)', () => {
   afterEach(() => vi.useRealTimers());
 
   it('inserts once per item with only student_id and trigger_item_id', async () => {

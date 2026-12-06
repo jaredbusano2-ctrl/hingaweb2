@@ -1,4 +1,4 @@
--- Phase 01 · Who can read identity and consent data (Tables 14, 18; 2.1.5.2.6; must-never 1)
+-- Phase 01 · Who can read identity and consent data (Tables 16, 20; 2.1.5.2.6; must-never 1)
 begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();

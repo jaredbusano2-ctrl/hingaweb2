@@ -1,11 +1,11 @@
--- Phase 01 · Private check-ins (Table 8; 2.1.3.5; 2.1.6.2.1; 2.1.6.2.3)
+-- Phase 01 · Private check-ins (Table 10; 2.1.3.5; 2.1.6.2.1; 2.1.6.2.3)
 begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
 select columns_are('public', 'checkins',
   array['id','student_id','c1','c2','c3','c4','mood','stress','note','created_at'],
-  'checkins has exactly the Table 8 columns (no derived-score column)');
+  'checkins has exactly the Table 10 columns (no derived-score column)');
 
 -- Tier 2 student can save a check-in; created_at is set by the server
 set local request.jwt.claims = '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated","aal":"aal1"}';

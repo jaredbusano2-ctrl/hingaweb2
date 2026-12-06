@@ -1,4 +1,4 @@
-// Fig 29 · consent register (2.1.5.3.2, 2.1.6.2.3; Table 14; D-26, D-27; P09-D6..D8).
+// Fig 29 · consent register (2.1.5.3.2, 2.1.6.2.3; Table 16; D-26, D-27; P09-D6..D8).
 // Records parental consent (the student records their own assent in Phase 04) and withdrawals.
 // A withdrawal is written on the original record (the Phase 01 trigger keeps signed_at and sets
 // withdrawn_at); records are never deleted. Tier 2 closes at once because RLS checks consent live.
@@ -10,6 +10,7 @@ import { formatDate } from '../../lib/format.js';
 import {
   Button,
   Card,
+  CountCard,
   Checkbox,
   Dialog,
   EmptyState,
@@ -103,13 +104,12 @@ export function ConsentPage() {
         <>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {['both', 'awaiting', 'withdrawn'].map((c) => (
-              <Card key={c} className="flex flex-col gap-1">
-                <p className="text-[13px] font-semibold uppercase tracking-wide text-ink-muted">
-                  {t(`admin.consent.cards.${c}`)}
-                </p>
-                <p className="text-[32px] font-semibold leading-10 text-ink">{counts[c] ?? 0}</p>
-                <p className="text-[13px] text-ink-muted">{t(`admin.consent.cards.${c}Note`)}</p>
-              </Card>
+              <CountCard
+                key={c}
+                label={t(`admin.consent.cards.${c}`)}
+                value={counts[c] ?? 0}
+                note={t(`admin.consent.cards.${c}Note`)}
+              />
             ))}
           </div>
 

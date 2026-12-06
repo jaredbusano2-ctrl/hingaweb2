@@ -30,7 +30,7 @@ export function makeEvaluateCheckin({ z, makeUserClient, config, allowedOrigin =
     const input = Input.safeParse(await readJson(req));
     if (!input.success) return http.json({ error: 'bad_request' }, 400);
 
-    // Read through RLS as the student: only the owner can see this row (Table 8).
+    // Read through RLS as the student: only the owner can see this row (Table 10).
     const db = makeUserClient(auth);
     const { data, error } = await db
       .from('checkins')

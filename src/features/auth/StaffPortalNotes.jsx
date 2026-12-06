@@ -6,8 +6,8 @@ export function StaffPortalNotes() {
   return (
     <>
       <p className="text-center text-[14px] text-ink-muted">{t('staff.login.timeoutNote')}</p>
-      <div className="rounded-card border border-line bg-surface p-5 text-center">
-        <p className="flex items-center justify-center gap-2 text-[13px] font-semibold tracking-[0.12em] text-ink">
+      <div className="rounded-card border border-line bg-surface p-5">
+        <p className="flex items-center gap-2 text-[13px] font-semibold tracking-[0.12em] text-ink">
           <ShieldCheck aria-hidden="true" className="size-4" />
           {t('staff.login.obligationTitle')}
         </p>

@@ -1,4 +1,4 @@
--- Phase 01 · Office tags are staff-only; the audit trail is append-only (Tables 13, 17; 2.1.6.2.6; 2.1.6.2.8)
+-- Phase 01 · Office tags are staff-only; the audit trail is append-only (Tables 15, 19; 2.1.6.2.6; 2.1.6.2.8)
 begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();

@@ -41,7 +41,7 @@ export function LandingPage() {
 
   return (
     <div className="flex flex-col">
-      <Container className="grid items-center gap-10 pt-10 pb-12 lg:grid-cols-[1.05fr_1fr] lg:pt-14">
+      <Container className="grid items-center gap-8 pt-8 pb-10 lg:grid-cols-[1.05fr_1fr] lg:pt-12">
         <div className="flex flex-col gap-5">
           <h1 className="text-[40px] leading-[1.03] font-extrabold tracking-tight text-ink sm:text-[52px] lg:text-[60px]">
             {t('public.landing.title')}

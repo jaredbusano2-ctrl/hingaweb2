@@ -6,7 +6,7 @@ import { rangeStart } from './chartDates.js';
 export const HISTORY_COLUMNS = 'created_at, c1, c2, c3, c4, mood, stress';
 
 /**
- * The signed-in student's own check-ins, oldest first (owner-only RLS, Table 8).
+ * The signed-in student's own check-ins, oldest first (owner-only RLS, Table 10).
  * @param {string} owner  the student's id
  * @param {'days30'|'months3'|'all'} range
  * @returns {{ status: 'loading'|'error'|'ready', rows: object[], reload: () => void }}

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase.js';
 
 /**
- * The active crisis items (Table 12). Labels come from the database, never from code (00 §11.2).
+ * The active crisis items (Table 14). Labels come from the database, never from code (00 §11.2).
  * RLS shows students only active items. protocol_ref is never read here.
  * @returns {{ status: 'loading'|'error'|'ready', items: {id: string, label: string}[], reload: () => void }}
  */

@@ -1,4 +1,4 @@
-// Fig 24 · crisis channel (2.1.3.8, 2.1.5.2.3, 2.1.6.1.6; Table 11; D-05, D-16, D-17, D-24;
+// Fig 24 · crisis channel (2.1.3.8, 2.1.5.2.3, 2.1.6.1.6; Table 13; D-05, D-16, D-17, D-24;
 // P08-D11..D14). Crisis events are not a band and never enter the priority queue.
 // Acknowledged / resolved state is derived from audit rows (D-05). Every event shown is logged
 // once per visit with log_crisis_view().
@@ -52,7 +52,7 @@ export function CrisisChannelPage() {
       return;
     }
     const rows = [...(active.data ?? []), ...(resolved.data ?? [])];
-    // Record the view of each event shown, once per visit (Table 17 view_crisis).
+    // Record the view of each event shown, once per visit (Table 19 view_crisis).
     for (const row of rows) {
       if (!logged.current.has(row.id)) {
         logged.current.add(row.id);

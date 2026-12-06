@@ -1,4 +1,4 @@
-// Live crisis events for the guidance role (2.1.3.8, 2.1.6.1.6 staff half; Table 11).
+// Live crisis events for the guidance role (2.1.3.8, 2.1.6.1.6 staff half; Table 13).
 // One Realtime subscription for every guidance screen: a new crisis_events row reaches the
 // browser at once (RLS lets only guidance at aal2 receive it). The count is refreshed on each
 // event, every 60 seconds, and when the window regains focus, in case Realtime drops.

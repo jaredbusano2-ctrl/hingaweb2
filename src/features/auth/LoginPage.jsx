@@ -107,9 +107,7 @@ export function LoginPage() {
       <AuthLogo />
       {sentTo ? (
         <>
-          <h1 className="text-center text-[28px] font-semibold leading-9 text-ink">
-            {t('auth.code.title')}
-          </h1>
+          <h1 className="text-[28px] font-semibold leading-9 text-ink">{t('auth.code.title')}</h1>
           <p className="mt-2 mb-6 text-base text-ink-muted">
             {t('auth.code.lead', { email: sentTo })}
           </p>
@@ -122,9 +120,7 @@ export function LoginPage() {
         </>
       ) : (
         <>
-          <h1 className="text-center text-[28px] font-semibold leading-9 text-ink">
-            {t('auth.login.title')}
-          </h1>
+          <h1 className="text-[28px] font-semibold leading-9 text-ink">{t('auth.login.title')}</h1>
           <p className="mt-2 text-base text-ink-muted">{t('auth.login.lead')}</p>
           <form noValidate onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
             <FormMessage>
@@ -157,7 +153,7 @@ export function LoginPage() {
         </>
       )}
       <hr className="my-6 border-line" />
-      <p className="text-center text-[15px] text-ink-muted">
+      <p className="text-[15px] text-ink-muted">
         {t('auth.login.newHere')}{' '}
         <Link to="/register" className="font-semibold text-ink underline">
           {t('auth.login.create')}
@@ -167,7 +163,7 @@ export function LoginPage() {
           (user request). The staff portal and its second factor are unchanged. */}
       <Link
         to="/staff/login"
-        className="mx-auto mt-2 flex min-h-11 w-fit items-center gap-2 text-[15px] font-semibold text-ink underline"
+        className="mt-2 flex min-h-11 w-fit items-center gap-2 text-[15px] font-semibold text-ink underline"
       >
         <KeyRound aria-hidden="true" className="size-4" />
         {t('staff.login.title')}

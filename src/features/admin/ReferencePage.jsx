@@ -1,4 +1,4 @@
-// Fig 30 · reference data: the crisis item set (2.1.5.3.2, 2.1.5.1.3; Table 12; D-03; P09-D9..D11).
+// Fig 30 · reference data: the crisis item set (2.1.5.3.2, 2.1.5.1.3; Table 14; D-03; P09-D9..D11).
 // Items are agreed with the guidance office and only published here. An item's text, protocol
 // step, and version never change; it can only be retired (Phase 01 trigger), so past crisis
 // events still show what the student selected.

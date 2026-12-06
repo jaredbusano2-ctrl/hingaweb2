@@ -1,6 +1,6 @@
-// Fig 31 · verified resource library (2.1.5.3.3; Table 16; D-07; P09-D12).
+// Fig 31 · verified resource library (2.1.5.3.3; Table 18; D-07; P09-D12).
 // The administrator sees drafts and published resources (RLS). Published = verified_by and
-// verified_at set. Shows who verified each resource and when.
+// verified_at set. Shows who approved each resource and when (Phase 15: always a guidance account).
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { Plus, Shield } from 'lucide-react';

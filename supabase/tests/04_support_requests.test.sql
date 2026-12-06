@@ -1,4 +1,4 @@
--- Phase 01 · Support requests, triage decisions, and the audit they produce (Tables 9, 10, 17)
+-- Phase 01 · Support requests, triage decisions, and the audit they produce (Tables 11, 12, 19)
 begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
@@ -31,7 +31,7 @@ select throws_ok($$ select public.create_support_request('33333333-3333-4333-833
   '42501', null, 'a student without Tier 2 cannot send a request');
 select throws_ok($$ select public.create_support_request('11111111-1111-4111-8111-111111111111',
                     'ccccccc1-0000-4000-8000-000000000001', null, 'future', 3.0, 'P2', '{}') $$,
-  '23514', null, 'concern_type must be one of the four Table 9 values');
+  '23514', null, 'concern_type must be one of the four Table 11 values');
 select throws_ok($$ insert into public.triage_decisions (request_id, score, band)
                     select id, 1, 'yellow' from public.support_requests limit 1 $$,
   '23514', null, 'band cannot carry a colour (2.1.6.2.6)');

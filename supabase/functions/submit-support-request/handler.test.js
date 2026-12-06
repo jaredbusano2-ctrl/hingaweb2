@@ -45,7 +45,7 @@ describe('submit-support-request (2.1.5.1.6; 2.1.6.1.4)', () => {
     expect((await handler(post(BODY, null))).status).toBe(401);
     expect((await handler(post({ ...BODY, band: 'P1' }))).status).toBe(400);
     expect((await handler(post({ ...BODY, concern_type: 'future' }))).status).toBe(400);
-    expect((await handler(post({ ...BODY, note: 'x'.repeat(2001) }))).status).toBe(400);
+    expect((await handler(post({ ...BODY, note: 'x'.repeat(1001) }))).status).toBe(400); // Phase 15: 1000 max
     expect(makeServiceClient).not.toHaveBeenCalled();
   });
 
