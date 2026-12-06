@@ -1,5 +1,7 @@
 # HingaWeb Implementation Plan — 09 · Administrator Console
 
+> **Changed since this plan (December 2026; details in `docs/questions.md`, from "Phase 11").** Phase 15: the administrator drafts and tags resources but no longer publishes them (the guidance office does), and can take one down. Count cards put the number on the right. Phase 13: every crisis item needs a protocol step.
+
 > Upload order: `00` (v1.3), `01` … `08`, then this file. Phase 08 acceptance must have passed.
 > Every file in this phase is given **in full**, except `supabase/config.toml`, where you **append** the block shown.
 

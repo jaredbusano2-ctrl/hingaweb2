@@ -1,5 +1,7 @@
 # HingaWeb Implementation Plan — 00 · Conventions
 
+> **Changed since this plan (December 2026; details in `docs/questions.md`, from "Phase 11").** Phases 11 to 16 follow the manuscript revised December 4, 2026. Table numbers in these plan files are the October 10 manuscript's: in the December 4 data dictionary, Tables 8 to 20 are Tables 10 to 22, and the code uses the new numbers since Phase 15. Sections 7 (routes) and 14 (hosted settings) are updated. The rest is the plan as written.
+
 > **Read this whole file before starting any phase.** Every phase file (01 to 10) assumes everything here. If a phase file and this file disagree, this file wins. If something you need is not written in this file or the phase file, **stop and write the question in `docs/questions.md`** — do not guess, do not invent.
 
 Plan version: 1.3 (D-02 decided: no referral notes; D-34 to D-37 added with Phase 02) · Written 10 October 2026 · Source: final manuscript PDF (25 pages), dbdiagram code, prototype Figures 7–33.
@@ -423,15 +425,17 @@ Edge Function secrets (set with `supabase secrets set`, never committed): `SMS_G
 
 ## 7. Route table (all phases follow this)
 
+> **Updated 2026-12-06 (Phases 12 and 15, `docs/questions.md`).** Students sign in with an emailed
+> code, so `/forgot-password` and `/reset-password` are gone. New: `/journal` and
+> `/staff/resources`.
+
 | Path | Screen | Who can open | Figure / requirement | Phase |
 |---|---|---|---|---|
 | `/` | Public landing | Everyone | Fig 7 | 03 |
 | `/guides` | Public guide list (unranked) | Everyone | Fig 7 "Read something helpful", Tier 1 | 03 |
 | `/help` | Where to get help (directory + hotlines) | Everyone | Fig 14, 2.1.5.1.8 | 03 |
-| `/register` | Create account | Signed-out only | Fig 8, 2.1.5.1.1 | 02 |
-| `/login` | Student log in | Signed-out only | Fig 9 | 02 |
-| `/forgot-password` | Request reset link | Signed-out only | Fig 9 link | 02 |
-| `/reset-password` | Set new password from email link | Holder of reset link | — | 02 |
+| `/register` | Create account (then the emailed code) | Signed-out only | Fig 8, 2.1.5.1.1 | 02, 12 |
+| `/login` | Student log in with an emailed code | Signed-out only | Fig 9, 1.3.2.6 | 02, 12 |
 | `/auth/confirmed` | Email confirmed notice | Everyone | — | 02 |
 | `/welcome` | Layered assent walkthrough | Student without assent | Fig 10, 2.1.5.1.1 | 04 |
 | `/waiting-for-consent` | Parental consent not yet recorded | Student with assent, no parental consent | 2.1.6.2.3 | 04 |
@@ -439,6 +443,7 @@ Edge Function secrets (set with `supabase secrets set`, never committed): `SMS_G
 | `/crisis` | Crisis screen | Any signed-in student (reached by item selection) | Fig 18 | 05 |
 | `/trends` | Mood and stress over time | Tier 2 student | Fig 12 | 06 |
 | `/resources` | Ranked resources | Tier 2 student | Fig 13 | 06 |
+| `/journal` | My Journal: own check-in notes, open 10 minutes after an emailed code | Tier 2 student | 1.3.2.6 | 12 |
 | `/request` | Ask the guidance office (+ failure state Fig 17) | Tier 3 student | Fig 16, Fig 17 | 07 |
 | `/request/sent` | Request sent confirmation | Tier 3 student | 2.1.6.4.7 | 07 |
 | `/staff/login` | Staff sign in (guidance and administrator) | Signed-out | Fig 19 | 02 |
@@ -449,11 +454,12 @@ Edge Function secrets (set with `supabase secrets set`, never committed): `SMS_G
 | `/staff/requests/:id/tag` | Assign office tag | Guidance at aal2 | Fig 25 | 08 |
 | `/staff/crisis` | Crisis channel | Guidance at aal2 | Fig 24 | 08 |
 | `/staff/referrals` | Partner directory (no notes, D-02) | Guidance at aal2 | Fig 26 directory panel, 2.1.5.2.4 | 08 |
+| `/staff/resources` | Approve and publish resources | Guidance at aal2 | 2.1.5.3.3 | 15 |
 | `/admin/accounts` | Accounts and roles (+ create dialog Fig 28) | Administrator at aal2 | Figs 27–28 | 09 |
 | `/admin/consent` | Consent register | Administrator at aal2 | Fig 29 | 09 |
 | `/admin/reference` | Crisis item set | Administrator at aal2 | Fig 30 | 09 |
-| `/admin/resources` | Resource library | Administrator at aal2 | Fig 31 | 09 |
-| `/admin/resources/new` and `/admin/resources/:id` | Edit resource | Administrator at aal2 | Fig 32 | 09 |
+| `/admin/resources` | Resource library (drafts; guidance publishes) | Administrator at aal2 | Fig 31 | 09, 15 |
+| `/admin/resources/new` and `/admin/resources/:id` | Edit resource (no publishing since Phase 15) | Administrator at aal2 | Fig 32 | 09, 15 |
 | `/admin/audit` | Audit trail | Administrator at aal2 | Fig 33 | 09 |
 | `*` | Not found | Everyone | — | 02 |
 
@@ -760,8 +766,11 @@ One branch per phase: `phase-01-database`, `phase-02-shell-auth`, and so on. Mer
 |---|---|---|
 | Supabase region | Southeast Asia (Singapore) | Nearest region to Davao; latency for 2.1.6.1 |
 | Supabase plan | Free | 2.1.7.2 |
-| Auth → Email → Confirm email | On | Students register with a school email |
-| Auth → Minimum password length | 12 | 2.1.6.2.9; one global setting (D-22) |
+| Auth → Email → Confirm email | On | Students register with a school email; since Phase 12 the confirmation email carries the sign-up code |
+| Auth → Minimum password length | 12 | 2.1.6.2.9 (D-22). Since Phase 12 only staff have passwords |
+| Auth → Email OTP expiration | 600 seconds | Phase 12: the log-in and journal code works for 10 minutes |
+| Auth → SMTP settings | A custom email provider | Phase 12: the built-in sender reaches only the project team |
+| Auth → Email templates | "Magic link" and "Confirm signup" from `supabase/templates/` | Phase 12: the emails show the 6-digit code only |
 | Auth → MFA → TOTP | Enabled (free on all plans) | 2.1.6.2.9 |
 | Auth → JWT expiry | 3600 seconds (default) | Inactivity timeout is enforced in the app (Phase 02), because Supabase's server-side inactivity timeout is Pro-only |
 | Vercel plan | Hobby | 2.1.7.2 |

@@ -1226,3 +1226,38 @@ most 1000 characters, like the manuscript; drafts may lack a link (publishing ne
   test:db 13 files (248 tests), e2e 02–09 and suggestions passed the plan's way (reset +
   `dev-enrol-totp` per phase; 88 passed, mobile skips as before; suggestions rerun after the
   demo-seed fix).
+
+## Phase 16: pilot readiness and data handling (branch phase-16-pilot-readiness, user decision, 2026-12-06)
+
+Source: the implementation plan's Phase 16. Documentation only; no code changed. The user said no
+SMS provider has been chosen yet: skip the adapter and do the parts that need no outside answer.
+
+- **Placeholders: waiting.** `docs/placeholders.md` lists 27, not the plan's 31. Phase 13 replaced
+  the crisis item placeholders with draft wording, leaving only the first two protocol steps. Most
+  wait for the guidance office's December 16 answers. `build:pilot` still refuses to build until
+  they are filled.
+- **Crisis text message: blocked (no provider).** `notify-crisis` is unchanged. Runbook section 5
+  now gives the steps for when a provider is chosen: the adapter, the secrets (the on-duty number
+  the office designates), and the database webhook with its secret header.
+- **End-of-pilot deletion.** Runbook section 8 now explains why rows cannot be deleted one by one.
+  Triggers block DELETE on `staff_access_audit`, `crisis_events`, `triage_decisions` and
+  `office_tags` (and `crisis_items`), and `on delete restrict` foreign keys block deleting a
+  student with a request or crisis event. The procedure is to delete the Supabase project, destroy
+  the encrypted backups and the passphrase, and delete the Vercel project. A deletion record
+  table and a **draft paragraph for the data agreement** were added. **For the team:** how many
+  days after the pilot this happens, and who the school's witness is.
+- **Go-live list.** Runbook section 7 adds what `build:pilot` cannot check: the custom email
+  provider, the two code templates, the 600-second code expiry and the rate limits (Phase 12); the
+  placeholders; the final crisis items; and the guidance-approved resource library (Phase 15).
+  Section 6 notes that the gray zone vs. floors order waits for the raters.
+- **`docs/plan/`.** The ten build plans keep their October text (they are the record of how the
+  system was built). Each now opens with a "Changed since this plan" note naming what Phases 11–15
+  changed in it. `00-conventions.md` also has the October-to-December table number mapping, an
+  updated route table (`/journal` and `/staff/resources` added, the reset pages removed), and
+  updated hosted auth settings.
+- **Not done (needs an outside answer):** filling the placeholders, the SMS adapter, and the data
+  agreement itself (a team document).
+- Checks (2026-12-06): test:db 13 files (248 tests) PASS. verify 387/387 on the second run. On the
+  first run one unit test (`reference.test.jsx`, untouched here) hit the 5-second timeout. It
+  passed on its own and on the rerun, and it passed in Phase 15. E2E not rerun: only `docs/`
+  changed, so the code is the Phase 15 merge, which passed 88 e2e tests.

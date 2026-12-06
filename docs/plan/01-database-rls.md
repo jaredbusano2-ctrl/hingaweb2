@@ -1,5 +1,7 @@
 # HingaWeb Implementation Plan — 01 · Repository, Database, and Row-Level Security
 
+> **Changed since this plan (December 2026; details in `docs/questions.md`, from "Phase 11").** Phase 11: `parental_consent_required()` switch. Phase 13: a check-in row holds mood only or all the ratings; crisis items and events need `protocol_ref`. Phase 14: `contact_attempts` and `referred_to` (four fixed targets) on support requests, and the audit action `contact_attempt`. Phase 12: `checkins.note` is read only through `my_journal()`. Phase 15: `publish_resource()` and `unpublish_resource()`, the verifier must be a guidance account, notes at most 1000 characters, table comments renumbered.
+
 > Read `00-conventions.md` first. This file follows it in everything.
 > Every file in this phase is given **in full**. Create each file with exactly this content. Do not reformat SQL, rename anything, or "improve" it. All SQL here was applied and all 142 database tests passed on 10 October 2026.
 

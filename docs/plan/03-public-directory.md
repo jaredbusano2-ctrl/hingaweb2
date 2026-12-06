@@ -1,5 +1,7 @@
 # HingaWeb Implementation Plan — 03 · Public Pages, Directory, and Offline Hotlines
 
+> **Changed since this plan (December 2026; details in `docs/questions.md`, from "Phase 11").** Phase 15: the landing sections and the footer have smaller gaps (panel comment).
+
 > Upload order: `00-conventions.md` (v1.3), `01`, `02`, then this file. Phase 02 acceptance must have passed.
 > Every file in this phase is given **in full**. Create or replace each file with exactly this content.
 
