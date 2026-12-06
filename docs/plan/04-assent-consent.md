@@ -1,5 +1,7 @@
 # HingaWeb Implementation Plan — 04 · Assent Walkthrough and Consent Gate
 
+> **Changed since this plan (December 2026; details in `docs/questions.md`, from "Phase 11").** Phase 11: `parental_consent_required()` decides whether Tier 2 also needs the parent's consent. It returns true, so nothing here changed yet.
+
 > Upload order: `00` (v1.3), `01`, `02`, `03`, then this file. Phase 03 acceptance must have passed.
 > Every file in this phase is given **in full**. Create or replace each file with exactly this content.
 

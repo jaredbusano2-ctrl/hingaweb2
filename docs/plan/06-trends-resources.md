@@ -1,5 +1,7 @@
 # HingaWeb Implementation Plan — 06 · My Trends and Suggested Resources
 
+> **Changed since this plan (December 2026; details in `docs/questions.md`, from "Phase 11").** Phase 12: My Journal (`/journal`) joins the student menu. Phase 15: a resource reaches students only after the guidance office approves it.
+
 > Upload order: `00` (v1.3), `01` … `05`, then this file. Phase 05 acceptance must have passed.
 > Every file in this phase is given **in full**, except `supabase/config.toml`, where you **append** the block shown.
 

@@ -81,9 +81,24 @@ Never restore into the live project. Use a throw-away project.
 
 ## 5. Crisis text-message channel (Capstone 2, 2.1.6.1.6)
 
-When the SMS gateway exists: `npx supabase secrets set SMS_GATEWAY_URL=... SMS_GATEWAY_TOKEN=... ONCALL_CONTACT_NUMBER=...`.
-Test with a TEST student account on a preview deployment: tick a crisis item and confirm the on-duty
-phone receives "HingaWeb: a crisis event was raised (Ref ...). Open the crisis channel now."
+**Status (2026-12-06): waiting for an SMS provider.** None has been chosen, so no adapter is
+written. The crisis channel's on-screen alert (Phase 08) works without it.
+
+`notify-crisis` sends one generic request: `POST` with `Authorization: Bearer <token>` and the
+JSON body `{ "to": "<number>", "message": "<text>" }`. A real provider expects its own format, so
+once the office chooses one:
+
+1. Write a small adapter in `supabase/functions/notify-crisis/handler.js` that sends the same
+   message in the provider's format. Keep the rules at the top of that file: the text names no
+   student and no crisis item, and the webhook body is never logged. Add a unit test with a stub.
+2. Set the secrets: `npx supabase secrets set WEBHOOK_SECRET=... SMS_GATEWAY_URL=...
+   SMS_GATEWAY_TOKEN=... ONCALL_CONTACT_NUMBER=...`. The number is the on-duty phone the guidance
+   office designates.
+3. Supabase → Database → Webhooks → create a webhook on **INSERT** into `crisis_events` that calls
+   the `notify-crisis` function, with the header `x-hingaweb-webhook-secret: <WEBHOOK_SECRET>`.
+4. Test with a TEST student account on a preview deployment: tick a crisis item and confirm the
+   on-duty phone receives "HingaWeb: a crisis event was raised (Ref ...). Open the crisis channel
+   now."
 
 ## 6. Scoring session (2.2.2.2–2.2.2.3)
 
@@ -97,6 +112,9 @@ phone receives "HingaWeb: a crisis event was raised (Ref ...). Open the crisis c
    `PROVISIONAL` is false), then deploy the functions:
    `npx supabase functions deploy evaluate-checkin submit-support-request`.
    Requests saved earlier keep the rule set they were scored with (N-06).
+5. Also ask the raters which runs first, the gray zone or the guardrail floors
+   (`docs/raters/gray-zone-and-floors.md`, Phase 11 decision 4). `saw.js` stays unchanged until
+   they decide.
 
 ## 7. Going live (production deployment)
 
@@ -105,7 +123,40 @@ Vercel runs `npm run build:vercel`. Preview deployments build normally. **Produc
 `CHECKIN_ITEMS_STATUS` is `'final'`, and `ASSENT_COPY_STATUS` is `'final'`. See the Phase 10
 pilot checklist.
 
+The build cannot check the rest. Before the first student signs in:
+
+- **Sign-in email (Phase 12).** Students sign in with a 6-digit code sent by email.
+  - Supabase → Authentication → Emails → **SMTP settings**: connect a custom email provider. The
+    built-in sender only reaches the project team, about 2 emails an hour.
+  - **Email templates:** "Magic link" (log in) uses `supabase/templates/login-code.html`, and
+    "Confirm signup" uses `supabase/templates/signup-code.html`. Both have the subject "Your
+    HingaWeb code".
+  - Authentication → Providers → Email: **Email OTP expiration** 600 seconds (10 minutes; the
+    screens and the journal say so).
+  - Rate limits: the hosted default lets one address request a code every 60 seconds. Raise the
+    hourly email limit to fit a whole class signing in.
+- **Placeholders.** `docs/placeholders.md` lists what is left (27 on 2026-12-06), most of them
+  waiting for the guidance office's December 16 answers: office hours and holidays, hotlines, the
+  IPBM and external professional, and the first two crisis protocol steps.
+- **Crisis items.** The three items are `v1-draft`. When the office agrees the wording, the
+  administrator publishes the final set on **Reference data** and retires the drafts.
+- **Resources (Phase 15).** The guidance office approves each resource on its **Resources** screen.
+  The administrator cannot publish. Check that the library students see is the office's choice.
+- **Crisis text message:** section 5 (still waiting for a provider).
+
 ## 8. End of the pilot (2.1.6.2.5)
+
+**Why the whole project is deleted, not the rows.** The data cannot be removed row by row, by
+design:
+
+- Triggers refuse every DELETE on `staff_access_audit`, `crisis_events`, `triage_decisions` and
+  `office_tags`, so the audit trail and the crisis record stay complete while the pilot runs
+  (2.1.6.2.8).
+- Foreign keys with `on delete restrict` then block deleting a student who has a request or a
+  crisis event.
+
+No screen and no role can lift these, so "securely deleted when the pilot ends" means deleting the
+Supabase project itself.
 
 Unless the school takes over the system:
 
@@ -114,5 +165,26 @@ Unless the school takes over the system:
    Supabase's own backups).
 3. Delete every `.hwbak` file from the school folder, and the backup passphrase.
 4. Vercel → project → Settings → **Delete project**. Remove the GitHub Actions secrets.
-5. Record the dates in the study log. Data-protection questions go to the person the school names:
-   `[[SCHOOL:data_protection_officer]]`.
+5. Fill in the deletion record below and keep it in the study log. Data-protection questions go to
+   the person the school names: `[[SCHOOL:data_protection_officer]]`.
+
+### Deletion record
+
+| Step | Date | Done by | Witness |
+|---|---|---|---|
+| Final backup taken (or "not asked for") | | | |
+| Supabase project deleted | | | |
+| Every `.hwbak` file and the backup passphrase destroyed | | | |
+| Vercel project deleted; GitHub Actions secrets removed | | | |
+| Record given to the school's data protection officer | | | |
+
+### Wording for the data agreement (draft for the team)
+
+> When the pilot ends, the researchers delete the HingaWeb database by deleting the whole hosting
+> project. This removes every record, every account, and the provider's own backups. They destroy
+> every encrypted backup copy and its passphrase, and delete the website project. Records are not
+> deleted one at a time, because the audit trail and the crisis record are kept unchangeable while
+> the pilot runs. The researchers record the date of each step, with a witness named by the school,
+> and give the record to the school's data protection officer.
+
+The team still decides how many days after the pilot this happens, and who the witness is.

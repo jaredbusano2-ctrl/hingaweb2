@@ -1,5 +1,7 @@
 # HingaWeb Implementation Plan — 08 · Guidance Dashboard
 
+> **Changed since this plan (December 2026; details in `docs/questions.md`, from "Phase 11").** Phase 14: contact attempts (up to three) and the open-door message; a referral names its target. Phase 15: a new Resources screen to approve and publish resources; the office tag screen shows each tag's meaning.
+
 > Upload order: `00` (v1.3), `01` … `07`, then this file. Phase 07 acceptance must have passed.
 > Every file in this phase is given **in full**.
 

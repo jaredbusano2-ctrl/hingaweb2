@@ -1,5 +1,7 @@
 # HingaWeb Implementation Plan — 07 · Support Request and Triage
 
+> **Changed since this plan (December 2026; details in `docs/questions.md`, from "Phase 11").** Phase 13: a request after a "doing well" check-in goes to For Review with no score. Phase 15: notes are at most 1000 characters.
+
 > Upload order: `00` (v1.3), `01` … `06`, then this file. Phase 06 acceptance must have passed.
 > Every file in this phase is given **in full**, except `supabase/config.toml`, where you **append** the block shown.
 
