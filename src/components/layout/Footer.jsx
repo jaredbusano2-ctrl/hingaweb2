@@ -10,7 +10,7 @@ import { t } from '../../copy/index.js';
 export function Footer({ variant = 'plain' }) {
   if (variant !== 'site') {
     return (
-      <footer className="mt-16 border-t border-line bg-canvas-alt px-4 py-6 text-center text-[13px] text-ink-muted">
+      <footer className="mt-10 border-t border-line bg-canvas-alt px-4 py-6 text-center text-[13px] text-ink-muted">
         {t('common.footer')}
       </footer>
     );
@@ -21,7 +21,7 @@ export function Footer({ variant = 'plain' }) {
     { to: '/help', label: t('nav.public.getHelp') },
   ];
   return (
-    <footer className="mt-16 bg-footer text-white">
+    <footer className="mt-10 bg-footer text-white">
       <div className="mx-auto flex max-w-[1200px] flex-col gap-6 px-4 py-10 md:flex-row md:items-end md:justify-between md:px-6">
         <div className="flex flex-col gap-1">
           <p className="font-display text-[20px] font-bold">{t('nav.footer.title')}</p>

@@ -42,7 +42,7 @@ function renderRef() {
   return { queries };
 }
 
-describe('ReferencePage (Fig 30; Table 12)', () => {
+describe('ReferencePage (Fig 30; Table 14)', () => {
   it('lists active and retired items; only active ones can be retired; nothing can be edited', async () => {
     renderRef();
     const table = await screen.findByRole('table', { name: 'Crisis items' });

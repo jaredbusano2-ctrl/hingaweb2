@@ -34,7 +34,7 @@ export function HowItWorks() {
   ];
   return (
     <section id="how" aria-labelledby="how-title" className="scroll-mt-6">
-      <Container className="flex flex-col gap-8 py-14">
+      <Container className="flex flex-col gap-8 py-10">
         <div className="flex flex-col gap-2">
           <h2 id="how-title" className="text-[30px] font-extrabold text-ink md:text-[36px]">
             {t('public.landing.how.title')}
@@ -86,7 +86,7 @@ export function BreatheSection() {
       aria-labelledby="breathe-title"
       className="scroll-mt-6 bg-mint text-mint-ink"
     >
-      <Container className="grid items-center gap-10 py-16 md:grid-cols-2">
+      <Container className="grid items-center gap-8 py-12 md:grid-cols-2">
         <div className="flex flex-col gap-4">
           <h2
             id="breathe-title"
@@ -186,7 +186,7 @@ export function ShortReads({ status, resources, reload }) {
   const picks = ranked.slice(0, 3);
   return (
     <section aria-labelledby="reads-title">
-      <Container className="flex flex-col gap-6 py-14">
+      <Container className="flex flex-col gap-6 py-10">
         <div className="flex items-end justify-between gap-4">
           <h2 id="reads-title" className="text-[28px] font-extrabold text-ink md:text-[34px]">
             {t('public.landing.reads.title')}
@@ -343,7 +343,7 @@ export function Faq() {
   const number = emergencyHotline().number;
   return (
     <section aria-labelledby="faq-title">
-      <Container className="max-w-[760px] py-14">
+      <Container className="max-w-[760px] py-10">
         <h2 id="faq-title" className="mb-6 text-[28px] font-extrabold text-ink md:text-[34px]">
           {t('public.landing.faq.title')}
         </h2>

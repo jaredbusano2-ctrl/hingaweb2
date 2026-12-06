@@ -1,22 +1,23 @@
-// Fig 32 · add or edit a resource and its attribute tags (2.1.5.3.3, 2.2.2.4; Table 16; D-07;
+// Fig 32 · add or edit a resource and its attribute tags (2.1.5.3.3, 2.2.2.4; Table 18; D-07;
 // P09-D12..D14). The four values are the resource vector used by rank-resources (Phase 06).
-// Publishing means naming who verified it: verified_by is set and the database stamps verified_at.
+// Phase 15: the administrator drafts and tags; only the guidance office publishes (publish_resource).
+// This page shows who approved it. Saving a change to a published resource sends it back to the
+// office (the database clears the approval), and "Take down" unpublishes it at once.
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ArrowLeft, Info } from 'lucide-react';
 import { t } from '../../copy/index.js';
 import { CRITERIA } from '../../config/vocabulary.js';
 import { supabase } from '../../lib/supabase.js';
+import { formatDate } from '../../lib/format.js';
 import {
   Button,
   Card,
-  Checkbox,
   Dialog,
   EmptyState,
   ErrorState,
   Field,
   SegmentedControl,
-  Select,
   Skeleton,
   TextInput,
 } from '../../components/ui/index.js';
@@ -28,7 +29,6 @@ const EMPTY = {
   title: '',
   url: '',
   attributes: { school_work: 0, home_family: 0, future: 0, managing: 0 },
-  verified_by: null,
 };
 
 export function ResourceEditPage() {
@@ -37,38 +37,35 @@ export function ResourceEditPage() {
   const navigate = useNavigate();
   const [attempt, setAttempt] = useState(0);
   const key = `${id ?? 'new'}|${attempt}`;
-  const [state, setState] = useState({ key: null, status: 'loading', staff: [] });
+  const [state, setState] = useState({ key: null, status: 'loading', approval: null });
   const [form, setForm] = useState(EMPTY);
-  const [publish, setPublish] = useState(false);
-  const [confirmed, setConfirmed] = useState(false);
   const [errors, setErrors] = useState({});
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
-  const [deleting, setDeleting] = useState(false);
+  const [dialog, setDialog] = useState(null); // 'delete' | 'takeDown' | null
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      supabase
-        .from('staff_accounts')
-        .select('id, display_name')
-        .eq('is_active', true)
-        .order('display_name', { ascending: true }),
-      isNew
-        ? Promise.resolve({ data: EMPTY, error: null })
-        : supabase
-            .from('resources')
-            .select('id, title, url, attributes, verified_by')
-            .eq('id', id)
-            .maybeSingle(),
-    ]).then(([staff, res]) => {
+    const load = isNew
+      ? Promise.resolve({ data: { ...EMPTY, verified_at: null }, error: null })
+      : supabase
+          .from('resources')
+          .select('id, title, url, attributes, verified_at, staff_accounts(display_name)')
+          .eq('id', id)
+          .maybeSingle();
+    load.then((res) => {
       if (!active) return;
-      if (staff.error || res.error) return setState({ key, status: 'error', staff: [] });
-      if (!res.data) return setState({ key, status: 'notFound', staff: [] });
-      setForm({ ...EMPTY, ...res.data, url: res.data.url ?? '' });
-      setPublish(Boolean(res.data.verified_by));
-      setConfirmed(Boolean(res.data.verified_by));
-      setState({ key, status: 'ready', staff: staff.data ?? [] });
+      if (res.error) return setState({ key, status: 'error', approval: null });
+      if (!res.data) return setState({ key, status: 'notFound', approval: null });
+      const { title, url, attributes, verified_at, staff_accounts } = res.data;
+      setForm({ title, url: url ?? '', attributes });
+      setState({
+        key,
+        status: 'ready',
+        approval: verified_at
+          ? { at: verified_at, name: staff_accounts?.display_name ?? '' }
+          : null,
+      });
     });
     return () => {
       active = false;
@@ -85,20 +82,13 @@ export function ResourceEditPage() {
     const title = form.title.trim();
     const url = form.url.trim();
     if (title.length < 2 || title.length > 160) next.title = k('titleError');
-    if ((publish || url) && !/^https:\/\/\S+$/i.test(url)) next.url = k('urlError');
+    if (url && !/^https:\/\/\S+$/i.test(url)) next.url = k('urlError');
     if (!validAttributes(form.attributes)) next.attributes = k('attributesError');
-    if (publish && !form.verified_by) next.verifiedBy = k('verifiedByError');
-    if (publish && !confirmed) next.confirm = k('confirmError');
     setErrors(next);
     if (Object.keys(next).length) return;
     setSaving(true);
     setError('');
-    const row = {
-      title,
-      url: url || null,
-      attributes: form.attributes,
-      verified_by: publish ? form.verified_by : null,
-    };
+    const row = { title, url: url || null, attributes: form.attributes };
     const q = isNew
       ? supabase.from('resources').insert(row)
       : supabase.from('resources').update(row).eq('id', id);
@@ -140,6 +130,7 @@ export function ResourceEditPage() {
     );
 
   const vector = CRITERIA.map((c) => form.attributes[c.attribute]).join(', ');
+  const approval = state.approval;
   return (
     <div className="mx-auto flex w-full max-w-[840px] flex-col gap-6">
       {back}
@@ -198,43 +189,22 @@ export function ResourceEditPage() {
         )}
       </Card>
 
-      <Card className="flex flex-col gap-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h2 className="text-[17px] font-semibold text-ink">{k('statusTitle')}</h2>
-          <SegmentedControl
-            label={k('statusLabel')}
-            options={[
-              { value: 'draft', label: k('draft') },
-              { value: 'published', label: k('published') },
-            ]}
-            value={publish ? 'published' : 'draft'}
-            onChange={(v) => setPublish(v === 'published')}
-          />
-        </div>
-        {publish && (
-          <>
-            <Field id="res-verifier" label={k('verifiedBy')} error={errors.verifiedBy}>
-              <Select
-                value={form.verified_by ?? ''}
-                placeholder={k('verifiedByPlaceholder')}
-                options={state.staff.map((s) => ({ value: s.id, label: s.display_name }))}
-                onChange={(e) => setForm((f) => ({ ...f, verified_by: e.target.value || null }))}
-              />
-            </Field>
-            <Checkbox
-              id="res-confirm"
-              label={k('confirm')}
-              checked={confirmed}
-              onChange={setConfirmed}
-            />
-            {errors.confirm && (
-              <p role="alert" className="text-[13px] font-semibold text-ink">
-                {errors.confirm}
-              </p>
-            )}
-          </>
+      <Card className="flex flex-col gap-3">
+        <h2 className="text-[17px] font-semibold text-ink">{k('statusTitle')}</h2>
+        <p className="text-[15px] text-ink">
+          {approval
+            ? k('statusPublished', { name: approval.name, date: formatDate(approval.at) })
+            : k('statusDraft')}
+        </p>
+        {approval && <p className="text-[13px] text-ink-muted">{k('editPublishedNote')}</p>}
+        {!approval && !form.url.trim() && (
+          <p className="text-[13px] text-ink-muted">{k('needsLink')}</p>
         )}
-        <p className="text-[13px] text-ink-muted">{k('publishNote')}</p>
+        {approval && (
+          <Button variant="outline" className="self-start" onClick={() => setDialog('takeDown')}>
+            {k('takeDown')}
+          </Button>
+        )}
       </Card>
 
       <FormMessage>{error}</FormMessage>
@@ -248,7 +218,7 @@ export function ResourceEditPage() {
           </Button>
         </div>
         {!isNew && (
-          <Button variant="ghost" onClick={() => setDeleting(true)}>
+          <Button variant="ghost" onClick={() => setDialog('delete')}>
             {k('delete')}
           </Button>
         )}
@@ -258,40 +228,54 @@ export function ResourceEditPage() {
         {k('rankNote')}
       </p>
 
-      {deleting && (
-        <DeleteDialog
-          id={id}
-          onClose={() => setDeleting(false)}
-          onDeleted={() => navigate('/admin/resources', { replace: true })}
+      {dialog === 'delete' && (
+        <ConfirmDialog
+          prefix="delete"
+          run={() => supabase.from('resources').delete().eq('id', id).select('id')}
+          onClose={() => setDialog(null)}
+          onDone={() => navigate('/admin/resources', { replace: true })}
+        />
+      )}
+      {dialog === 'takeDown' && (
+        <ConfirmDialog
+          prefix="takeDown"
+          run={() => supabase.rpc('unpublish_resource', { p_resource_id: id })}
+          onClose={() => setDialog(null)}
+          onDone={() => {
+            setDialog(null);
+            setAttempt((n) => n + 1);
+          }}
         />
       )}
     </div>
   );
 }
 
-function DeleteDialog({ id, onClose, onDeleted }) {
+/** Delete or take down, after asking. run() resolves to a Supabase result. */
+function ConfirmDialog({ prefix, run, onClose, onDone }) {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
-  const k = (x) => t(`admin.resourceEdit.${x}`);
-  const remove = async () => {
+  const k = (x) => t(`admin.resourceEdit.${prefix}${x}`);
+  const confirm = async () => {
     setSaving(true);
     setError('');
-    const { data, error: e } = await supabase.from('resources').delete().eq('id', id).select('id');
+    const { data, error: e } = await run();
     setSaving(false);
-    if (e || !data?.length) return setError(k('deleteFailed'));
-    onDeleted();
+    // A delete must report the row it removed; the take-down RPC returns nothing.
+    if (e || (prefix === 'delete' && !data?.length)) return setError(k('Failed'));
+    onDone();
   };
   return (
-    <Dialog open title={k('deleteTitle')} onClose={onClose}>
+    <Dialog open title={k('Title')} onClose={onClose}>
       <div className="flex flex-col gap-4">
-        <p className="text-[15px] text-ink">{k('deleteBody')}</p>
+        <p className="text-[15px] text-ink">{k('Body')}</p>
         <FormMessage>{error}</FormMessage>
         <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
-          <Button onClick={remove} loading={saving}>
-            {k('deleteConfirm')}
+          <Button onClick={confirm} loading={saving}>
+            {k('Confirm')}
           </Button>
           <Button variant="outline" onClick={onClose}>
-            {k('deleteCancel')}
+            {k('Cancel')}
           </Button>
         </div>
       </div>

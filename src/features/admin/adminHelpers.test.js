@@ -61,7 +61,7 @@ describe('small helpers', () => {
     expect(staffUpdateErrorKey({ message: 'x' })).toBe('admin.accounts.errors.generic');
   });
 
-  it('validates resource attributes like the Table 16 CHECK', () => {
+  it('validates resource attributes like the Table 18 CHECK', () => {
     expect(validAttributes({ school_work: 5, home_family: 0, future: 0, managing: 0 })).toBe(true);
     expect(validAttributes({ school_work: 0, home_family: 0, future: 0, managing: 0 })).toBe(false);
     expect(validAttributes({ school_work: 6, home_family: 0, future: 0, managing: 0 })).toBe(false);

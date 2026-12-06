@@ -129,7 +129,7 @@ export function HelpPage() {
         <EmergencyNotice />
       </Card>
 
-      <p className="rounded-card bg-blush px-4 py-4 text-center text-[14px] text-ink">
+      <p className="rounded-card bg-blush px-4 py-4 text-[14px] text-ink">
         {t('public.help.closing')}
       </p>
     </div>

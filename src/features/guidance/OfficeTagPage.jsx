@@ -1,4 +1,4 @@
-// Fig 25 · assign office tag (2.1.3.4, 2.1.5.2.5; Table 13; D-06, D-33).
+// Fig 25 · assign office tag (2.1.3.4, 2.1.5.2.5; Table 15; D-06, D-33).
 // The three tags are offered with NONE selected. Nothing on this page reads the band, the score,
 // or the ratings, so nothing can hint at a tag. Each save adds a row; earlier tags stay.
 import { useEffect, useState } from 'react';
@@ -117,7 +117,7 @@ export function OfficeTagPage() {
             {OFFICE_TAGS.map((o) => (
               <label
                 key={o.value}
-                className="flex min-h-11 cursor-pointer items-center gap-3 rounded-control border border-line px-4"
+                className="flex min-h-11 cursor-pointer items-center gap-3 rounded-control border border-line px-4 py-2"
               >
                 <input
                   type="radio"
@@ -125,12 +125,22 @@ export function OfficeTagPage() {
                   value={o.value}
                   checked={choice === o.value}
                   onChange={() => setChoice(o.value)}
-                  className="size-5 accent-[var(--color-action)]"
+                  aria-labelledby={`office-tag-${o.value}`}
+                  aria-describedby={`office-tag-${o.value}-meaning`}
+                  className="size-5 shrink-0 accent-[var(--color-action)]"
                 />
-                <span aria-hidden="true" className="office-tag-dot" data-tag={o.value} />
-                <span className="text-[15px] text-ink">{o.label}</span>
+                <span aria-hidden="true" className="office-tag-dot shrink-0" data-tag={o.value} />
+                <span className="flex flex-col text-left">
+                  <span id={`office-tag-${o.value}`} className="text-[15px] text-ink">
+                    {o.label}
+                  </span>
+                  <span id={`office-tag-${o.value}-meaning`} className="text-[13px] text-ink-muted">
+                    {o.definition}
+                  </span>
+                </span>
               </label>
             ))}
+            <p className="mt-1 text-[13px] text-ink-muted">{t('guidance.tag.meanings')}</p>
           </fieldset>
           <p className="text-[13px] text-ink-muted">{t('guidance.tag.history')}</p>
           <FormMessage>{error}</FormMessage>

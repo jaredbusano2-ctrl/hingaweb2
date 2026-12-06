@@ -1,4 +1,4 @@
-// Shows an office tag a staff member assigned (Table 13). Never computed or suggested by HingaWeb.
+// Shows an office tag a staff member assigned (Table 15). Never computed or suggested by HingaWeb.
 import { OFFICE_TAGS, labelFor } from '../../config/vocabulary.js';
 import './office-tag.css';
 

@@ -127,7 +127,8 @@ test.describe('Phase 09 · administrator console (Figs 27-33)', () => {
     await other.close();
   });
 
-  test('resources: a published resource appears on the public guides page', async ({
+  // Phase 15: the administrator drafts; only the guidance office publishes.
+  test('resources: an admin draft reaches the public guides page once guidance approves it', async ({
     page,
     browser,
   }) => {
@@ -141,9 +142,8 @@ test.describe('Phase 09 · administrator console (Figs 27-33)', () => {
       .getByRole('radiogroup', { name: 'Future' })
       .getByRole('radio', { name: '4' })
       .click();
-    await page.getByRole('radio', { name: 'Published' }).click();
-    await page.getByLabel('Verified by').selectOption({ label: 'Guidance Associate (dev)' });
-    await page.getByRole('checkbox').check();
+    await expect(page.getByRole('radio', { name: 'Published' })).toHaveCount(0);
+    await expect(page.getByText(/^Draft\. Students do not see it\./)).toBeVisible();
     await noAxeViolations(page);
     await page.getByRole('button', { name: 'Save resource' }).click();
     await expect(page.getByRole('table', { name: 'Resources' })).toContainText(
@@ -153,8 +153,34 @@ test.describe('Phase 09 · administrator console (Figs 27-33)', () => {
     const anon = await browser.newContext();
     const p = await anon.newPage();
     await p.goto('/guides');
+    await expect(p.getByRole('heading', { name: 'Managing exam pressure' })).toBeVisible();
+    await expect(p.getByRole('heading', { name: 'E2E published guide' })).toHaveCount(0);
+
+    // The guidance office approves it
+    const office = await browser.newContext();
+    const g = await office.newPage();
+    await staffLogin(g, 'guidance.one@example.test');
+    await g.getByRole('link', { name: 'Resources' }).click();
+    await expect(
+      g.getByRole('heading', { level: 1, name: 'Resources for students' }),
+    ).toBeVisible();
+    const card = g.getByRole('listitem').filter({ hasText: 'E2E published guide' });
+    await noAxeViolations(g);
+    await card.getByRole('button', { name: 'Approve and publish' }).click();
+    const dialog = g.getByRole('dialog', { name: 'Publish this resource?' });
+    await dialog.getByRole('button', { name: 'Approve and publish' }).click();
+    await expect(g.getByText('"E2E published guide" is published.')).toBeVisible();
+    await office.close();
+
+    await p.reload();
     await expect(p.getByRole('heading', { name: 'E2E published guide' })).toBeVisible();
     await anon.close();
+
+    // The admin sees who approved it
+    await page.reload();
+    const row = page.getByRole('row').filter({ hasText: 'E2E published guide' });
+    await expect(row).toContainText('Guidance Associate (dev)');
+    await expect(row).toContainText('Published');
   });
 
   test('audit trail: read-only, with no delete or edit', async ({ page }) => {

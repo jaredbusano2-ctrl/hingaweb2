@@ -272,7 +272,7 @@ describe('Prompt dialog (Fig 15; 2.1.5.1.7; D-13)', () => {
   });
 });
 
-describe('Crisis items (2.1.6.1.6; Table 11)', () => {
+describe('Crisis items (2.1.6.1.6; Table 13)', () => {
   it('opens the crisis screen at once and sends only student_id and trigger_item_id', async () => {
     setupClient();
     const user = userEvent.setup();

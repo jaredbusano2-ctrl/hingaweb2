@@ -156,7 +156,7 @@ describe('RequestPage (Fig 16; 2.1.5.1.6; D-10, D-11)', () => {
     expect(queries.prompt_events).toHaveLength(0);
   });
 
-  it('records request_sent for the prompt that led here (Table 19)', async () => {
+  it('records request_sent for the prompt that led here (Table 21)', async () => {
     setup();
     const user = userEvent.setup();
     renderPage({ promptCheckinId: CID, promptType: 'max_sev' });

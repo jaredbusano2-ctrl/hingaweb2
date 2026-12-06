@@ -182,7 +182,7 @@ export function CheckInPage() {
 
   const onNotNow = async () => {
     setDismissing(true);
-    // Owner-only record of the student's own answer (Table 19). Never shown to staff.
+    // Owner-only record of the student's own answer (Table 21). Never shown to staff.
     const { error: dismissError } = await supabase.from('prompt_events').insert({
       student_id: owner,
       checkin_id: prompt.checkinId,

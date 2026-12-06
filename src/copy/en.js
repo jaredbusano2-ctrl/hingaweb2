@@ -65,6 +65,7 @@ export const en = {
       crisis: 'Crisis',
       crisisBadge: '{count} active crisis events',
       referrals: 'Referrals',
+      resources: 'Resources',
       account: 'Account',
       signOut: 'Sign out',
     },

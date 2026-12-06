@@ -14,11 +14,11 @@ export function SessionTimeoutOverlay() {
         aria-modal="true"
         aria-labelledby="timeout-title"
         aria-describedby="timeout-body"
-        className="w-full max-w-md rounded-card bg-surface p-8 text-center shadow-xl"
+        className="w-full max-w-md rounded-card bg-surface p-8 shadow-xl"
       >
         <span
           aria-hidden="true"
-          className="mx-auto flex size-14 items-center justify-center rounded-card bg-blush"
+          className="flex size-14 items-center justify-center rounded-card bg-blush"
         >
           <Lock className="size-6 text-ink" />
         </span>

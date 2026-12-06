@@ -121,6 +121,16 @@ stamps them. Only the check-ins are backdated.
   it locks and asks for a new code, which arrives in Mailpit the same way.
 - **Staff** are unchanged: the dev password `LocalOnly-Pass-2026`, then the authenticator code.
 
+### Approving resources (Phase 15)
+
+- **The administrator** (`admin.one`) adds and tags resources under **Resources**. A new or edited
+  resource is a draft. The admin can no longer publish it, only take one down.
+- **The guidance office** (`guidance.one`) opens **Resources** in its own menu. "Sleep and routine"
+  waits there for approval. **Approve and publish** puts it on the public Guides page, with
+  `guidance.one` recorded as the approver. **Withdraw approval** takes it off again.
+- The office tag screen shows each tag's meaning in the office's own words (draft until the
+  December 16 review).
+
 ### Remove the demo records
 
 Run `npx supabase db reset`. The e2e specs expect the plain seed, so always reset before you run

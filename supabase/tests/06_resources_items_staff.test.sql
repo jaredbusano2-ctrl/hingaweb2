@@ -1,4 +1,4 @@
--- Phase 01 · Resources, crisis items, staff accounts (Tables 12, 15, 16)
+-- Phase 01 · Resources, crisis items, staff accounts (Tables 14, 17, 18)
 begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
@@ -25,10 +25,10 @@ select lives_ok($$ insert into public.resources (title, url, attributes)
                            '{"school_work":2,"home_family":0,"future":3,"managing":0}') $$, 'admin adds a draft');
 select results_eq($$ select verified_at is null from public.resources where title = 'New guide' $$,
   $$ values (true) $$, 'a new resource without a verifier is unpublished');
-select lives_ok($$ update public.resources set verified_by = '55555555-5555-4555-8555-555555555555'
-                   where title = 'New guide' $$, 'admin publishes it');
-select results_eq($$ select verified_at is not null from public.resources where title = 'New guide' $$,
-  $$ values (true) $$, 'publishing stamps verified_at');
+-- Phase 15: only the guidance office publishes (13_resource_approval.test.sql)
+select throws_ok($$ update public.resources set verified_by = '55555555-5555-4555-8555-555555555555'
+                    where title = 'New guide' $$,
+  '42501', null, 'admin cannot publish it (no verified_by privilege)');
 select throws_ok($$ insert into public.resources (title, url, attributes)
                     values ('Bad', 'https://example.org/b', '{"school_work":7,"home_family":0,"future":0,"managing":0}') $$,
   '23514', null, 'attribute values must be 0-5');

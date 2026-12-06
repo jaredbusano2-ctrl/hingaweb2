@@ -303,8 +303,20 @@ const SEED_LINKS = [
   ['bbbbbbb1-0000-4000-8000-000000000004', `${YM}/coping-with-life/looking-after-yourself-at-uni/`], // Thinking about life after senior high
   ['bbbbbbb1-0000-4000-8000-000000000005', `${YM}/my-feelings/sleep-problems/`], // Sleep and routine (draft)
 ];
+// Phase 15: a new link sends a published resource back to the guidance office (the database clears
+// its approval). These seed guides were approved before the relink, so their approver signs them off
+// again; the draft stays a draft.
+const seedIds = SEED_LINKS.map(([id]) => q(id)).join(', ');
+sql.push(
+  `create temp table demo_seed_approvals as
+  select id, verified_by from public.resources where id in (${seedIds}) and verified_by is not null;`,
+);
 for (const [id, url] of SEED_LINKS)
   sql.push(`update public.resources set url = ${q(url)} where id = ${q(id)};`);
+sql.push(
+  `update public.resources r set verified_by = a.verified_by
+  from demo_seed_approvals a where r.id = a.id;`,
+);
 
 // Added for the demo, all published. Each title matches its page; the highest value is the main area.
 const RESOURCES = [

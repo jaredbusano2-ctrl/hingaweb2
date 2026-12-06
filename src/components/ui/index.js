@@ -2,6 +2,7 @@ export { Button } from './Button.jsx';
 export { buttonClasses, inputClasses } from './classes.js';
 export { LinkButton } from './LinkButton.jsx';
 export { Card } from './Card.jsx';
+export { CountCard } from './CountCard.jsx';
 export { Chip } from './Chip.jsx';
 export { Field } from './Field.jsx';
 export { TextInput } from './TextInput.jsx';

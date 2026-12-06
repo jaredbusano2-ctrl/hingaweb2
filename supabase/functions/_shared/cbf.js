@@ -24,7 +24,7 @@ export function toStudentVector(checkin) {
   return [checkin.c1, checkin.c2, checkin.c3, checkin.c4];
 }
 
-/** A resource's vector from its attributes jsonb (Table 16). */
+/** A resource's vector from its attributes jsonb (Table 18). */
 export function toResourceVector(attributes) {
   return ATTRIBUTES.map((k) => Number(attributes?.[k] ?? 0));
 }

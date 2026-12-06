@@ -115,7 +115,7 @@ describe('Textarea and Select', () => {
         </Field>
       </>,
     );
-    expect(screen.getByLabelText('Note')).toHaveAttribute('maxLength', '2000');
+    expect(screen.getByLabelText('Note')).toHaveAttribute('maxLength', '1000');
     expect(screen.getByRole('option', { name: 'Grade 11' })).toBeInTheDocument();
   });
 });

@@ -1,4 +1,4 @@
-// Fig 23 "How this priority was computed" (2.1.5.2.2; Table 10; N-06; P08-D7).
+// Fig 23 "How this priority was computed" (2.1.5.2.2; Table 12; N-06; P08-D7).
 // Reads the stored score, band, and rule set (triage_decisions.guardrails) and the ratings in the
 // disclosed copy. It recomputes nothing: SAW never runs in the browser (00 Section 5.3).
 import { t } from '../../copy/index.js';

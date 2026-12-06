@@ -1,4 +1,4 @@
-// Sends crisis events (Table 11; 2.1.6.1.6; 2.1.6.4.7) in the background, so the crisis screen
+// Sends crisis events (Table 13; 2.1.6.1.6; 2.1.6.4.7) in the background, so the crisis screen
 // never waits for the server. Each ticked crisis item becomes one crisis_events row.
 // The browser sends ONLY student_id and trigger_item_id; the database fills the disclosed copy
 // (N-02). Never chain .select() on this insert: students cannot read crisis_events.

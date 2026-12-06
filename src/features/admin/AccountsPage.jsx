@@ -11,6 +11,7 @@ import { formatDateTime } from '../../lib/format.js';
 import {
   Button,
   Card,
+  CountCard,
   Dialog,
   EmptyState,
   ErrorState,
@@ -248,16 +249,6 @@ export function AccountsPage() {
         />
       )}
     </div>
-  );
-}
-
-function CountCard({ label, value, note }) {
-  return (
-    <Card className="flex flex-col gap-1">
-      <p className="text-[13px] font-semibold uppercase tracking-wide text-ink-muted">{label}</p>
-      <p className="text-[32px] font-semibold leading-10 text-ink">{value}</p>
-      <p className="text-[13px] text-ink-muted">{note}</p>
-    </Card>
   );
 }
 

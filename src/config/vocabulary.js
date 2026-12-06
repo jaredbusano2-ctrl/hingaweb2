@@ -78,10 +78,21 @@ export const CONCERN_TYPES = Object.freeze([
 ]);
 
 // office-tags:start
+// Phase 15: each tag's meaning in the guidance office's own words (KII Round 3, 2026-11-27), shown
+// beside the tag on the tag screen. Quoted from the office, so it stays here and not in the copy
+// files (whose staff check would refuse one of its words). DRAFT until the office's December 16 review.
 export const OFFICE_TAGS = Object.freeze([
-  Object.freeze({ value: 'green', label: 'Green' }),
-  Object.freeze({ value: 'yellow', label: 'Yellow' }),
-  Object.freeze({ value: 'red', label: 'Red' }),
+  Object.freeze({ value: 'green', label: 'Green', definition: 'Well-balanced.' }),
+  Object.freeze({
+    value: 'yellow',
+    label: 'Yellow',
+    definition: 'Has a concern but copes with support.',
+  }),
+  Object.freeze({
+    value: 'red',
+    label: 'Red',
+    definition: 'Suicidal thoughts, signs of depression, or self-harm.',
+  }),
 ]);
 // office-tags:end
 

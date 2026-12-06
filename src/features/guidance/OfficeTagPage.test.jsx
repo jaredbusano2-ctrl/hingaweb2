@@ -47,6 +47,16 @@ describe('OfficeTagPage (Fig 25; 2.1.3.4; 2.1.5.2.5; D-33)', () => {
     expect(radios.map((r) => r.value)).toEqual(['green', 'yellow', 'red']);
     for (const r of radios) expect(r).not.toBeChecked();
     expect(screen.getByRole('button', { name: 'Save tag' })).toBeDisabled();
+    // Phase 15: each tag's meaning (KII Round 3) sits beside it, as the radio's description
+    expect(screen.getByRole('radio', { name: 'Green' })).toHaveAccessibleDescription(
+      'Well-balanced.',
+    );
+    expect(screen.getByRole('radio', { name: 'Yellow' })).toHaveAccessibleDescription(
+      'Has a concern but copes with support.',
+    );
+    expect(screen.getByRole('radio', { name: 'Red' })).toHaveAccessibleDescription(
+      'Suicidal thoughts, signs of depression, or self-harm.',
+    );
     expect(screen.getByText('No office tag has been assigned yet.')).toBeInTheDocument();
     expect(
       screen.getByText(

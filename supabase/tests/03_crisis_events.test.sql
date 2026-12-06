@@ -1,4 +1,4 @@
--- Phase 01 · Crisis events: the sole automatic crossing (Table 11; 2.1.6.2.7; N-02)
+-- Phase 01 · Crisis events: the sole automatic crossing (Table 13; 2.1.6.2.7; N-02)
 begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();

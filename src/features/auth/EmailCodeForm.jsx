@@ -92,12 +92,12 @@ export function EmailCodeForm({
         <button
           type="button"
           onClick={onBack}
-          className="mx-auto inline-flex min-h-11 items-center text-[15px] text-ink underline"
+          className="inline-flex min-h-11 items-center self-start text-[15px] text-ink underline"
         >
           {backLabel}
         </button>
       )}
-      <p className="text-center text-[14px] text-ink-muted">{t('auth.code.spam')}</p>
+      <p className="text-[14px] text-ink-muted">{t('auth.code.spam')}</p>
     </form>
   );
 }

@@ -73,6 +73,10 @@ const ReferralsPage = lazyNamed(
   () => import('./features/guidance/ReferralsPage.jsx'),
   'ReferralsPage',
 );
+const ResourceApprovalPage = lazyNamed(
+  () => import('./features/guidance/ResourceApprovalPage.jsx'),
+  'ResourceApprovalPage',
+);
 const AccountsPage = lazyNamed(() => import('./features/admin/AccountsPage.jsx'), 'AccountsPage');
 const ConsentPage = lazyNamed(() => import('./features/admin/ConsentPage.jsx'), 'ConsentPage');
 const ReferencePage = lazyNamed(
@@ -251,6 +255,15 @@ export function AppRoutes() {
             element={
               <LazyPage>
                 <ReferralsPage />
+              </LazyPage>
+            }
+          />
+          {/* Phase 15: the office approves the resources students see */}
+          <Route
+            path="staff/resources"
+            element={
+              <LazyPage>
+                <ResourceApprovalPage />
               </LazyPage>
             }
           />

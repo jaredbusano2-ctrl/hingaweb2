@@ -84,7 +84,7 @@ export function RequestPage() {
     );
     if (!error && data?.request_id) {
       if (prompt) {
-        // The prompt led to a request (Table 19). Owner-only; never shown to staff.
+        // The prompt led to a request (Table 21). Owner-only; never shown to staff.
         supabase
           .from('prompt_events')
           .insert({

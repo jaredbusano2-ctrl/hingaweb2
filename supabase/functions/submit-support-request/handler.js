@@ -1,4 +1,4 @@
-// submit-support-request (2.1.5.1.6, 2.1.6.1.4, 2.1.6.4.5, 2.1.6.4.7; Equation 1; Tables 9-10).
+// submit-support-request (2.1.5.1.6, 2.1.6.1.4, 2.1.6.4.5, 2.1.6.4.7; Equation 1; Tables 11-12).
 // 1. Reads the caller's own latest check-in AS THE STUDENT (RLS, owner only).
 // 2. Refuses if the browser showed a different check-in than the latest (the student must see
 //    exactly what is shared, 2.1.5.1.6).
@@ -30,7 +30,7 @@ export function makeSubmitSupportRequest({
     .object({
       checkin_id: z.guid().nullable(),
       concern_type: z.enum(CONCERNS),
-      note: z.string().max(2000).nullable(),
+      note: z.string().max(1000).nullable(),
     })
     .strict();
   const Rating = z.number().int().min(1).max(5);

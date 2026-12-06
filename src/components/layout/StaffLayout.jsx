@@ -15,6 +15,7 @@ export function StaffLayout({ crisisCount = 0 }) {
       badgeLabel: t('nav.staff.crisisBadge', { count: crisisCount }),
     },
     { to: '/staff/referrals', label: t('nav.staff.referrals') },
+    { to: '/staff/resources', label: t('nav.staff.resources') },
   ];
   return (
     <StaffShell

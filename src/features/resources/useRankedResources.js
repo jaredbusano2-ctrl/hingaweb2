@@ -45,7 +45,7 @@ export function useRankedResources({ enabled = true } = {}) {
   return { status, basis: state.basis, resources: state.resources, retry };
 }
 
-/** Owner-only record that this student opened a guide (Table 20). Fire and forget. */
+/** Owner-only record that this student opened a guide (Table 22). Fire and forget. */
 export function recordResourceView(owner, resource) {
   supabase
     .from('resource_views')

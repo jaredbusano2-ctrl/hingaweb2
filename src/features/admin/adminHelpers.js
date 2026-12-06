@@ -10,7 +10,7 @@ function latest(records, type) {
 }
 
 /**
- * One row per student for the consent register (Fig 29; Table 14; D-26, D-27).
+ * One row per student for the consent register (Fig 29; Table 16; D-26, D-27).
  * category: 'withdrawn' | 'both' | 'awaiting' | 'noAssent'
  */
 export function consentRows(students, records) {
@@ -46,7 +46,7 @@ export function staffUpdateErrorKey(error) {
   return 'admin.accounts.errors.generic';
 }
 
-/** Valid resource attributes: four integers 0-5 with at least one above 0 (Table 16 CHECK). */
+/** Valid resource attributes: four integers 0-5 with at least one above 0 (Table 18 CHECK). */
 export function validAttributes(a) {
   const values = ['school_work', 'home_family', 'future', 'managing'].map((k) => a?.[k]);
   return values.every((v) => Number.isInteger(v) && v >= 0 && v <= 5) && values.some((v) => v > 0);

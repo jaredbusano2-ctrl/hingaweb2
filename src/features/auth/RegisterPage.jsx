@@ -110,7 +110,7 @@ export function RegisterPage() {
         </div>
       }
       below={
-        <p className="flex items-center justify-center gap-2 rounded-card bg-blush px-4 py-3 text-center text-[13px] text-ink">
+        <p className="flex items-center gap-2 rounded-card bg-blush px-4 py-3 text-[13px] text-ink">
           <Lock aria-hidden="true" className="size-4 shrink-0" />
           {t('auth.register.trust')}
         </p>
@@ -177,9 +177,9 @@ export function RegisterPage() {
         <Button type="submit" size="lg" loading={submitting} className="w-full">
           {t('auth.register.submit')}
         </Button>
-        <p className="text-center text-[14px] text-ink-muted">{t('auth.register.next')}</p>
+        <p className="text-[14px] text-ink-muted">{t('auth.register.next')}</p>
       </form>
-      <p className="mt-6 text-center text-[15px] text-ink">
+      <p className="mt-6 text-[15px] text-ink">
         {t('auth.register.haveAccount')}{' '}
         <Link to="/login" className="font-semibold underline">
           {t('auth.register.login')}

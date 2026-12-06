@@ -52,7 +52,7 @@ function renderAudit() {
   return queries;
 }
 
-describe('AuditPage (Fig 33; Table 17; D-04, D-16)', () => {
+describe('AuditPage (Fig 33; Table 19; D-04, D-16)', () => {
   it('lists entries newest first with a Ref, never a student name or contents', async () => {
     const queries = renderAudit();
     const table = await screen.findByRole('table', { name: 'Audit entries, newest first' });
