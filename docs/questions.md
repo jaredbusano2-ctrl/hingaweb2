@@ -1315,3 +1315,84 @@ their OK.
     reset. It passed on the rerun (10/10). No test was changed for it.
 
   Prettier: the changed code files are clean; `00-conventions.md` was already flagged on main.
+
+## Dec 2026 Phase 2: the resend countdown and the journal's own code (branch dec2026-manuscript-update, user decision, 2026-12-12)
+
+Source: the user's December 2026 plan, Phase 2 and decision 3. On 2026-12-12 the user approved both
+SQL drafts with changes: a real-code e2e test that prints the amr claim, `journal_lock()` before
+signing out, `new_value` as VARCHAR(22), and two items for the manuscript list. The user also chose
+to keep the log-in screen's "It works for 10 minutes" (the code lifetime) and to accept that a
+reload locks the journal, and asked for the "1 characters left" fix.
+
+- **Resend countdown (60 s).** Supabase Auth sends one code a minute to an address (the hosted
+  default; `supabase/config.toml` keeps `max_frequency = "1s"` locally for the e2e suite).
+  `src/features/auth/codeCooldown.js` keeps the send times in memory only, never in browser storage.
+  - "Send a new code" is disabled and reads "Send a new code in N seconds" until the minute ends.
+  - Supabase Auth's 429 "you can only request this after N seconds" (after a reload, say) starts
+    the count from N instead of showing an error. Log in and sign up then open the code step,
+    because the code already sent still works. The hourly limit for the whole project (429 without
+    the seconds) keeps "Too many attempts".
+  - The journal's lock screen shows the same count when it is opened right after log in.
+- **The journal asks for its own code (decision 3).** Migration
+  `20261212000100_journal_own_code.sql`:
+  - "Send me a code" calls `journal_request_code()`, then Supabase Auth emails a code.
+    `journal_unlock()` counts only an amr "otp" time later than the request, in whole seconds, and
+    each request opens the journal once. It returns a random key. The tab keeps the key in memory
+    (`src/lib/journalKey.js`); the database keeps only its SHA-256. `my_journal(p_key)` returns the
+    notes. `journal_lock()` clears it.
+  - `journal_unlock_minutes()` (10) is the one place the window is set. The lock screen reads it
+    (`{minutes}` in the copy). The log-in screen's "It works for 10 minutes" is the code lifetime
+    (`otp_expiry`, a separate setting) and stays.
+  - The new table `journal_unlocks` has one row per student and no note text. RLS is on with no
+    policies and every grant revoked; only the four functions use it, and no staff account can.
+  - Closing or reloading the tab forgets the key, which locks the journal. Leaving the page and
+    coming back in the same tab keeps it open within the window.
+  - Logging out: `AuthProvider`'s `signOut` calls `journal_lock()` before
+    `supabase.auth.signOut()`. A lock call that fails, or does not answer within 3 s, never holds up
+    the sign-out.
+  - Real-code check: the e2e test logs in with a code from the local inbox (Mailpit), opens the
+    journal (the count shows, with no error), asks for the journal's code, and enters it;
+    `journal_unlock()` answers 200 with a 64-character key. The printed amr claims were
+    `[{"method":"otp","timestamp":1797019282}]` after the log-in code and
+    `[{"method":"otp","timestamp":1797019288}]` after the journal code: method "otp" with a numeric
+    timestamp, as `journal_unlock()` expects. No change was needed.
+  - The e2e test waits 1.1 s between asking for the code and entering it, because a code entered in
+    the same whole second as the request does not count. No person types a code that fast.
+- **The audit column (decision 4).** It was approved together with the journal migration and is in
+  this commit. `20261212000200_audit_new_value.sql` adds `staff_access_audit.new_value`
+  (VARCHAR(22); `external_professionals` is 22 characters). It holds the new state on a
+  `state_change` row (pending, reviewed, referred, resolved) or the target on a `referral` row
+  (`guidance_office`, `ipbm`, `external_professionals`, `hotline`, the ids already stored). Only
+  the audit trigger writes it, and the trail stays INSERT and SELECT only. Phase 5's request
+  timeline reads it.
+- **`referred_to` when a request is referred (user question).** No CHECK constraint requires it. The
+  Phase 14 guard trigger refuses a move into `referred` without a target, but nothing stops clearing
+  the target of a request that is already referred, since staff hold UPDATE on `referred_to`. No
+  row is like that today. A constraint was not added: it waits for the user's OK.
+- **"1 characters left".** `tCount()` (`src/copy/index.js`) picks the `one` or `other` text. The
+  counter now says "1 character left", and the countdown labels use the same rule.
+- **Manuscript updates needed** (for the wrap-up list): the new `journal_unlocks` table (data
+  dictionary and ERD), and Table 19 (`staff_access_audit`): the `new_value` column, plus the
+  `follow_up` and `contact_attempt` actions.
+- **Waiting:** `docs/HingaWeb_Manuscript_Tables_8_and_10-22.md` was still not on disk on
+  2026-12-12 (searched the repo and the user folder). Phase 4's Table 8 test needs it.
+- **Checks (2026-12-12):**
+  - verify 417/417 (lint, check:copy, check:colours, build, check:bundle);
+  - test:db 14 files, 284 tests PASS (the journal test now has 38 checks, the new audit test 13);
+  - the journal window is written only in `journal_unlock_minutes()`. The Phase 12 migration still
+    shows its old interval as history; the function it made is dropped.
+  - e2e, each phase on a fresh database (the mobile project skips the tests that add rows):
+    phase-03 16 passed; phase-04 5; phase-05 7; phase-07 4; phase-08 10; phase-09 6; suggestions
+    5. Phases 02 and 06 failed on the log-out wait below, then passed after the fix: phase-02 30
+    passed, phase-06 6 passed (the amr printed again as method "otp" with a numeric timestamp).
+- **Test wait after log out (2 attempts; no expectation changed).** Log out now waits for
+  `journal_lock()` before signing out, so it takes a little longer.
+  - A phase-02 test opened /login straight after choosing Log out. That abandoned the sign-out,
+    and /login sent the still-signed-in student on. The test now waits for log out to finish.
+  - The first fix waited for the home page. The journal test then showed that log out from a page
+    only students can open sometimes ends on /login: that page's guard can see the sign-out
+    before the app moves home.
+  - This race is in the sign-out code from before Phase 2 (the lock call comes before it). Both
+    pages mean signed out, so both tests now accept either.
+  - The app was not changed. Moving home before signing out would make it always the home page;
+    that waits for the user's OK.

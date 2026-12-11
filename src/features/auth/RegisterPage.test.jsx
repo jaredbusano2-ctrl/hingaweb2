@@ -1,9 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route } from 'react-router';
 import { renderWithAuth, fakeAuth, GUIDANCE } from '../../test/renderWithAuth.jsx';
 import { createMockSupabase } from '../../test/mockSupabase.js';
+import { resetCodeCooldowns } from './codeCooldown.js';
 
 const mock = vi.hoisted(() => ({ client: null }));
 vi.mock('../../lib/supabase.js', () => ({
@@ -34,6 +35,10 @@ async function fillAndSend() {
 describe('RegisterPage (Fig 8, 2.1.5.1.1, D-01; Phase 12 emailed code)', () => {
   beforeEach(() => {
     mock.client = createMockSupabase();
+    resetCodeCooldowns();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('shows every field, including section and class adviser, and no password', () => {
@@ -103,10 +108,18 @@ describe('RegisterPage (Fig 8, 2.1.5.1.1, D-01; Phase 12 emailed code)', () => {
     // Types about 80 characters key by key (~3.5 s here); the 5 s default timed out under load.
   }, 15000);
 
-  it('"Send a new code" sends the same metadata again', async () => {
+  it('"Send a new code" waits out the minute, then sends the same metadata again', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     renderWithAuth(<Route path="/register" element={<RegisterPage />} />, { path: '/register' });
     await fillAndSend();
-    await userEvent.click(await screen.findByRole('button', { name: 'Send a new code' }));
+    // Dec 2026 Phase 2: Supabase Auth sends one code a minute, so the button counts down first
+    expect(
+      await screen.findByRole('button', { name: /^Send a new code in \d+ seconds$/ }),
+    ).toBeDisabled();
+    await act(async () => {
+      vi.advanceTimersByTime(60_000);
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Send a new code' }));
     expect(mock.client.auth.signInWithOtp).toHaveBeenCalledTimes(2);
     expect(mock.client.auth.signInWithOtp).toHaveBeenLastCalledWith({
       email: 'ana@example.test',

@@ -12,6 +12,7 @@ import { Button, Chip, Field, TextInput } from '../../components/ui/index.js';
 import { AuthCard, AuthLogo, FormMessage } from './AuthCard.jsx';
 import { EmailCodeForm } from './EmailCodeForm.jsx';
 import { sendLoginCode, verifyEmailCode } from './emailCode.js';
+import { CODE_TOO_SOON } from './codeCooldown.js';
 import { loginSchema } from './schemas.js';
 import { FIELD_MAX } from '../../config/field-sizes.js';
 import { useForm } from './useForm.js';
@@ -39,7 +40,9 @@ export function LoginPage() {
     setSending(true);
     const errorKey = await sendLoginCode(v.email);
     setSending(false);
-    if (errorKey) {
+    // CODE_TOO_SOON: a code went to this address less than a minute ago (before a reload, say). It
+    // still works, so the code step opens and its button counts down to the next one.
+    if (errorKey && errorKey !== CODE_TOO_SOON) {
       setFormError({ key: errorKey });
       return;
     }
@@ -113,6 +116,7 @@ export function LoginPage() {
             {t('auth.code.lead', { email: sentTo })}
           </p>
           <EmailCodeForm
+            email={sentTo}
             submitLabel={t('auth.login.submit')}
             onSubmitCode={onSubmitCode}
             onResend={() => sendLoginCode(sentTo)}

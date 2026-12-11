@@ -1,6 +1,6 @@
 # HingaWeb Implementation Plan — 02 · App Shell, Design System, and Sign-In
 
-> **Changed since this plan (December 2026; details in `docs/questions.md`, from "Phase 11").** Phase 12: students log in and sign up with a 6-digit emailed code; `/forgot-password`, `/reset-password` and their pages are removed. The staff portal keeps its password and authenticator (with its own `staffLoginSchema`). Phase 15: text inside cards is left-aligned.
+> **Changed since this plan (December 2026; details in `docs/questions.md`, from "Phase 11").** Phase 12: students log in and sign up with a 6-digit emailed code; `/forgot-password`, `/reset-password` and their pages are removed. The staff portal keeps its password and authenticator (with its own `staffLoginSchema`). Phase 15: text inside cards is left-aligned. Dec 2026 Phase 2: "Send a new code" waits out the one-code-a-minute limit with a countdown.
 
 > Read `00-conventions.md` (v1.3) first. Phase 01 must be complete and its acceptance checklist passed.
 > Every file in this phase is given **in full**. Create each file with exactly this content. Do not reformat, rename, or "improve" anything.

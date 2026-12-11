@@ -138,6 +138,20 @@ describe('Textarea and Select', () => {
     );
   });
 
+  it('says "1 character left", not "1 characters left" (Dec 2026 Phase 2)', async () => {
+    const user = userEvent.setup();
+    render(
+      <Field id="note" label="Note">
+        <Textarea maxLength={5} />
+      </Field>,
+    );
+    await user.type(screen.getByLabelText('Note'), 'abcd');
+    expect(await screen.findByText('1 character left', {}, { timeout: 3000 })).toHaveAttribute(
+      'role',
+      'status',
+    );
+  });
+
   it('counts a controlled value, including one set before the first keystroke', () => {
     render(
       <Field id="note" label="Note">

@@ -36,6 +36,10 @@ test.describe('Phase 02 · student accounts', () => {
       .or(page.getByRole('button', { name: 'Log out' }))
       .first()
       .click();
+    // Wait for log out to finish (journal_lock(), then the sign-out; Dec 2026 Phase 2). Opening /login
+    // sooner would abandon it, and /login would send the still-signed-in student on. It ends on the
+    // home page, or on /login when this page's guard sees the sign-out first: both mean signed out.
+    await expect(page).toHaveURL(/\/(login)?$/);
     await studentLogin(page, 'student.noparent@example.test');
     await expect(page).toHaveURL(/\/waiting-for-consent$/);
   });

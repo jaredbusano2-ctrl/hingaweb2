@@ -1,9 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route } from 'react-router';
 import { renderWithAuth, fakeAuth, STUDENT_T2, GUIDANCE } from '../../test/renderWithAuth.jsx';
 import { createMockSupabase } from '../../test/mockSupabase.js';
+import { resetCodeCooldowns } from './codeCooldown.js';
 
 const mock = vi.hoisted(() => ({ client: null }));
 vi.mock('../../lib/supabase.js', () => ({
@@ -26,6 +27,10 @@ async function enterCode(code = '042757') {
 describe('LoginPage (Fig 9; Phase 12 emailed code)', () => {
   beforeEach(() => {
     mock.client = createMockSupabase();
+    resetCodeCooldowns();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('shows the Fig 9 copy, asks for the email only, and has no password reset', () => {
@@ -131,6 +136,44 @@ describe('LoginPage (Fig 9; Phase 12 emailed code)', () => {
       ),
     ).toBeInTheDocument();
     expect(mock.client.rpc).not.toHaveBeenCalled();
+  });
+
+  it('"Send a new code" counts down a minute, then sends one (Dec 2026 Phase 2)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    renderWithAuth(<Route path="/login" element={<LoginPage />} />, { path: '/login' });
+    await sendCode();
+    expect(
+      await screen.findByRole('button', { name: /^Send a new code in \d+ seconds$/ }),
+    ).toBeDisabled();
+    await act(async () => {
+      vi.advanceTimersByTime(60_000);
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Send a new code' }));
+    expect(mock.client.auth.signInWithOtp).toHaveBeenCalledTimes(2);
+    expect(
+      await screen.findByText('A new code is on its way. Use the newest one.'),
+    ).toBeInTheDocument();
+    // ...and the minute starts again
+    expect(screen.getByRole('button', { name: /^Send a new code in \d+ seconds$/ })).toBeDisabled();
+  });
+
+  it('a code sent less than a minute ago (before a reload) opens the code step with the count, not an error', async () => {
+    mock.client.auth.signInWithOtp.mockResolvedValue({
+      data: {},
+      error: {
+        status: 429,
+        code: 'over_email_send_rate_limit',
+        message: 'For security purposes, you can only request this after 42 seconds.',
+      },
+    });
+    renderWithAuth(<Route path="/login" element={<LoginPage />} />, { path: '/login' });
+    await sendCode();
+    expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    const resend = screen.getByRole('button', { name: /^Send a new code in \d+ seconds$/ });
+    expect(resend).toBeDisabled();
+    // counted from Supabase Auth's 42 seconds, not a fresh minute
+    expect(Number(resend.textContent.match(/\d+/)[0])).toBeLessThanOrEqual(42);
   });
 
   it('"Use a different email" goes back to the first step', async () => {

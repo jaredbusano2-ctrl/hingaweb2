@@ -30,7 +30,10 @@ export const en = {
     // Dec 2026 (panel): the count under every 1000-character field.
     characters: {
       count: '{n} of {max} characters',
-      left: '{n} characters left',
+      left: {
+        one: '1 character left',
+        other: '{n} characters left',
+      },
     },
   },
 
@@ -131,6 +134,13 @@ export const en = {
       lead: 'We sent a 6-digit code to {email}. It works for 10 minutes.',
       label: '6-digit code',
       resend: 'Send a new code',
+      // Dec 2026 Phase 2: Supabase Auth sends one code a minute to an address
+      resendIn: {
+        one: 'Send a new code in 1 second',
+        other: 'Send a new code in {seconds} seconds',
+      },
+      tooSoon:
+        'We can send one code a minute. Use the last code we sent, or ask for a new one when the timer ends.',
       resent: 'A new code is on its way. Use the newest one.',
       changeEmail: 'Use a different email',
       spam: 'If you do not see it in a few minutes, check your spam folder.',

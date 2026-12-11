@@ -12,6 +12,7 @@ import { Button, Chip, Field, Select, TextInput } from '../../components/ui/inde
 import { AuthCard, AuthLogo, FormMessage } from './AuthCard.jsx';
 import { EmailCodeForm } from './EmailCodeForm.jsx';
 import { sendSignupCode, verifyEmailCode } from './emailCode.js';
+import { CODE_TOO_SOON } from './codeCooldown.js';
 import { registerSchema } from './schemas.js';
 import { FIELD_MAX } from '../../config/field-sizes.js';
 import { useForm } from './useForm.js';
@@ -51,7 +52,9 @@ export function RegisterPage() {
     setSubmitting(true);
     const errorKey = await sendSignupCode(v.email, data);
     setSubmitting(false);
-    if (errorKey) {
+    // CODE_TOO_SOON: a code went to this address less than a minute ago. It still works, so the code
+    // step opens and its button counts down to the next one.
+    if (errorKey && errorKey !== CODE_TOO_SOON) {
       setFormError(t(errorKey));
       return;
     }
@@ -88,6 +91,7 @@ export function RegisterPage() {
         <h1 className="text-[28px] font-semibold text-ink">{t('auth.code.title')}</h1>
         <p className="mt-3 mb-4 text-base text-ink">{t('auth.code.lead', { email: sent.email })}</p>
         <EmailCodeForm
+          email={sent.email}
           submitLabel={t('auth.register.codeSubmit')}
           onSubmitCode={onSubmitCode}
           onResend={() => sendSignupCode(sent.email, sent.data)}

@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, useRef, useState } from 'react';
 import { FIELD_MAX } from '../../config/field-sizes.js';
-import { t } from '../../copy/index.js';
+import { t, tCount } from '../../copy/index.js';
 import { cx } from './cx.js';
 
 /** How long typing must pause before screen readers hear how many characters are left. */
@@ -47,7 +47,7 @@ export const Textarea = forwardRef(function Textarea(
     setTyped(n);
     clearTimeout(timer.current);
     timer.current = setTimeout(
-      () => setLeft(t('common.characters.left', { n: maxLength - n })),
+      () => setLeft(tCount('common.characters.left', maxLength - n)),
       ANNOUNCE_AFTER_MS,
     );
     onChange?.(e);

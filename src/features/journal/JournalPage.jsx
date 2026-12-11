@@ -1,11 +1,16 @@
-// Phase 12 · the journal (1.3.2.6). The notes from the student's own check-ins, read only through
-// my_journal(), which needs a 6-digit email code entered in the last 10 minutes. Past that, the
-// screen locks and asks for a new code. Owner-only; staff can never open it.
+// Phase 12 · the journal (1.3.2.6). The notes from the student's own check-ins. Owner-only; staff can
+// never open it. Dec 2026 Phase 2 (decision 3): it asks for a code of its own, even right after log
+// in. "Send me a code" records the request (journal_request_code()) and Supabase Auth emails a
+// code; only a code entered after the request opens it. journal_unlock() then returns a key that
+// this tab keeps in memory (lib/journalKey.js), and my_journal(key) returns the notes for
+// journal_unlock_minutes(), the one place the window is set. Closing or reloading the tab, or
+// logging out, locks it again.
 import { useCallback, useEffect, useState } from 'react';
 import { BookLock, Lock, NotebookPen } from 'lucide-react';
 import { t } from '../../copy/index.js';
 import { supabase } from '../../lib/supabase.js';
 import { useAuth } from '../../lib/auth/useAuth.js';
+import { clearJournalKey, getJournalKey, setJournalKey } from '../../lib/journalKey.js';
 import { formatDateTime, formatTime } from '../../lib/format.js';
 import {
   Button,
@@ -19,9 +24,10 @@ import {
 import { FormMessage } from '../auth/AuthCard.jsx';
 import { EmailCodeForm } from '../auth/EmailCodeForm.jsx';
 import { sendLoginCode, verifyEmailCode } from '../auth/emailCode.js';
+import { CODE_TOO_SOON, countdownText, useResendCountdown } from '../auth/codeCooldown.js';
 import { usePageTitle } from '../../lib/usePageTitle.js';
 
-/** my_journal() as a screen state: loading, locked (fresh_code_required), open, or error. */
+/** The journal as a screen state: loading, locked (with the window in minutes), open, or error. */
 function useJournal() {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState({ attempt: -1, status: 'loading' });
@@ -29,25 +35,56 @@ function useJournal() {
 
   useEffect(() => {
     let active = true;
-    supabase.rpc('my_journal').then(({ data, error }) => {
+    (async () => {
+      const key = getJournalKey();
+      if (key) {
+        const { data, error } = await supabase.rpc('my_journal', { p_key: key });
+        if (!active) return;
+        if (!error) {
+          setState({ attempt, status: 'open', entries: data.entries, until: data.unlocked_until });
+          return;
+        }
+        if (error.code !== '28000') {
+          setState({ attempt, status: 'error' });
+          return;
+        }
+        clearJournalKey(); // the window ended, or another tab has opened the journal since
+      }
+      // Locked. The lock screen says how long the journal stays open, as the database sets it.
+      const { data: minutes, error } = await supabase.rpc('journal_unlock_minutes');
       if (!active) return;
-      if (error) setState({ attempt, status: error.code === '28000' ? 'locked' : 'error' });
-      else setState({ attempt, status: 'open', entries: data.entries, until: data.unlocked_until });
-    });
+      setState(error ? { attempt, status: 'error' } : { attempt, status: 'locked', minutes });
+    })();
     return () => {
       active = false;
     };
   }, [attempt]);
 
-  // When the 10 minutes are up, the notes leave the screen (the database refuses them by then too).
+  // When the window ends, the notes leave the screen (the database refuses them by then too).
   useEffect(() => {
     if (state.status !== 'open') return undefined;
     const left = new Date(state.until).getTime() - Date.now();
-    const timer = setTimeout(() => setState({ attempt, status: 'locked' }), Math.max(left, 0));
+    const timer = setTimeout(
+      () => {
+        clearJournalKey();
+        reload();
+      },
+      Math.max(left, 0),
+    );
     return () => clearTimeout(timer);
-  }, [state, attempt]);
+  }, [state, reload]);
 
   return { ...(state.attempt === attempt ? state : { status: 'loading' }), reload };
+}
+
+/**
+ * Records that the journal asked for a code (only a code entered after this can open it), then has
+ * Supabase Auth email one to the account's own address. Returns a copy key on failure, or null.
+ */
+async function requestCode(email) {
+  const { error } = await supabase.rpc('journal_request_code');
+  if (error) return 'auth.errors.generic';
+  return sendLoginCode(email);
 }
 
 export function JournalPage() {
@@ -83,7 +120,9 @@ function Body({ journal, email }) {
     );
   }
   if (journal.status === 'error') return <ErrorState onRetry={journal.reload} />;
-  if (journal.status === 'locked') return <Locked email={email} onOpened={journal.reload} />;
+  if (journal.status === 'locked') {
+    return <Locked email={email} minutes={journal.minutes} onOpened={journal.reload} />;
+  }
   return (
     <>
       <p role="status" className="text-[14px] text-ink-muted">
@@ -116,17 +155,22 @@ function Body({ journal, email }) {
   );
 }
 
-/** The lock screen: send a code to the account's own email, then enter it. */
-function Locked({ email, onOpened }) {
+/**
+ * The lock screen: ask for the journal's own code, then enter it. Opened within a minute of the last
+ * code (right after log in, say), the button counts down until Supabase Auth will send another.
+ */
+function Locked({ email, minutes, onOpened }) {
   const [sent, setSent] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
+  const wait = useResendCountdown(email);
 
   const send = async () => {
     setError('');
     setSending(true);
-    const errorKey = await sendLoginCode(email);
+    const errorKey = await requestCode(email);
     setSending(false);
+    if (errorKey === CODE_TOO_SOON) return; // the count now shows on the button
     if (errorKey) setError(t(errorKey));
     else setSent(true);
   };
@@ -134,6 +178,12 @@ function Locked({ email, onOpened }) {
   const onSubmitCode = async (code) => {
     const errorKey = await verifyEmailCode(email, code);
     if (errorKey) return errorKey;
+    // A code entered after the request opens the journal for this tab
+    const { data, error: unlockError } = await supabase.rpc('journal_unlock');
+    if (unlockError) {
+      return unlockError.code === '28000' ? 'journal.code.stale' : 'auth.errors.generic';
+    }
+    setJournalKey(data.key);
     onOpened();
     return null;
   };
@@ -145,28 +195,31 @@ function Locked({ email, onOpened }) {
         <div>
           <h2 className="text-[19px] font-semibold text-ink">{t('journal.locked.title')}</h2>
           <p className="mt-1 max-w-xl text-[15px] text-ink-muted">
-            {sent ? t('auth.code.lead', { email }) : t('journal.locked.body', { email })}
+            {sent ? t('auth.code.lead', { email }) : t('journal.locked.body', { email, minutes })}
           </p>
         </div>
       </div>
       {sent ? (
         <EmailCodeForm
+          email={email}
           submitLabel={t('journal.code.submit')}
           onSubmitCode={onSubmitCode}
-          onResend={() => sendLoginCode(email)}
+          onResend={() => requestCode(email)}
           onBack={() => setSent(false)}
           backLabel={t('journal.code.back')}
         />
       ) : (
         <>
           <FormMessage>{error}</FormMessage>
+          {wait > 0 && <p className="max-w-xl text-[15px] text-ink">{t('journal.locked.wait')}</p>}
           <Button
             size="lg"
             loading={sending}
+            disabled={wait > 0}
             className="w-full md:w-auto md:self-start"
             onClick={send}
           >
-            {t('journal.locked.send')}
+            {wait > 0 ? countdownText('journal.locked.sendIn', wait) : t('journal.locked.send')}
           </Button>
         </>
       )}

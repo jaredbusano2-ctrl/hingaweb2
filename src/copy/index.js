@@ -27,3 +27,15 @@ export function t(key, vars = {}, lang = 'en') {
   }
   return value.replace(/\{(\w+)\}/g, (m, name) => (name in vars ? String(vars[name]) : m));
 }
+
+/**
+ * t() for a count: `${key}.one` when n is 1, `${key}.other` otherwise, so the text never says
+ * "1 characters" (Dec 2026 Phase 2). Fills in {n}, plus any `vars`.
+ * @param {string} key
+ * @param {number} n
+ * @param {Record<string, string|number>} [vars]
+ * @param {'en'|'ceb'|'tl'} [lang]
+ */
+export function tCount(key, n, vars = {}, lang = 'en') {
+  return t(`${key}.${n === 1 ? 'one' : 'other'}`, { n, ...vars }, lang);
+}
