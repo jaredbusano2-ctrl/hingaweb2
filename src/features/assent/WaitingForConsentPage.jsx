@@ -40,7 +40,7 @@ export function WaitingForConsentPage() {
   };
 
   return (
-    <Card className="mx-auto flex max-w-[640px] flex-col gap-5">
+    <Card className="mx-auto flex max-w-[640px] flex-col gap-4">
       <h1 className="text-[24px] font-semibold leading-8 text-ink">{t(`${prefix}Title`)}</h1>
       <p className="text-base text-ink">{t(`${prefix}Body`)}</p>
       <p className="text-base text-ink">{t(`${prefix}Next`)}</p>

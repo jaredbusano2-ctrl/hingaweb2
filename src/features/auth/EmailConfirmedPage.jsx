@@ -25,7 +25,7 @@ export function EmailConfirmedPage() {
           <p className="mt-3 text-base text-ink">{t('auth.confirmed.bodySignedIn')}</p>
           <Button
             size="lg"
-            className="mt-6 w-full"
+            className="mt-4 w-full"
             onClick={() => navigate(homePathFor(account, aal), { replace: true })}
           >
             {t('auth.confirmed.continue')}
@@ -34,7 +34,7 @@ export function EmailConfirmedPage() {
       ) : (
         <>
           <p className="mt-3 text-base text-ink">{t('auth.confirmed.bodySignedOut')}</p>
-          <LinkButton to="/login" size="lg" className="mt-6 w-full">
+          <LinkButton to="/login" size="lg" className="mt-4 w-full">
             {t('auth.confirmed.login')}
           </LinkButton>
         </>

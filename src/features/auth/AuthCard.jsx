@@ -1,11 +1,11 @@
 import { Card } from '../../components/ui/Card.jsx';
 
-/** Centered card used by every sign-in screen. */
+/** Centered card used by every sign-in screen. Card padding, like every card (00 Section 8.3). */
 export function AuthCard({ children, above = null, below = null }) {
   return (
     <div className="mx-auto flex w-full max-w-[480px] flex-col gap-4">
       {above}
-      <Card className="p-6 md:p-8">{children}</Card>
+      <Card>{children}</Card>
       {below}
     </div>
   );
@@ -17,9 +17,9 @@ export function AuthLogo() {
     <img
       src="/hingaweb-logo.svg"
       alt=""
-      width="120"
-      height="120"
-      className="mx-auto mb-4 block size-[120px]"
+      width="80"
+      height="80"
+      className="mx-auto mb-3 block size-20"
     />
   );
 }

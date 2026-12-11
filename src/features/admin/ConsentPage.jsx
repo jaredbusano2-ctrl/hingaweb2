@@ -7,6 +7,7 @@ import { Lock } from 'lucide-react';
 import { t } from '../../copy/index.js';
 import { supabase } from '../../lib/supabase.js';
 import { formatDate } from '../../lib/format.js';
+import { FIELD_MAX } from '../../config/field-sizes.js';
 import {
   Button,
   Card,
@@ -222,7 +223,8 @@ function ParentalDialog({ row, onClose, onSaved }) {
   const k = (x) => t(`admin.consent.parentalDialog.${x}`, { name: row.full_name });
   const save = async () => {
     const v = version.trim();
-    if (v.length < 1 || v.length > 40) return setVersionError(k('versionError'));
+    if (v.length < 1 || v.length > FIELD_MAX.consentVersion)
+      return setVersionError(k('versionError'));
     setVersionError('');
     setSaving(true);
     setError('');
@@ -248,6 +250,7 @@ function ParentalDialog({ row, onClose, onSaved }) {
           <TextInput
             value={version}
             onChange={(e) => setVersion(e.target.value)}
+            maxLength={FIELD_MAX.consentVersion}
             autoComplete="off"
           />
         </Field>

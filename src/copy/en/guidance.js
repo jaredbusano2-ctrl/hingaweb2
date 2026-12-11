@@ -27,16 +27,17 @@ export const guidanceCopy = {
       submitted: 'Submitted',
       concern: 'Concern',
       status: 'Status',
+      attempts: 'Attempts', // Dec 2026: the contact-attempt count, its own right-aligned column
       notes: 'Notes',
       action: 'Action',
     },
+    attemptsValue: '{n} of {max}',
     openRequest: 'Open',
     openRequestLabel: 'Open the request from {name}',
     markers: {
       otherOpen: 'Has another open request',
       followUpOverdue: 'Follow-up overdue',
       firstContactLate: 'No first contact in 3 school days',
-      contactAttempts: 'Contact attempts: {n} of {max}', // Phase 14
     },
     empty: 'No requests here',
     emptyBody: 'Nothing matches these filters.',

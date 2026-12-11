@@ -1,7 +1,11 @@
+import { cx } from './cx.js';
+
 /**
  * Accessible table. Below md each row is its own card (labels from data-label), with a gap between
  * cards; from md it is a normal table inside one bordered card.
- * columns: { key, header, render?: (row) => node }[]
+ * columns: { key, header, render?: (row) => node, align?: 'left' | 'right' }[]
+ * align 'right' is for numbers and dates (Dec 2026 panel: numbers right-aligned, text left-aligned);
+ * those cells also use tabular figures so the digits line up. Text columns stay left-aligned.
  */
 export function Table({ columns, rows, caption, getRowKey }) {
   return (
@@ -14,7 +18,10 @@ export function Table({ columns, rows, caption, getRowKey }) {
               <th
                 key={c.key}
                 scope="col"
-                className="px-4 py-3 text-[13px] font-semibold uppercase tracking-wide text-ink-muted"
+                className={cx(
+                  'px-4 py-3 text-[13px] font-semibold uppercase tracking-wide text-ink-muted',
+                  c.align === 'right' && 'text-right',
+                )}
               >
                 {c.header}
               </th>
@@ -31,7 +38,10 @@ export function Table({ columns, rows, caption, getRowKey }) {
                 <td
                   key={c.key}
                   data-label={c.header}
-                  className="flex justify-between gap-4 py-1 before:font-semibold before:text-ink-muted before:content-[attr(data-label)] md:table-cell md:px-4 md:py-3 md:before:content-none"
+                  className={cx(
+                    'flex justify-between gap-4 py-1 before:font-semibold before:text-ink-muted before:content-[attr(data-label)] md:table-cell md:px-4 md:py-3 md:before:content-none',
+                    c.align === 'right' && 'text-right tabular-nums',
+                  )}
                 >
                   {c.render ? c.render(row) : row[c.key]}
                 </td>

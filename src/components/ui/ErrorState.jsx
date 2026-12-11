@@ -9,7 +9,7 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className="flex flex-col items-start gap-2 rounded-card border-2 border-ink bg-surface p-6"
+      className="flex flex-col items-start gap-2 rounded-card border-2 border-ink bg-surface p-4"
     >
       <p className="text-[17px] font-semibold text-ink">{title}</p>
       <p className="text-[15px] text-ink">{body}</p>

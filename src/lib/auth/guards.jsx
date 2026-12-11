@@ -8,7 +8,7 @@ import { timeoutFlag } from './idle.js';
 
 function FullPageLoading() {
   return (
-    <div className="mx-auto max-w-[768px] px-4 py-16">
+    <div className="mx-auto max-w-[768px] px-4 py-8">
       <Skeleton lines={4} />
     </div>
   );

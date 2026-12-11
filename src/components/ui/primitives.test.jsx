@@ -118,6 +118,35 @@ describe('Textarea and Select', () => {
     expect(screen.getByLabelText('Note')).toHaveAttribute('maxLength', '1000');
     expect(screen.getByRole('option', { name: 'Grade 11' })).toBeInTheDocument();
   });
+
+  it('counts characters against the limit and tells screen readers what is left (Dec 2026)', async () => {
+    const user = userEvent.setup();
+    render(
+      <Field id="note" label="Note" hint="Optional.">
+        <Textarea />
+      </Field>,
+    );
+    const box = screen.getByLabelText('Note');
+    expect(screen.getByText('0 of 1000 characters')).toBeInTheDocument();
+    // The count is part of the field's description, after the hint.
+    expect(box).toHaveAccessibleDescription('Optional. 0 of 1000 characters');
+    await user.type(box, 'Hello');
+    expect(screen.getByText('5 of 1000 characters')).toBeInTheDocument();
+    expect(await screen.findByText('995 characters left', {}, { timeout: 3000 })).toHaveAttribute(
+      'role',
+      'status',
+    );
+  });
+
+  it('counts a controlled value, including one set before the first keystroke', () => {
+    render(
+      <Field id="note" label="Note">
+        <Textarea value="Already here" onChange={() => {}} maxLength={20} />
+      </Field>,
+    );
+    expect(screen.getByLabelText('Note')).toHaveAttribute('maxLength', '20');
+    expect(screen.getByText('12 of 20 characters')).toBeInTheDocument();
+  });
 });
 
 describe('Checkbox', () => {
@@ -289,5 +318,24 @@ describe('Table', () => {
     );
     expect(screen.getByRole('table', { name: 'Requests' })).toBeInTheDocument();
     expect(screen.getByRole('cell', { name: 'Ana' })).toBeInTheDocument();
+  });
+  it('right-aligns number and date columns and leaves text columns left (Dec 2026)', () => {
+    render(
+      <Table
+        caption="Requests"
+        columns={[
+          { key: 'name', header: 'Student' },
+          { key: 'tries', header: 'Contact attempts', align: 'right' },
+        ]}
+        rows={[{ id: 1, name: 'Ana', tries: '2 of 3' }]}
+        getRowKey={(r) => r.id}
+      />,
+    );
+    expect(screen.getByRole('columnheader', { name: 'Contact attempts' })).toHaveClass(
+      'text-right',
+    );
+    expect(screen.getByRole('cell', { name: '2 of 3' })).toHaveClass('text-right', 'tabular-nums');
+    expect(screen.getByRole('columnheader', { name: 'Student' })).not.toHaveClass('text-right');
+    expect(screen.getByRole('cell', { name: 'Ana' })).not.toHaveClass('text-right');
   });
 });

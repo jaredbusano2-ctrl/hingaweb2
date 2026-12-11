@@ -118,7 +118,7 @@ test.describe('Phase 08 · guidance dashboard (Figs 21, 23, 24, 25, 26)', () => 
     expect(results.violations).toEqual([]);
     await page.getByRole('link', { name: 'Back to queue' }).click();
     await expect(
-      page.getByRole('row', { name: /Ana Reyes/ }).getByText('Contact attempts: 3 of 3'),
+      page.getByRole('row', { name: /Ana Reyes/ }).getByRole('cell', { name: '3 of 3' }),
     ).toBeVisible();
   });
 

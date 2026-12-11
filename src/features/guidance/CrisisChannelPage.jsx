@@ -174,6 +174,7 @@ export function CrisisChannelPage() {
                   {
                     key: 'raised',
                     header: t('guidance.crisis.columns.raised'),
+                    align: 'right',
                     render: (r) => formatDateTime(r.created_at),
                   },
                   {

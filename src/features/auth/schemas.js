@@ -1,5 +1,6 @@
 // Form validation (zod 4). Messages are copy keys; the UI shows t(message).
 import { z } from 'zod';
+import { FIELD_MAX } from '../../config/field-sizes.js';
 
 const email = z.string().trim().toLowerCase().pipe(z.email('auth.errors.email'));
 // D-22's 12-character rule now applies to staff passwords only: students sign in with an emailed
@@ -7,11 +8,23 @@ const email = z.string().trim().toLowerCase().pipe(z.email('auth.errors.email'))
 const newPassword = z.string().min(12, 'auth.errors.passwordShort').max(72, 'auth.errors.generic');
 
 export const registerSchema = z.object({
-  fullName: z.string().trim().min(2, 'auth.errors.fullName').max(120, 'auth.errors.fullName'),
+  fullName: z
+    .string()
+    .trim()
+    .min(2, 'auth.errors.fullName')
+    .max(FIELD_MAX.fullName, 'auth.errors.fullName'),
   email,
   gradeLevel: z.enum(['11', '12'], { error: 'auth.errors.gradeLevel' }),
-  section: z.string().trim().min(1, 'auth.errors.section').max(60, 'auth.errors.section'),
-  classAdviser: z.string().trim().min(2, 'auth.errors.adviser').max(120, 'auth.errors.adviser'),
+  section: z
+    .string()
+    .trim()
+    .min(1, 'auth.errors.section')
+    .max(FIELD_MAX.section, 'auth.errors.section'),
+  classAdviser: z
+    .string()
+    .trim()
+    .min(2, 'auth.errors.adviser')
+    .max(FIELD_MAX.classAdviser, 'auth.errors.adviser'),
 });
 
 /** Student log in (Phase 12): the email only; the code comes next (emailCodeSchema). */

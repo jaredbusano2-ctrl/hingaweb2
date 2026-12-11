@@ -165,7 +165,7 @@ export function RequestPage() {
         </Card>
       </div>
 
-      <Card className="flex flex-col gap-5">
+      <Card className="flex flex-col gap-4">
         <Field id="concern" label={t('request.concern.label')} hint={t('request.concern.hint')}>
           <Select
             value={concern}

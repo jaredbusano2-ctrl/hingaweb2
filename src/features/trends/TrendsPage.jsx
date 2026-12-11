@@ -126,7 +126,7 @@ function Body({ history, range, onAllTime, table, onToggleTable }) {
 
   const rows = history.rows;
   return (
-    <Card className="flex flex-col gap-5">
+    <Card className="flex flex-col gap-4">
       <div className="border-b border-line pb-4">
         <h2 className="text-[19px] font-semibold text-ink">{t('trends.sectionTitle')}</h2>
         <p className="mt-1 text-[14px] text-ink-muted">{t('trends.sectionLead')}</p>
@@ -155,6 +155,7 @@ function Body({ history, range, onAllTime, table, onToggleTable }) {
             {
               key: 'created_at',
               header: t('trends.tableDate'),
+              align: 'right',
               render: (r) => formatDate(r.created_at),
             },
             ...SERIES.map((s) => ({

@@ -11,6 +11,7 @@ import { Button, Chip, Field, PasswordInput, TextInput } from '../../components/
 import { AuthCard, FormMessage } from './AuthCard.jsx';
 import { StaffPortalHeading, StaffPortalNotes } from './StaffPortalNotes.jsx';
 import { staffLoginSchema } from './schemas.js';
+import { FIELD_MAX } from '../../config/field-sizes.js';
 import { useForm } from './useForm.js';
 
 export function StaffLoginPage() {
@@ -77,10 +78,16 @@ export function StaffLoginPage() {
     >
       <h2 className="text-[22px] font-semibold text-ink">{t('staff.login.cardTitle')}</h2>
       <p className="mt-1 text-[15px] text-ink-muted">{t('staff.login.cardLead')}</p>
-      <form noValidate onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
+      <form noValidate onSubmit={onSubmit} className="mt-4 flex flex-col gap-4">
         <FormMessage>{formError}</FormMessage>
         <Field id="email" label={t('staff.login.email')} error={errors.email && t(errors.email)}>
-          <TextInput type="email" autoComplete="username" inputMode="email" {...bind('email')} />
+          <TextInput
+            type="email"
+            autoComplete="username"
+            inputMode="email"
+            maxLength={FIELD_MAX.email}
+            {...bind('email')}
+          />
         </Field>
         <Field
           id="password"

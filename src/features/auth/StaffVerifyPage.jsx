@@ -65,11 +65,11 @@ export function StaffVerifyPage() {
         <span className="font-mono text-[13px]">{session?.user?.email}</span>
       </p>
       {!factorId ? (
-        <div className="mt-6">
+        <div className="mt-4">
           <Skeleton lines={2} />
         </div>
       ) : (
-        <form noValidate onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
+        <form noValidate onSubmit={onSubmit} className="mt-4 flex flex-col gap-4">
           <FormMessage>{formError}</FormMessage>
           <Field
             id="code"

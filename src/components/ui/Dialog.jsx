@@ -62,7 +62,7 @@ export function Dialog({ open, onClose, title, children, dismissible = true }) {
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-card bg-surface p-6 shadow-xl"
+        className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-card bg-surface p-5 shadow-xl md:p-6"
       >
         {dismissible && (
           <button

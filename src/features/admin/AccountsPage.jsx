@@ -8,6 +8,7 @@ import { t } from '../../copy/index.js';
 import { supabase } from '../../lib/supabase.js';
 import { useAuth } from '../../lib/auth/useAuth.js';
 import { formatDateTime } from '../../lib/format.js';
+import { FIELD_MAX } from '../../config/field-sizes.js';
 import {
   Button,
   Card,
@@ -170,6 +171,7 @@ export function AccountsPage() {
                   {
                     key: 'last',
                     header: t('admin.accounts.columns.lastSignIn'),
+                    align: 'right',
                     render: (a) =>
                       a.last_sign_in_at
                         ? formatDateTime(a.last_sign_in_at)
@@ -386,7 +388,8 @@ function CreateStaffDialog({ open, onClose, onCreated }) {
   const submit = async (e) => {
     e.preventDefault();
     const next = {};
-    if (name.trim().length < 2 || name.trim().length > 120) next.name = k('nameError');
+    if (name.trim().length < 2 || name.trim().length > FIELD_MAX.displayName)
+      next.name = k('nameError');
     if (!EMAIL.test(email.trim())) next.email = k('emailError');
     if (!role) next.role = k('roleError');
     setErrors(next);
@@ -410,13 +413,19 @@ function CreateStaffDialog({ open, onClose, onCreated }) {
     <Dialog open={open} title={k('title')} onClose={close}>
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         <Field id="staff-name" label={k('name')} error={errors.name}>
-          <TextInput value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
+          <TextInput
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            maxLength={FIELD_MAX.displayName}
+            autoComplete="off"
+          />
         </Field>
         <Field id="staff-email" label={k('email')} error={errors.email}>
           <TextInput
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            maxLength={FIELD_MAX.email}
             placeholder={k('emailPlaceholder')}
             autoComplete="off"
           />

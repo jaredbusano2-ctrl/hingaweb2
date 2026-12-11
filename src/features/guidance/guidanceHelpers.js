@@ -29,7 +29,10 @@ export function matchesStatus(row, filter) {
   return row.status === filter;
 }
 
-/** The markers shown in the Notes column, in this order. */
+/**
+ * The markers shown in the Notes column, in this order. The contact-attempt count is not a marker:
+ * it has its own right-aligned column (Dec 2026 panel: numbers right, text left).
+ */
 export function markersFor(row, now = new Date()) {
   const out = [];
   if (row.has_other_open_request) out.push('otherOpen');
@@ -40,7 +43,6 @@ export function markersFor(row, now = new Date()) {
   ) {
     out.push('firstContactLate');
   }
-  if (row.contact_attempts > 0) out.push('contactAttempts'); // Phase 14
   return out;
 }
 

@@ -56,6 +56,14 @@ describe('RegisterPage (Fig 8, 2.1.5.1.1, D-01; Phase 12 emailed code)', () => {
     ).toBeInTheDocument();
   });
 
+  it('stops each field at the data dictionary size (Table 20; Dec 2026)', () => {
+    renderWithAuth(<Route path="/register" element={<RegisterPage />} />, { path: '/register' });
+    expect(screen.getByLabelText('Full name')).toHaveAttribute('maxLength', '120');
+    expect(screen.getByLabelText('School email address')).toHaveAttribute('maxLength', '254');
+    expect(screen.getByLabelText('Section')).toHaveAttribute('maxLength', '60');
+    expect(screen.getByLabelText('Class adviser')).toHaveAttribute('maxLength', '120');
+  });
+
   it('blocks submission and explains each missing field', async () => {
     renderWithAuth(<Route path="/register" element={<RegisterPage />} />, { path: '/register' });
     await userEvent.click(screen.getByRole('button', { name: 'Continue' }));

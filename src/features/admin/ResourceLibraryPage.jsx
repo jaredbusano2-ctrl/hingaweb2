@@ -117,6 +117,7 @@ export function ResourceLibraryPage() {
                 {
                   key: 'on',
                   header: t('admin.resources.columns.verifiedOn'),
+                  align: 'right',
                   render: (r) => (r.verified_at ? formatDate(r.verified_at) : '—'),
                 },
                 {

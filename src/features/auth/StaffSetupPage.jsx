@@ -39,7 +39,7 @@ function PasswordStep({ onDone }) {
     onDone();
   };
   return (
-    <form noValidate onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
+    <form noValidate onSubmit={onSubmit} className="mt-4 flex flex-col gap-4">
       <FormMessage>{formError}</FormMessage>
       <Field
         id="password"
@@ -121,12 +121,12 @@ function AuthenticatorStep() {
   if (loadError) return <FormMessage>{t('staff.errors.generic')}</FormMessage>;
   if (!enrolment)
     return (
-      <div className="mt-6">
+      <div className="mt-4">
         <Skeleton lines={4} />
       </div>
     );
   return (
-    <div className="mt-6 flex flex-col gap-4">
+    <div className="mt-4 flex flex-col gap-4">
       <p className="text-[15px] text-ink">{t('staff.setup.scan')}</p>
       <img
         src={`data:image/svg+xml;utf-8,${encodeURIComponent(enrolment.qr)}`}

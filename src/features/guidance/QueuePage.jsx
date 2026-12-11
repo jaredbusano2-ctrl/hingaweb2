@@ -1,7 +1,8 @@
 // Fig 21 · support request queue (2.1.3.3, 2.1.3.7, 2.1.3.8, 2.1.5.2.1, 2.1.5.2.2, 2.1.5.2.7;
 // D-14, D-16, D-17; P08-D2..D6). Before opening, the list shows only: name and section, class
 // adviser, time submitted, kind of concern, and whether there is another open request, plus the
-// priority label, status, and the overdue markers. The note is never listed.
+// priority label, status, the overdue markers, and the contact-attempt count (Phase 14; its own
+// right-aligned column since Dec 2026). The note is never listed.
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Phone, RotateCw, ChevronRight, Lock } from 'lucide-react';
@@ -204,6 +205,7 @@ function QueueTable({ rows }) {
         {
           key: 'submitted',
           header: t('guidance.queue.columns.submitted'),
+          align: 'right',
           render: (r) => formatDateTime(r.created_at),
         },
         {
@@ -217,17 +219,22 @@ function QueueTable({ rows }) {
           render: (r) => labelFor(WORKFLOW_STATES, r.status),
         },
         {
+          key: 'attempts',
+          header: t('guidance.queue.columns.attempts'),
+          align: 'right',
+          render: (r) =>
+            t('guidance.queue.attemptsValue', {
+              n: r.contact_attempts ?? 0,
+              max: MAX_CONTACT_ATTEMPTS,
+            }),
+        },
+        {
           key: 'notes',
           header: t('guidance.queue.columns.notes'),
           render: (r) => (
             <span className="flex flex-wrap justify-end gap-1 md:justify-start">
               {markersFor(r, now).map((m) => (
-                <Chip key={m}>
-                  {t(`guidance.queue.markers.${m}`, {
-                    n: r.contact_attempts,
-                    max: MAX_CONTACT_ATTEMPTS,
-                  })}
-                </Chip>
+                <Chip key={m}>{t(`guidance.queue.markers.${m}`)}</Chip>
               ))}
             </span>
           ),

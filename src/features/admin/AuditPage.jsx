@@ -172,6 +172,7 @@ export function AuditPage() {
                 {
                   key: 'time',
                   header: t('admin.audit.columns.time'),
+                  align: 'right',
                   render: (r) => formatDateTime(r.created_at),
                 },
                 {

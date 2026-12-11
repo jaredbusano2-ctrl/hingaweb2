@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Info, Plus, ShieldCheck } from 'lucide-react';
 import { t } from '../../copy/index.js';
 import { supabase } from '../../lib/supabase.js';
+import { FIELD_MAX } from '../../config/field-sizes.js';
 import {
   Button,
   Card,
@@ -189,10 +190,12 @@ function AddItemDialog({ onClose, onSaved }) {
   const k = (x) => t(`admin.reference.addDialog.${x}`);
   const save = async () => {
     const next = {};
-    if (label.trim().length < 2 || label.trim().length > 200) next.label = k('labelError');
+    if (label.trim().length < 2 || label.trim().length > FIELD_MAX.crisisItemLabel)
+      next.label = k('labelError');
     // Phase 13 (Tables 13 and 14): every item names its protocol step.
     if (protocol.trim().length < 2) next.protocol = k('protocolError');
-    if (version.trim().length < 1 || version.trim().length > 20) next.version = k('versionError');
+    if (version.trim().length < 1 || version.trim().length > FIELD_MAX.crisisItemVersion)
+      next.version = k('versionError');
     setErrors(next);
     if (Object.keys(next).length) return;
     setSaving(true);
@@ -214,7 +217,12 @@ function AddItemDialog({ onClose, onSaved }) {
     <Dialog open title={k('title')} onClose={onClose}>
       <div className="flex flex-col gap-4">
         <Field id="item-label" label={k('label')} hint={k('labelHint')} error={errors.label}>
-          <TextInput value={label} onChange={(e) => setLabel(e.target.value)} autoComplete="off" />
+          <TextInput
+            value={label}
+            onChange={(e) => setLabel(e.target.value)}
+            maxLength={FIELD_MAX.crisisItemLabel}
+            autoComplete="off"
+          />
         </Field>
         <Field
           id="item-protocol"
@@ -237,6 +245,7 @@ function AddItemDialog({ onClose, onSaved }) {
           <TextInput
             value={version}
             onChange={(e) => setVersion(e.target.value)}
+            maxLength={FIELD_MAX.crisisItemVersion}
             autoComplete="off"
           />
         </Field>

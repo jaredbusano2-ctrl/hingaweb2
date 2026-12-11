@@ -14,15 +14,15 @@ export function SessionTimeoutOverlay() {
         aria-modal="true"
         aria-labelledby="timeout-title"
         aria-describedby="timeout-body"
-        className="w-full max-w-md rounded-card bg-surface p-8 shadow-xl"
+        className="w-full max-w-md rounded-card bg-surface p-5 shadow-xl md:p-6"
       >
         <span
           aria-hidden="true"
-          className="flex size-14 items-center justify-center rounded-card bg-blush"
+          className="flex size-12 items-center justify-center rounded-card bg-blush"
         >
           <Lock className="size-6 text-ink" />
         </span>
-        <h1 id="timeout-title" className="mt-4 text-[24px] font-semibold text-ink">
+        <h1 id="timeout-title" className="mt-3 text-[24px] font-semibold text-ink">
           {t('staff.timeout.title')}
         </h1>
         <p id="timeout-body" className="mt-2 text-[15px] text-ink-muted">
@@ -30,7 +30,7 @@ export function SessionTimeoutOverlay() {
         </p>
         <Button
           size="lg"
-          className="mt-6 w-full"
+          className="mt-4 w-full"
           autoFocus
           iconLeft={<LogIn aria-hidden="true" className="size-5" />}
           onClick={() => {
@@ -40,7 +40,7 @@ export function SessionTimeoutOverlay() {
         >
           {t('staff.timeout.action')}
         </Button>
-        <p className="mt-4 flex items-center justify-center gap-2 text-[13px] text-ink-muted">
+        <p className="mt-3 flex items-center justify-center gap-2 text-[13px] text-ink-muted">
           <ShieldCheck aria-hidden="true" className="size-4" />
           {t('staff.timeout.note')}
         </p>

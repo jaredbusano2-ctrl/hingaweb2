@@ -27,6 +27,11 @@ export const en = {
     showPassword: 'Show password',
     hidePassword: 'Hide password',
     required: 'Required',
+    // Dec 2026 (panel): the count under every 1000-character field.
+    characters: {
+      count: '{n} of {max} characters',
+      left: '{n} characters left',
+    },
   },
 
   nav: {

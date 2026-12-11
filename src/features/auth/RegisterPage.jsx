@@ -13,6 +13,7 @@ import { AuthCard, AuthLogo, FormMessage } from './AuthCard.jsx';
 import { EmailCodeForm } from './EmailCodeForm.jsx';
 import { sendSignupCode, verifyEmailCode } from './emailCode.js';
 import { registerSchema } from './schemas.js';
+import { FIELD_MAX } from '../../config/field-sizes.js';
 import { useForm } from './useForm.js';
 import { usePageTitle } from '../../lib/usePageTitle.js';
 import { focusFirstError } from '../../lib/focusFirstError.js';
@@ -85,7 +86,7 @@ export function RegisterPage() {
     return (
       <AuthCard>
         <h1 className="text-[28px] font-semibold text-ink">{t('auth.code.title')}</h1>
-        <p className="mt-3 mb-6 text-base text-ink">{t('auth.code.lead', { email: sent.email })}</p>
+        <p className="mt-3 mb-4 text-base text-ink">{t('auth.code.lead', { email: sent.email })}</p>
         <EmailCodeForm
           submitLabel={t('auth.register.codeSubmit')}
           onSubmitCode={onSubmitCode}
@@ -122,7 +123,7 @@ export function RegisterPage() {
         {t('auth.register.title')}
       </h1>
       <p className="mt-2 text-base text-ink-muted">{t('auth.register.lead')}</p>
-      <form noValidate onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
+      <form noValidate onSubmit={onSubmit} className="mt-4 flex flex-col gap-4">
         <FormMessage>{formError}</FormMessage>
         <Field
           id="fullName"
@@ -131,6 +132,7 @@ export function RegisterPage() {
         >
           <TextInput
             autoComplete="name"
+            maxLength={FIELD_MAX.fullName}
             placeholder={t('auth.register.fullNamePlaceholder')}
             {...bind('fullName')}
           />
@@ -140,6 +142,7 @@ export function RegisterPage() {
             type="email"
             autoComplete="email"
             inputMode="email"
+            maxLength={FIELD_MAX.email}
             placeholder={t('auth.register.emailPlaceholder')}
             {...bind('email')}
           />
@@ -163,7 +166,7 @@ export function RegisterPage() {
           label={t('auth.register.section')}
           error={errors.section && t(errors.section)}
         >
-          <TextInput autoComplete="off" {...bind('section')} />
+          <TextInput autoComplete="off" maxLength={FIELD_MAX.section} {...bind('section')} />
         </Field>
         <Field
           id="classAdviser"
@@ -171,7 +174,11 @@ export function RegisterPage() {
           hint={t('auth.register.adviserHint')}
           error={errors.classAdviser && t(errors.classAdviser)}
         >
-          <TextInput autoComplete="off" {...bind('classAdviser')} />
+          <TextInput
+            autoComplete="off"
+            maxLength={FIELD_MAX.classAdviser}
+            {...bind('classAdviser')}
+          />
         </Field>
         <p className="text-[14px] text-ink-muted">{t('auth.register.codeHint')}</p>
         <Button type="submit" size="lg" loading={submitting} className="w-full">
@@ -179,7 +186,7 @@ export function RegisterPage() {
         </Button>
         <p className="text-[14px] text-ink-muted">{t('auth.register.next')}</p>
       </form>
-      <p className="mt-6 text-[15px] text-ink">
+      <p className="mt-4 text-[15px] text-ink">
         {t('auth.register.haveAccount')}{' '}
         <Link to="/login" className="font-semibold underline">
           {t('auth.register.login')}

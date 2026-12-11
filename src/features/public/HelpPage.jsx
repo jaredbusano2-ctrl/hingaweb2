@@ -33,14 +33,14 @@ export function HelpPage() {
   usePageTitle(t('public.help.title'));
   const o = GUIDANCE_OFFICE;
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <PageHeader
         eyebrow={t('public.help.chip')}
         title={t('public.help.title')}
         lead={t('public.help.lead')}
       />
 
-      <Card aria-labelledby="office-title" className="flex flex-col gap-5">
+      <Card aria-labelledby="office-title" className="flex flex-col gap-4">
         <div className="flex items-start gap-3">
           <span
             aria-hidden="true"

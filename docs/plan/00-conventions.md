@@ -520,6 +520,16 @@ Office tag swatches are defined in Phase 08 in a separate file (`src/features/gu
 - Page max width: 768px for student and public reading pages, 1200px for staff and admin tables.
 - Page side padding: 16px on mobile, 24px from `md`.
 - Cards: `bg-surface rounded-card border border-line p-5 md:p-6`, shadow `0 1px 2px rgb(0 0 0 / 0.04)`.
+- Spacing scale (Dec 2026, panel: compact, one scale). Every gap and padding comes from these steps:
+  4px (`1`) icon to text · 8px (`2`) label to field, lines that belong together · 12px (`3`) items in a
+  list · 16px (`4`) blocks inside a card or dialog, and the padding of compact panels (empty, error) ·
+  20px/24px (`5`/`6`) card padding (24px from `md`), also used by auth cards, dialogs, and the
+  session-ended card · 24px (`6`) between page sections · 32px (`8`) page top and bottom only. No
+  surface uses 32px padding. The landing page keeps its own design (docs/design/HingaWeb-Landing.pdf).
+- Tables: text columns left-aligned; number and date columns right-aligned with tabular figures
+  (`Table` column option `align: 'right'`).
+- Text fields stop at the data dictionary size (`src/config/field-sizes.js`); 1000-character fields
+  show a character count.
 - Buttons and inputs: `rounded-control`, minimum height 44px, minimum width 44px (2.1.6.3.4).
 - Chips: `rounded-full bg-blush px-3 py-1 text-[13px]`.
 - Mobile first. Breakpoints are Tailwind's defaults (`sm` 640, `md` 768, `lg` 1024).

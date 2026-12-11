@@ -1261,3 +1261,57 @@ SMS provider has been chosen yet: skip the adapter and do the parts that need no
   first run one unit test (`reference.test.jsx`, untouched here) hit the 5-second timeout. It
   passed on its own and on the rerun, and it passed in Phase 15. E2E not rerun: only `docs/`
   changed, so the code is the Phase 15 merge, which passed 88 e2e tests.
+
+## Dec 2026 Phase 1: UI fixes from the panel (branch dec2026-manuscript-update, user decision, 2026-12-12)
+
+Source: the user's December 2026 plan (the revised Capstone 1 manuscript and the panel's comments),
+Phase 1. The user allows one local commit per phase on `dec2026-manuscript-update`; pushing needs
+their OK.
+
+- **One spacing scale.** `docs/plan/00-conventions.md` section 8.3 now lists the steps: 4, 8, 12 and
+  16 px inside cards and dialogs, card padding 20 px (24 px from `md`), 24 px between page sections,
+  and 32 px for page top and bottom only. Applied where the app was off the scale:
+  - Auth cards use the card padding (was 24/32 px). The logo is 80 px (was 120 px), and the 24 px
+    gaps inside the cards are now 16 px.
+  - Empty and error states use 16 px padding (was 24 px) and a 40 px icon (was 48 px).
+  - The session-ended card and dialogs use the card padding (was 32 and 24 px).
+  - 20 px gaps inside cards are now 16 px. The Help page's section gap is 24 px (was 32), the
+    footer's top margin 32 px (was 40), and the loading guard's padding 32 px (was 64).
+  - The landing page keeps its own design (`docs/design/HingaWeb-Landing.pdf`).
+- **Numbers right, text left.** `Table` columns take `align: 'right'` (right-aligned, tabular
+  figures). It is used on the date columns: queue Submitted, audit Time, accounts Last sign-in,
+  crisis Raised, resource library Approved on, and trends Date. The crisis "acknowledged" and
+  "resolved" cells stay left, because they read "time by name".
+- **Contact-attempt count.** It moves from a chip in the queue's Notes column to its own
+  right-aligned column, "Attempts" ("2 of 3"). The chip is gone, so the count shows once. The
+  request page keeps "Contact attempts: 2 of 3".
+- **Field sizes.** `src/config/field-sizes.js` holds the sizes from the database CHECK constraints
+  (the December 4 dictionary, as aligned in Phase 15). Every stored text input stops there
+  (`maxLength`), and the forms validate against the same numbers:
+  - registration: name 120, section 60, adviser 120;
+  - staff name 120;
+  - consent form version 40;
+  - crisis item text 200 and set version 20;
+  - resource title 160.
+
+  Emails stop at 254 characters (RFC 5321). Supabase Auth holds them, so they are not in Tables
+  10-22. `crisis_items.protocol_ref` and `resources.url` have no size in the database, so they have
+  no `maxLength`. The two 1000-character notes show "N of 1000 characters" under the field. That
+  count is part of the field's description, and screen readers also hear "N characters left" once
+  typing pauses.
+- **Kept as is:** router-only navigation and the reload-on-failed-chunk retry.
+- **Waiting:** `docs/HingaWeb_Manuscript_Tables_8_and_10-22.md` was not in the repo on 2026-12-12.
+  The sizes above get checked against it when it arrives.
+- **Screenshots:** `docs/screenshots/phase1/` holds 14 images: login, check-in, resources, journal,
+  guidance queue, request detail and admin resource library, each at 375 and 1440 px. They use demo
+  data and demo content. At 375 px the check-in's "Next" bar shows mid-page: it is the fixed bottom
+  bar, caught by the full-page capture.
+- **Checks (2026-12-12):**
+  - verify 391/391 (lint, check:copy, check:colours, build, check:bundle);
+  - check:placeholders 27 listed;
+  - test:db 13 files, 248 tests PASS;
+  - e2e 88 passed, the plan's way (reset + `dev-enrol-totp` per phase). Phase 08's crisis test
+    missed the live alert once, because the Realtime subscription was still joining after the
+    reset. It passed on the rerun (10/10). No test was changed for it.
+
+  Prettier: the changed code files are clean; `00-conventions.md` was already flagged on main.

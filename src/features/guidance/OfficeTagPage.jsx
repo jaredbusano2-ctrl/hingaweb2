@@ -82,7 +82,7 @@ export function OfficeTagPage() {
       {status === 'error' && <ErrorState onRetry={() => setAttempt((n) => n + 1)} />}
       {status === 'notFound' && <EmptyState title={t('guidance.detail.notFound')} />}
       {status === 'ready' && (
-        <Card className="flex flex-col gap-5">
+        <Card className="flex flex-col gap-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <h1 className="text-[24px] font-semibold leading-8 text-ink">

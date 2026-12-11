@@ -109,6 +109,7 @@ describe('QueuePage (Fig 21; 2.1.3.7; 2.1.5.2.2; D-14)', () => {
       'Submitted',
       'Concern',
       'Status',
+      'Attempts',
       'Notes',
       'Action',
     ]);

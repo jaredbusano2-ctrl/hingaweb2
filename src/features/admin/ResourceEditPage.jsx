@@ -8,6 +8,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { ArrowLeft, Info } from 'lucide-react';
 import { t } from '../../copy/index.js';
 import { CRITERIA } from '../../config/vocabulary.js';
+import { FIELD_MAX } from '../../config/field-sizes.js';
 import { supabase } from '../../lib/supabase.js';
 import { formatDate } from '../../lib/format.js';
 import {
@@ -81,7 +82,7 @@ export function ResourceEditPage() {
     const next = {};
     const title = form.title.trim();
     const url = form.url.trim();
-    if (title.length < 2 || title.length > 160) next.title = k('titleError');
+    if (title.length < 2 || title.length > FIELD_MAX.resourceTitle) next.title = k('titleError');
     if (url && !/^https:\/\/\S+$/i.test(url)) next.url = k('urlError');
     if (!validAttributes(form.attributes)) next.attributes = k('attributesError');
     setErrors(next);
@@ -142,6 +143,7 @@ export function ResourceEditPage() {
         <Field id="res-title" label={k('title')} error={errors.title}>
           <TextInput
             value={form.title}
+            maxLength={FIELD_MAX.resourceTitle}
             onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
           />
         </Field>

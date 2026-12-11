@@ -13,6 +13,7 @@ import { AuthCard, AuthLogo, FormMessage } from './AuthCard.jsx';
 import { EmailCodeForm } from './EmailCodeForm.jsx';
 import { sendLoginCode, verifyEmailCode } from './emailCode.js';
 import { loginSchema } from './schemas.js';
+import { FIELD_MAX } from '../../config/field-sizes.js';
 import { useForm } from './useForm.js';
 import { usePageTitle } from '../../lib/usePageTitle.js';
 import { focusFirstError } from '../../lib/focusFirstError.js';
@@ -108,7 +109,7 @@ export function LoginPage() {
       {sentTo ? (
         <>
           <h1 className="text-[28px] font-semibold leading-9 text-ink">{t('auth.code.title')}</h1>
-          <p className="mt-2 mb-6 text-base text-ink-muted">
+          <p className="mt-2 mb-4 text-base text-ink-muted">
             {t('auth.code.lead', { email: sentTo })}
           </p>
           <EmailCodeForm
@@ -122,7 +123,7 @@ export function LoginPage() {
         <>
           <h1 className="text-[28px] font-semibold leading-9 text-ink">{t('auth.login.title')}</h1>
           <p className="mt-2 text-base text-ink-muted">{t('auth.login.lead')}</p>
-          <form noValidate onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
+          <form noValidate onSubmit={onSubmit} className="mt-4 flex flex-col gap-4">
             <FormMessage>
               {formError && (
                 <>
@@ -144,7 +145,13 @@ export function LoginPage() {
               hint={t('auth.login.codeHint')}
               error={errors.email && t(errors.email)}
             >
-              <TextInput type="email" autoComplete="email" inputMode="email" {...bind('email')} />
+              <TextInput
+                type="email"
+                autoComplete="email"
+                inputMode="email"
+                maxLength={FIELD_MAX.email}
+                {...bind('email')}
+              />
             </Field>
             <Button type="submit" size="lg" loading={sending} className="w-full">
               {t('auth.login.send')}
