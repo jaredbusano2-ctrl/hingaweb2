@@ -1,12 +1,36 @@
 // 00 Section 11.3. Lists every [[OWNER:KEY]] placeholder into docs/placeholders.md.
 // --strict (used by build:pilot): exit 1 if any placeholder remains in src/, if scoring is
-// PROVISIONAL, if the check-in items are not final, or if demo mode (VITE_DEMO_CONTENT=true) is on.
+// PROVISIONAL, if the check-in items are not final or any question is not approved (Dec 2026
+// Phase 3), or if demo mode (VITE_DEMO_CONTENT=true) is on.
 import { writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ROOT, walk, read } from './lib.js';
 
 export const PLACEHOLDER = /\[\[(GUIDANCE|TEAM|SCHOOL):[A-Za-z0-9_.:-]+\]\]/g;
+
+/**
+ * Why build:pilot refuses the check-in questions; empty when it does not. The form must be final
+ * and every question approved by the guidance office (Dec 2026 Phase 3, decision 2). The status
+ * is compared with the literal 'approved', so a question with no status is refused too.
+ */
+export function checkinItemProblems({ CHECKIN_ITEMS_STATUS, CHECKIN_ITEMS }) {
+  const problems = [];
+  if (CHECKIN_ITEMS_STATUS !== 'final')
+    problems.push("checkin-items.js CHECKIN_ITEMS_STATUS is not 'final' (co-design not applied)");
+  if (!CHECKIN_ITEMS?.length) {
+    problems.push('checkin-items.js has no questions');
+    return problems;
+  }
+  const waiting = CHECKIN_ITEMS.filter((i) => i.status !== 'approved');
+  if (waiting.length)
+    problems.push(
+      `checkin-items.js: ${waiting.length} question(s) not approved by the guidance office (${waiting
+        .map((i) => `${i.column}: ${i.status ?? 'no status'}`)
+        .join(', ')})`,
+    );
+  return problems;
+}
 
 if (process.argv[1] && process.argv[1].endsWith('check-placeholders.js')) {
   const strict = process.argv.includes('--strict');
@@ -61,8 +85,7 @@ if (process.argv[1] && process.argv[1].endsWith('check-placeholders.js')) {
       problems.push('scoring-config.js PROVISIONAL is not false (scoring session not applied)');
     const itemsPath = join(ROOT, 'src/config/checkin-items.js');
     if (!existsSync(itemsPath)) problems.push('src/config/checkin-items.js is missing');
-    else if ((await import(pathToFileURL(itemsPath).href)).CHECKIN_ITEMS_STATUS !== 'final')
-      problems.push("checkin-items.js CHECKIN_ITEMS_STATUS is not 'final' (co-design not applied)");
+    else problems.push(...checkinItemProblems(await import(pathToFileURL(itemsPath).href)));
     const consentPath = join(ROOT, 'src/config/consent.js');
     if (existsSync(consentPath)) {
       const { ASSENT_COPY_STATUS } = await import(pathToFileURL(consentPath).href);

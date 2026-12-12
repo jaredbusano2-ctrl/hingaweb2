@@ -10,6 +10,16 @@ import { ANSWER_SCALE, MOOD_SCALE, STRESS_SCALE } from './vocabulary.js';
 export const CHECKIN_ITEMS_STATUS = 'provisional';
 
 /**
+ * Dec 2026 Phase 3 (decision 2): each question has its own review status. The wording stays the
+ * draft until the guidance office reviews it (16 December 2026). Set a question to
+ * QUESTION_APPROVED only after the office approves its wording. build:pilot refuses any question
+ * that is not approved. docs/checkin-questions-for-review.md lists them (node
+ * scripts/branching-map.js).
+ */
+export const QUESTION_PENDING = 'pending_guidance_approval';
+export const QUESTION_APPROVED = 'approved';
+
+/**
  * The six check-in questions, in column order (the screens follow checkinSteps(), mood first).
  * - c1..c4 feed Equation 1 and content-based filtering; stored 1-5, higher = more urgent (2.2.2.1).
  * - c4 is worded the opposite way (Fig 11, D-09), so its stored value is 6 minus the tapped answer.
@@ -22,18 +32,21 @@ export const CHECKIN_ITEMS = Object.freeze([
     textKey: 'checkin.items.c1',
     scale: ANSWER_SCALE,
     reverseCoded: false,
+    status: QUESTION_PENDING,
   }),
   Object.freeze({
     column: 'c2',
     textKey: 'checkin.items.c2',
     scale: ANSWER_SCALE,
     reverseCoded: false,
+    status: QUESTION_PENDING,
   }),
   Object.freeze({
     column: 'c3',
     textKey: 'checkin.items.c3',
     scale: ANSWER_SCALE,
     reverseCoded: false,
+    status: QUESTION_PENDING,
   }),
   Object.freeze({
     column: 'c4',
@@ -41,18 +54,21 @@ export const CHECKIN_ITEMS = Object.freeze([
     hintKey: 'checkin.items.c4Hint',
     scale: ANSWER_SCALE,
     reverseCoded: true,
+    status: QUESTION_PENDING,
   }),
   Object.freeze({
     column: 'mood',
     textKey: 'checkin.items.mood',
     scale: MOOD_SCALE,
     reverseCoded: false,
+    status: QUESTION_PENDING,
   }),
   Object.freeze({
     column: 'stress',
     textKey: 'checkin.items.stress',
     scale: STRESS_SCALE,
     reverseCoded: false,
+    status: QUESTION_PENDING,
   }),
 ]);
 
@@ -64,8 +80,11 @@ export const CHECKIN_ITEMS = Object.freeze([
  */
 export const DOING_WELL_MIN = 4;
 
-/** The stepper's stages, in order (the panel asked for a labeled stepper). */
-export const STAGES = Object.freeze(['feeling', 'concerns', 'safety', 'note']);
+/**
+ * The stepper's stages, in order (the panel asked for a labeled stepper). Dec 2026 Phase 3: Review
+ * is last on both paths: every answer with an Edit button, and Save.
+ */
+export const STAGES = Object.freeze(['feeling', 'concerns', 'safety', 'note', 'review']);
 
 const step = (stage, column) => Object.freeze(column ? { stage, column } : { stage });
 const FULL_PATH = Object.freeze([
@@ -77,8 +96,9 @@ const FULL_PATH = Object.freeze([
   step('concerns', 'stress'),
   step('safety'),
   step('note'),
+  step('review'),
 ]);
-const DOING_WELL_PATH = Object.freeze([step('feeling', 'mood'), step('note')]);
+const DOING_WELL_PATH = Object.freeze([step('feeling', 'mood'), step('note'), step('review')]);
 
 /** True once the opening answer says the student is doing well. */
 export function isDoingWell(answers) {
@@ -105,6 +125,11 @@ export function storedValue(item, tapped) {
 /** The answer the student tapped, recovered from a stored value. Used by the trends view (D-09). */
 export function tappedValue(item, stored) {
   return item.reverseCoded ? 6 - stored : stored;
+}
+
+/** The questions build:pilot refuses: any the guidance office has not approved. */
+export function unapprovedItems(items = CHECKIN_ITEMS) {
+  return items.filter((i) => i.status !== QUESTION_APPROVED);
 }
 
 export function itemFor(column) {

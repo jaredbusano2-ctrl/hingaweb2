@@ -1396,3 +1396,47 @@ reload locks the journal, and asked for the "1 characters left" fix.
     pages mean signed out, so both tests now accept either.
   - The app was not changed. Moving home before signing out would make it always the home page;
     that waits for the user's OK.
+
+## Dec 2026 Phase 3: a review step before saving, and a status on each check-in question (branch dec2026-manuscript-update, 2026-12-12)
+
+Source: the user's December 2026 plan, Phase 3 and decision 2 (keep the draft wording; each
+question gets `status: "pending_guidance_approval"`; production builds keep refusing provisional
+items; the office reviews on 16 December).
+
+- **Review before saving.** Both paths now end on a Review step, the stepper's last stage, and
+  "Save check-in" is only there. The note step leads on with Next.
+  - It lists each question on the student's path with the answer as they tapped it (C4 shows
+    "Very much", not the stored 1), then the note ("No note" when blank). "Not answered" marks a
+    skipped question, and Save stays disabled with the usual line until all are answered.
+  - Each row has an Edit button, read as "Edit question 2" or "Edit your note". It is a button
+    styled as a link, not a link, because it changes the step on the same page, not the address.
+  - After Edit, the forward button reads "Back to review" once every question on the path is
+    answered. If the changed answer adds questions (the first answer from "Good" to "Low"), Next
+    walks through them, and "Back to review" shows when the last one is answered.
+  - The safety step has no answer, so it has no row. The safety items stay below every step, the
+    review included: ticking one opens the crisis screen at once, and "Back to my check-in"
+    returns to the same step with the item ticked.
+  - Everything stays in page memory, as before; the draft also remembers that Edit was chosen
+    (`fromReview`), so a trip to the crisis screen keeps it.
+- **A status on each question (decision 2).** The six questions in
+  `src/config/checkin-items.js` have `status: 'pending_guidance_approval'` (`QUESTION_PENDING`);
+  the wording is unchanged. `scripts/check-placeholders.js --strict` (build:pilot) now also
+  refuses any question whose status is not `'approved'`, besides `CHECKIN_ITEMS_STATUS` not
+  being `'final'`, so a production build still refuses the draft items. A question with no
+  status is refused too.
+- **For the office (16 December).** `docs/checkin-questions-for-review.md` is the table the plan
+  asked for: step, question key, current wording, status. `node scripts/branching-map.js` writes
+  it together with `docs/branching.md` (which now shows the review screen), and drift tests keep
+  both in step with the app. After the office approves a question, set its status to
+  `'approved'` and re-run the script. The review screen's own wording is draft copy too; the map
+  adds it as question 5 for the office.
+- The Bisaya and Tagalog check-in drafts have no review keys. /check-in has no language switch,
+  and `t()` shows English for a missing key.
+- **Checks (2026-12-12):**
+  - verify 443/443 (lint, check:copy, check:colours, build, check:bundle);
+  - `node scripts/check-placeholders.js --strict` still refuses, and now names all six questions
+    (`pending_guidance_approval`);
+  - e2e (the phases that go through a check-in, each on a fresh database): phase-05 8 passed (the
+    new review test included, with its axe check), phase-06 6, phase-07 4, phase-08 10,
+    suggestions 5;
+  - no database change in this phase (test:db is unchanged).

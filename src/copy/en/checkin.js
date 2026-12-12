@@ -15,7 +15,13 @@ export const checkinCopy = {
   },
   // Phase 13 · Rizalian Wellness Check (2.1.3.11; DRAFT wording for the 2026-12-16 review).
   stepsLabel: 'Check-in steps',
-  stages: { feeling: 'Feeling', concerns: 'Concerns', safety: 'Safety', note: 'Note' },
+  stages: {
+    feeling: 'Feeling',
+    concerns: 'Concerns',
+    safety: 'Safety',
+    note: 'Note',
+    review: 'Review',
+  },
   concernsHint: 'What is taking up the most space for you right now?',
   doingWell: {
     title: 'Glad you are doing well.',
@@ -38,6 +44,19 @@ export const checkinCopy = {
     loadErrorHelp: 'If you need help now, open Where to get help.',
     helpLink: 'Where to get help',
     empty: 'If you need help now, the hotlines are on Where to get help.',
+  },
+  // Dec 2026 Phase 3: the review step before saving (draft wording for the guidance office).
+  // "Edit" plus the hidden words read as "Edit question 2" or "Edit your note".
+  review: {
+    title: 'Check your answers before you save',
+    body: 'Only you can see this. To change an answer, choose Edit. Your answers are not saved until you choose Save check-in.',
+    notAnswered: 'Not answered',
+    note: 'Your note',
+    noNote: 'No note',
+    edit: 'Edit',
+    editQuestion: 'question {n}',
+    editNote: 'your note',
+    back: 'Back to review',
   },
   required: 'Answer questions 1 to 6 to save. The note is optional.',
   progress: '{answered} of {total} answered', // ui-students item 7; Phase 13: 1 or 6 questions

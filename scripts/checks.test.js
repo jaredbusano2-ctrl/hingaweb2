@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { findViolations } from './check-copy.js';
 import { scanFile } from './check-colour-words.js';
-import { PLACEHOLDER } from './check-placeholders.js';
+import { PLACEHOLDER, checkinItemProblems } from './check-placeholders.js';
+import * as checkinItems from '../src/config/checkin-items.js';
 
 describe('check-copy', () => {
   it('flags diagnostic and scoring words in student copy', () => {
@@ -12,7 +13,9 @@ describe('check-copy', () => {
     expect(findViolations({ staff: { queue: { a: 'P1 requests first' } } }, [])).toEqual([]);
   });
   it('treats guidance.* (Phase 08 dashboard) as staff copy, but still bans diagnostic words there', () => {
-    expect(findViolations({ guidance: { queue: { a: 'P1 first; For Review; score S' } } }, [])).toEqual([]);
+    expect(
+      findViolations({ guidance: { queue: { a: 'P1 first; For Review; score S' } } }, []),
+    ).toEqual([]);
     expect(findViolations({ guidance: { a: 'possible depression' } }, [])).toHaveLength(1);
     expect(findViolations({ guidancex: { a: 'P1 first' } }, [])).toHaveLength(1);
   });
@@ -44,5 +47,47 @@ describe('check-placeholders', () => {
   it('matches the three owners only', () => {
     const s = '[[GUIDANCE:hotline_1]] [[TEAM:CEB:assent.title]] [[SCHOOL:it]] [[OTHER:x]]';
     expect([...s.matchAll(PLACEHOLDER)].map((m) => m[1])).toEqual(['GUIDANCE', 'TEAM', 'SCHOOL']);
+  });
+});
+
+describe('check-placeholders --strict: the check-in questions (Dec 2026 Phase 3)', () => {
+  const q = (column, status) => (status === undefined ? { column } : { column, status });
+
+  it('refuses any question the guidance office has not approved, or that has no status', () => {
+    expect(
+      checkinItemProblems({
+        CHECKIN_ITEMS_STATUS: 'final',
+        CHECKIN_ITEMS: [q('c1', 'approved'), q('c2', 'pending_guidance_approval'), q('c3')],
+      }),
+    ).toEqual([
+      'checkin-items.js: 2 question(s) not approved by the guidance office (c2: pending_guidance_approval, c3: no status)',
+    ]);
+  });
+
+  it('still refuses a form that is not final, and a form with no questions', () => {
+    expect(
+      checkinItemProblems({
+        CHECKIN_ITEMS_STATUS: 'provisional',
+        CHECKIN_ITEMS: [q('c1', 'approved')],
+      }),
+    ).toEqual(["checkin-items.js CHECKIN_ITEMS_STATUS is not 'final' (co-design not applied)"]);
+    expect(checkinItemProblems({ CHECKIN_ITEMS_STATUS: 'final', CHECKIN_ITEMS: [] })).toEqual([
+      'checkin-items.js has no questions',
+    ]);
+  });
+
+  it('passes only a final form whose questions are all approved', () => {
+    expect(
+      checkinItemProblems({
+        CHECKIN_ITEMS_STATUS: 'final',
+        CHECKIN_ITEMS: [q('c1', 'approved'), q('mood', 'approved')],
+      }),
+    ).toEqual([]);
+  });
+
+  it('names every question that is still waiting in the real config', () => {
+    const waiting = checkinItems.unapprovedItems();
+    const problems = checkinItemProblems(checkinItems).join('\n');
+    for (const i of waiting) expect(problems).toContain(`${i.column}: ${i.status}`);
   });
 });

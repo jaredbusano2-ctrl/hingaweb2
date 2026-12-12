@@ -13,8 +13,8 @@ export const OKAY_ANSWERS = Object.freeze({
 /**
  * Phase 13: answers the check-in one screen at a time, as a student does. Each question screen gets
  * the label given for its column (its radiogroup is labelled by `${column}-legend`), so the screen
- * order lives only in checkinSteps(). The safety step has no question and is passed with Next.
- * Stops on the note and Save step.
+ * order lives only in checkinSteps(). The safety step and the note are passed with Next.
+ * Stops on the review step, where Save is (Dec 2026 Phase 3).
  */
 export async function answerCheckin(user, answers = OKAY_ANSWERS) {
   for (let screens = 0; screens < 10; screens += 1) {

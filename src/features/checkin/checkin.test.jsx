@@ -9,6 +9,8 @@ import { Route } from 'react-router';
 import { renderWithAuth, fakeAuth, STUDENT_T2 } from '../../test/renderWithAuth.jsx';
 import { createMockSupabase, queryResult } from '../../test/mockSupabase.js';
 import { OKAY_ANSWERS, answerCheckin } from '../../test/answerCheckin.js';
+import { checkinSteps } from '../../config/checkin-items.js';
+import { checkinCopy } from '../../copy/en/checkin.js';
 
 const mock = vi.hoisted(() => ({ client: null }));
 vi.mock('../../lib/supabase.js', () => ({
@@ -17,7 +19,7 @@ vi.mock('../../lib/supabase.js', () => ({
   },
 }));
 const { CheckInPage } = await import('./CheckInPage.jsx');
-const { clearDraft } = await import('./checkinDraft.js');
+const { clearDraft, saveDraft } = await import('./checkinDraft.js');
 const { resetCrisisReport } = await import('../crisis/crisisReport.js');
 
 const UID = '11111111-1111-1111-1111-111111111111';
@@ -72,7 +74,7 @@ function RequestProbe() {
 }
 
 // One question per screen (ui-interactive Part 2; Phase 13 order: mood, the concerns, coping,
-// stress, the safety step, then the note and Save).
+// stress, the safety step, the note, then (Dec 2026 Phase 3) the review and Save).
 const answerAll = (user, answers = OKAY_ANSWERS) => answerCheckin(user, answers);
 const next = (user) => user.click(screen.getByRole('button', { name: 'Next' }));
 const back = (user) => user.click(screen.getByRole('button', { name: 'Back' }));
@@ -83,7 +85,7 @@ beforeEach(() => {
 });
 
 describe('CheckInPage (Fig 11; 2.1.5.1.3)', () => {
-  it('asks mood first, then the concerns, coping, stress, a safety step, the note, and shows the explicit crisis items', async () => {
+  it('asks mood first, then the concerns, coping, stress, a safety step, the note, the review, and shows the explicit crisis items', async () => {
     setupClient();
     renderPage();
     expect(
@@ -126,6 +128,11 @@ describe('CheckInPage (Fig 11; 2.1.5.1.3)', () => {
     expect(
       screen.getByText('This is stored as you write it. Nothing reads it or analyses it.'),
     ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save check-in' })).not.toBeInTheDocument();
+    await next(user);
+    expect(
+      screen.getByRole('heading', { name: 'Check your answers before you save' }),
+    ).toHaveFocus();
     expect(await screen.findByLabelText('[[GUIDANCE:crisis_item_1]]')).not.toBeChecked();
     expect(queries.crisis_items[0].calls).toEqual([
       ['select', 'id, label'],
@@ -138,14 +145,15 @@ describe('CheckInPage (Fig 11; 2.1.5.1.3)', () => {
     setupClient();
     const user = userEvent.setup();
     renderPage();
-    // Skip to the last step without answering (6 questions, then the safety step): Save is there
-    // but disabled.
-    for (let i = 0; i < 7; i += 1) await next(user);
+    // Skip to the review without answering (6 questions, the safety step, the note): Save is there
+    // but disabled, and the review says which are not answered.
+    for (let i = 0; i < 8; i += 1) await next(user);
     expect(screen.getByRole('button', { name: 'Save check-in' })).toBeDisabled();
     expect(
       screen.getByText('Answer questions 1 to 6 to save. The note is optional.'),
     ).toBeInTheDocument();
-    for (let i = 0; i < 7; i += 1) await back(user);
+    expect(screen.getAllByText('Not answered')).toHaveLength(6);
+    for (let i = 0; i < 8; i += 1) await back(user);
     await answerAll(user);
     expect(screen.getByRole('button', { name: 'Save check-in' })).toBeEnabled();
   });
@@ -178,7 +186,9 @@ describe('CheckInPage (Fig 11; 2.1.5.1.3)', () => {
     const user = userEvent.setup();
     renderPage();
     await answerAll(user);
+    await back(user); // the note
     await user.type(screen.getByLabelText('Optional note'), '  my own words  ');
+    await next(user); // the review
     await user.click(screen.getByRole('button', { name: 'Save check-in' }));
     await screen.findByRole('heading', { name: 'Your check-in is saved' });
     expect(queries.checkins[0].calls[0][1].note).toBe('  my own words  ');
@@ -196,6 +206,7 @@ describe('CheckInPage (Fig 11; 2.1.5.1.3)', () => {
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText('Your check-in is saved')).not.toBeInTheDocument();
+    await back(user); // the note
     await back(user); // the safety step
     await back(user); // stress
     expect(screen.getByRole('radio', { name: 'A little' })).toHaveAttribute('aria-checked', 'true');
@@ -336,11 +347,11 @@ describe('Rizalian Wellness Check branching (Phase 13; 2.1.3.11)', () => {
       .getAllByRole('listitem')
       .map((li) => li.textContent.replace(/^\d/, ''));
 
-  it('shows a labeled stepper: Feeling, Concerns, Safety, Note, with the current stage marked', async () => {
+  it('shows a labeled stepper: Feeling, Concerns, Safety, Note, Review, with the current stage marked', async () => {
     setupClient();
     const user = userEvent.setup();
     renderPage();
-    expect(stages()).toEqual(['Feeling', 'Concerns', 'Safety', 'Note']);
+    expect(stages()).toEqual(['Feeling', 'Concerns', 'Safety', 'Note', 'Review']);
     const current = () =>
       within(screen.getByRole('list', { name: 'Check-in steps' }))
         .getAllByRole('listitem')
@@ -357,11 +368,12 @@ describe('Rizalian Wellness Check branching (Phase 13; 2.1.3.11)', () => {
     const user = userEvent.setup();
     renderPage();
     await user.click(within(screen.getByRole('radiogroup')).getByRole('radio', { name: 'Good' }));
-    expect(stages()).toEqual(['Feeling', 'Note']);
+    expect(stages()).toEqual(['Feeling', 'Note', 'Review']);
     expect(screen.getByText('1 of 1 answered')).toHaveAttribute('role', 'status');
     await next(user);
     expect(screen.getByRole('heading', { name: 'Glad you are doing well.' })).toHaveFocus();
     expect(screen.getByLabelText('Optional note')).toBeInTheDocument();
+    await next(user); // the review
     await user.click(screen.getByRole('button', { name: 'Save check-in' }));
     expect(
       await screen.findByRole('heading', { name: 'Your check-in is saved' }),
@@ -379,12 +391,13 @@ describe('Rizalian Wellness Check branching (Phase 13; 2.1.3.11)', () => {
     setupClient();
     const user = userEvent.setup();
     renderPage();
-    await answerAll(user); // full path, now on the note
-    for (let i = 0; i < 7; i += 1) await back(user); // back to mood
+    await answerAll(user); // full path, now on the review
+    for (let i = 0; i < 8; i += 1) await back(user); // back to mood
     await user.click(
       within(screen.getByRole('radiogroup')).getByRole('radio', { name: 'Very good' }),
     );
-    await next(user);
+    await next(user); // the note
+    await next(user); // the review
     await user.click(screen.getByRole('button', { name: 'Save check-in' }));
     await screen.findByRole('heading', { name: 'Your check-in is saved' });
     expect(queries.checkins[0].calls[0][1]).toEqual({ student_id: UID, note: null, mood: 5 });
@@ -402,5 +415,128 @@ describe('Rizalian Wellness Check branching (Phase 13; 2.1.3.11)', () => {
       ['c1', 'c2', 'c3', 'c4', 'mood', 'note', 'stress', 'student_id'].sort(),
     );
     expect(queries.checkins[0].calls[0][1].mood).toBe(2);
+  });
+});
+
+describe('Review before saving (Dec 2026 Phase 3)', () => {
+  const reviewHeading = () =>
+    screen.getByRole('heading', { name: 'Check your answers before you save' });
+  // Each review row: the question (or "Your note") and what the student chose, as shown.
+  const rows = () =>
+    screen
+      .getAllByRole('term')
+      .map((term) => [term.textContent, term.nextElementSibling.firstChild.textContent]);
+
+  it('lists each answer as tapped and the note, each with an Edit button; Save is only here', async () => {
+    setupClient();
+    const user = userEvent.setup();
+    renderPage();
+    await answerAll(user);
+    expect(reviewHeading()).toHaveFocus();
+    expect(rows()).toEqual([
+      ['1. How are you feeling?', 'Okay'],
+      ['2. School work and academic pressure has been affecting me.', 'Not at all'],
+      ['3. Things at home, family, or money have been affecting me.', 'Not at all'],
+      ['4. Worries about graduating, college, or my future have been affecting me.', 'Not at all'],
+      // C4 as tapped ("Very much"), not the stored value (1)
+      ['5. I have been able to manage what I am carrying.', 'Very much'],
+      ['6. How stressed have you felt today?', 'A little'],
+      ['Your note', 'No note'],
+    ]);
+    for (let n = 1; n <= 6; n += 1) {
+      expect(screen.getByRole('button', { name: `Edit question ${n}` })).toBeInTheDocument();
+    }
+    expect(screen.getByRole('button', { name: 'Edit your note' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save check-in' })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument();
+    expect(queries.checkins).toHaveLength(0); // nothing is written until Save
+  });
+
+  it('Edit opens that step, "Back to review" returns, and Save writes the changed answers', async () => {
+    setupClient();
+    const user = userEvent.setup();
+    renderPage();
+    await answerAll(user);
+    await user.click(screen.getByRole('button', { name: 'Edit question 3' }));
+    const group = screen.getByRole('radiogroup');
+    expect(group).toHaveAttribute('aria-labelledby', 'c2-legend');
+    await user.click(within(group).getByRole('radio', { name: 'Quite a lot' }));
+    // Every question is still answered, so the way on is straight back to the review.
+    expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Back to review' }));
+    expect(reviewHeading()).toHaveFocus();
+    expect(rows()[2]).toEqual([
+      '3. Things at home, family, or money have been affecting me.',
+      'Quite a lot',
+    ]);
+    await user.click(screen.getByRole('button', { name: 'Edit your note' }));
+    await user.type(screen.getByLabelText('Optional note'), 'mine');
+    await user.click(screen.getByRole('button', { name: 'Back to review' }));
+    expect(rows()[6]).toEqual(['Your note', 'mine']);
+    await user.click(screen.getByRole('button', { name: 'Save check-in' }));
+    await screen.findByRole('heading', { name: 'Your check-in is saved' });
+    expect(queries.checkins[0].calls[0][1]).toMatchObject({ c2: 4, note: 'mine' });
+  });
+
+  it('a first answer changed from the review that adds questions walks through them first', async () => {
+    setupClient();
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(within(screen.getByRole('radiogroup')).getByRole('radio', { name: 'Good' }));
+    await next(user); // the note
+    await next(user); // the review
+    expect(rows()).toEqual([
+      ['1. How are you feeling?', 'Good'],
+      ['Your note', 'No note'],
+    ]);
+    await user.click(screen.getByRole('button', { name: 'Edit question 1' }));
+    await user.click(within(screen.getByRole('radiogroup')).getByRole('radio', { name: 'Low' }));
+    // Five more questions now: Next goes through them, and "Back to review" waits until all of
+    // them are answered.
+    expect(screen.queryByRole('button', { name: 'Back to review' })).not.toBeInTheDocument();
+    for (const column of ['c1', 'c2', 'c3', 'c4', 'stress']) {
+      await next(user);
+      await user.click(
+        within(screen.getByRole('radiogroup')).getByRole('radio', { name: OKAY_ANSWERS[column] }),
+      );
+    }
+    await user.click(screen.getByRole('button', { name: 'Back to review' }));
+    expect(rows()).toHaveLength(7);
+    expect(rows()[0]).toEqual(['1. How are you feeling?', 'Low']);
+    expect(screen.getByRole('button', { name: 'Save check-in' })).toBeEnabled();
+  });
+});
+
+describe('Crisis items open the hotline screen at once from every step (Dec 2026 Phase 3)', () => {
+  const OKAY = { mood: 3, c1: 1, c2: 1, c3: 1, c4: 5, stress: 2 };
+  const DOING_WELL = { mood: 4 };
+  const cases = [
+    ...checkinSteps(OKAY).map((s, i) => ['the longer path', OKAY, i, s.stage]),
+    ...checkinSteps(DOING_WELL).map((s, i) => ['the doing-well path', DOING_WELL, i, s.stage]),
+  ];
+
+  it('covers every step of both paths, the review included', () => {
+    expect(cases.map((c) => c[3])).toEqual([
+      ...['feeling', 'concerns', 'concerns', 'concerns', 'concerns', 'concerns'],
+      ...['safety', 'note', 'review'],
+      ...['feeling', 'note', 'review'],
+    ]);
+  });
+
+  it.each(cases)('%s, step %i (%s)', async (_path, answers, step, stage) => {
+    setupClient();
+    saveDraft(UID, { answers, note: '', ticked: [], step });
+    const user = userEvent.setup();
+    renderPage();
+    const current = within(screen.getByRole('list', { name: 'Check-in steps' }))
+      .getAllByRole('listitem')
+      .find((li) => li.getAttribute('aria-current') === 'step');
+    expect(current.textContent).toMatch(new RegExp(`${checkinCopy.stages[stage]}$`));
+    await user.click(await screen.findByLabelText('[[GUIDANCE:crisis_item_1]]'));
+    expect(screen.getByTestId('location')).toHaveTextContent('/crisis');
+    await waitFor(() => expect(queries.crisis_events).toHaveLength(1));
+    expect(queries.crisis_events[0].calls).toEqual([
+      ['insert', { student_id: UID, trigger_item_id: ITEMS[0].id }],
+    ]);
   });
 });

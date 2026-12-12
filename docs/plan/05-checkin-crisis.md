@@ -1,6 +1,6 @@
 # HingaWeb Implementation Plan — 05 · Private Check-in, Prompt, and Crisis Screen
 
-> **Changed since this plan (December 2026; details in `docs/questions.md`, from "Phase 11").** Phase 13: the check-in follows the Rizalian Wellness Check (mood first; "doing well" saves mood only), with draft crisis items for the three KII Round 3 concerns and a required protocol step. Phase 12: notes are read back only in My Journal. Phase 15: notes are at most 1000 characters.
+> **Changed since this plan (December 2026; details in `docs/questions.md`, from "Phase 11").** Phase 13: the check-in follows the Rizalian Wellness Check (mood first; "doing well" saves mood only), with draft crisis items for the three KII Round 3 concerns and a required protocol step. Phase 12: notes are read back only in My Journal. Phase 15: notes are at most 1000 characters. Dec 2026 Phase 3: both paths end on a review step (each answer with an Edit button, and Save), and each question has a review status; build:pilot refuses any question not approved.
 
 > Upload order: `00` (v1.3), `01`, `02`, `03`, `04`, then this file. Phase 04 acceptance must have passed.
 > Every file in this phase is given **in full**, except `supabase/config.toml`, where you **append** the block shown. Create or replace each file with exactly this content.

@@ -54,6 +54,9 @@ test.describe('Phase 05 · check-in, prompt, crisis (Figs 11, 15, 18)', () => {
     await page.getByRole('button', { name: 'Next' }).click();
     await expect(page.getByRole('heading', { name: 'Glad you are doing well.' })).toBeVisible();
     await expect(page.getByLabel(SELF_HARM)).toBeVisible(); // safety items stay on every step
+    await page.getByRole('button', { name: 'Next' }).click(); // the review (Dec 2026 Phase 3)
+    await expect(steps).toContainText('Review');
+    await expect(page.getByRole('button', { name: 'Edit question 1' })).toBeVisible();
     let evaluated = false;
     page.on('request', (r) => {
       if (r.url().includes('/functions/v1/evaluate-checkin')) evaluated = true;
@@ -137,6 +140,45 @@ test.describe('Phase 05 · check-in, prompt, crisis (Figs 11, 15, 18)', () => {
     expect(results.violations).toEqual([]);
     await page.getByRole('link', { name: 'Back to my check-in' }).click();
     await expect(page.getByLabel(SELF_HARM)).toBeChecked();
+  });
+
+  test('the review before Save lists every answer with Edit, and a crisis item there opens help at once (Dec 2026 Phase 3)', async ({
+    page,
+  }) => {
+    await studentLogin(page, 'student.full@example.test');
+    await answerCheckin(page, OKAY_ANSWERS);
+    const review = page.getByRole('heading', { name: 'Check your answers before you save' });
+    await expect(review).toBeVisible();
+    for (let n = 1; n <= 6; n += 1)
+      await expect(page.getByRole('button', { name: `Edit question ${n}` })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Edit your note' })).toBeVisible();
+    const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+    expect(results.violations).toEqual([]);
+
+    // Edit opens the question; "Back to review" returns with the new answer.
+    await page.getByRole('button', { name: 'Edit question 2' }).click();
+    await page
+      .getByRole('radiogroup')
+      .getByRole('radio', { name: 'A little', exact: true })
+      .click();
+    await page.getByRole('button', { name: 'Back to review' }).click();
+    await expect(review).toBeVisible();
+    await expect(page.getByRole('definition').nth(1)).toContainText('A little');
+
+    // The safety items are on the review too: ticking one opens help at once.
+    const raised = page.waitForResponse(
+      (r) => r.url().includes('/rest/v1/crisis_events') && r.request().method() === 'POST',
+    );
+    await page.getByLabel(SELF_HARM).click();
+    await expect(page).toHaveURL(/\/crisis$/);
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Help is available right now' }),
+    ).toBeVisible();
+    expect((await raised).status()).toBe(201);
+    await page.getByRole('link', { name: 'Back to my check-in' }).click();
+    await expect(review).toBeVisible(); // back on the review, answers kept
+    await expect(page.getByLabel(SELF_HARM)).toBeChecked();
+    await expect(page.getByRole('button', { name: 'Save check-in' })).toBeEnabled();
   });
 
   test('offline: hotlines still show and the event is sent when the network returns', async ({

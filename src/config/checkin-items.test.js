@@ -3,11 +3,15 @@ import {
   CHECKIN_ITEMS,
   CHECKIN_ITEMS_STATUS,
   DOING_WELL_MIN,
+  QUESTION_APPROVED,
+  QUESTION_PENDING,
+  STAGES,
   checkinSteps,
   isDoingWell,
   savedColumns,
   storedValue,
   tappedValue,
+  unapprovedItems,
 } from './checkin-items.js';
 import { checkinCopy } from '../copy/en/checkin.js';
 
@@ -36,18 +40,44 @@ describe('check-in items (00 Section 6.3; D-08, D-09)', () => {
   });
 });
 
+describe('a review status on each question (Dec 2026 Phase 3, decision 2)', () => {
+  it('uses the two statuses, pending_guidance_approval until the office approves', () => {
+    expect(QUESTION_PENDING).toBe('pending_guidance_approval');
+    expect(QUESTION_APPROVED).toBe('approved');
+    // Each question has one of the two (the test accepts both, as for CHECKIN_ITEMS_STATUS).
+    for (const i of CHECKIN_ITEMS)
+      expect([QUESTION_PENDING, QUESTION_APPROVED]).toContain(i.status);
+  });
+
+  it('unapprovedItems() is every question not yet approved, and nothing else', () => {
+    expect(unapprovedItems()).toEqual(CHECKIN_ITEMS.filter((i) => i.status !== QUESTION_APPROVED));
+    const approved = { column: 'c1', status: QUESTION_APPROVED };
+    const pending = { column: 'c2', status: QUESTION_PENDING };
+    const none = { column: 'c3' };
+    expect(unapprovedItems([approved, pending, none])).toEqual([pending, none]);
+  });
+});
+
 describe('Rizalian Wellness Check branching (Phase 13; provisional)', () => {
   const path = (answers) => checkinSteps(answers).map((s) => s.column ?? s.stage);
 
   it('asks mood first; until it is answered the full path shows', () => {
-    expect(path({})).toEqual(['mood', 'c1', 'c2', 'c3', 'c4', 'stress', 'safety', 'note']);
+    expect(path({})).toEqual([
+      ...['mood', 'c1', 'c2', 'c3', 'c4', 'stress'],
+      ...['safety', 'note', 'review'],
+    ]);
   });
 
-  it('"Good" or "Very good" is doing well: mood, then the note; only mood is saved', () => {
+  it('both paths end on the review step (Dec 2026 Phase 3), the last stage', () => {
+    expect(STAGES.at(-1)).toBe('review');
+    for (const mood of [undefined, 1, 3, 4, 5]) expect(path({ mood }).at(-1)).toBe('review');
+  });
+
+  it('"Good" or "Very good" is doing well: mood, the note, the review; only mood is saved', () => {
     expect(DOING_WELL_MIN).toBe(4);
     for (const mood of [4, 5]) {
       expect(isDoingWell({ mood })).toBe(true);
-      expect(path({ mood })).toEqual(['mood', 'note']);
+      expect(path({ mood })).toEqual(['mood', 'note', 'review']);
       expect(savedColumns({ mood, c1: 3, stress: 2 })).toEqual(['mood']);
     }
   });
@@ -64,6 +94,7 @@ describe('Rizalian Wellness Check branching (Phase 13; provisional)', () => {
         'concerns',
         'safety',
         'note',
+        'review',
       ]);
       expect(savedColumns({ mood })).toEqual(['mood', 'c1', 'c2', 'c3', 'c4', 'stress']);
     }

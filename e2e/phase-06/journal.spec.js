@@ -38,6 +38,7 @@ async function checkInWithNote(page, note) {
   await page.getByRole('radiogroup').getByRole('radio', { name: 'Good', exact: true }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByLabel('Optional note').fill(note);
+  await page.getByRole('button', { name: 'Next' }).click(); // the review (Dec 2026 Phase 3)
   await page.getByRole('button', { name: 'Save check-in' }).click();
   await expect(page.getByRole('heading', { name: 'Your check-in is saved' })).toBeVisible();
 }

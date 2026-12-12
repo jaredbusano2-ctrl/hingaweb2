@@ -3,6 +3,8 @@
 // Ticking a crisis item opens /crisis at once (no server wait) and sends the event in the background.
 // Phase 13: the Rizalian Wellness Check (2.1.3.11). Mood first; a student who is doing well gets an
 // encouraging message and the note, and only mood is saved (nothing scored). See docs/branching.md.
+// Dec 2026 Phase 3: both paths end on a review step, the only one with Save. It lists every answer
+// with an Edit button. The safety items stay on it too, as on every step.
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import {
@@ -92,17 +94,20 @@ export function CheckInPage() {
   const answer = (column, value) => update({ answers: { ...draft.answers, [column]: value } });
   // One question per screen (ui-interactive Part 2). Phase 13: the screens come from the answers so
   // far (checkinSteps): mood, then either the note (doing well) or the concerns, coping, stress, a
-  // safety step, and the note. The last screen is always the note and Save. The step lives in the
-  // in-memory draft, so it survives a trip to /crisis and back. Moving on is always manual (Next).
+  // safety step, and the note. Dec 2026 Phase 3: the last screen is always the review and Save. The
+  // step lives in the in-memory draft, so it survives a trip to /crisis and back. Moving on is
+  // always manual (Next).
   const steps = checkinSteps(draft.answers);
-  const LAST = steps.length - 1; // the note + Save step
+  const LAST = steps.length - 1; // the review step, with Save
   const step = Math.min(Math.max(draft.step ?? 0, 0), LAST);
   const current = steps[step];
   const doingWell = isDoingWell(draft.answers);
-  const goTo = (to, dir) => {
+  // fromReview: the student chose Edit on the review step. It stays set while they move between
+  // steps, and clears once they are back on the review step.
+  const goTo = (to, dir, fromReview = false) => {
     moved.current = true;
     setDirection(dir);
-    update({ step: to });
+    update({ step: to, fromReview: fromReview && to !== LAST });
   };
   useEffect(() => {
     if (!moved.current) return;
@@ -112,6 +117,9 @@ export function CheckInPage() {
   }, [step]);
   const columns = savedColumns(draft.answers);
   const complete = columns.every((c) => draft.answers[c] != null);
+  // After Edit, the way on is straight back to the review once every question on this path is
+  // answered. A changed first answer can add questions ("Good" to "Low"): Next walks through them.
+  const backToReview = draft.fromReview && complete && step < LAST;
   // Only this path's questions count (not the note, not the safety items). No other number is shown.
   const progress = t('checkin.progress', {
     answered: columns.filter((c) => draft.answers[c] != null).length,
@@ -268,6 +276,14 @@ export function CheckInPage() {
             </h2>
             <p className="text-base text-ink-muted">{t('checkin.safetyStep.body')}</p>
           </Card>
+        ) : current.stage === 'review' ? (
+          <ReviewCard
+            steps={steps}
+            answers={draft.answers}
+            note={draft.note}
+            headingRef={stepHeading}
+            onEdit={(to) => goTo(to, 'back', true)}
+          />
         ) : (
           <Card>
             {doingWell && (
@@ -345,7 +361,7 @@ export function CheckInPage() {
               variant="outline"
               size="lg"
               className="shrink-0"
-              onClick={() => goTo(step - 1, 'back')}
+              onClick={() => goTo(step - 1, 'back', draft.fromReview)}
               iconLeft={<ArrowLeft aria-hidden="true" className="size-5" />}
             >
               {t('checkin.back')}
@@ -355,11 +371,20 @@ export function CheckInPage() {
           <p role="status" className="text-[14px] font-semibold text-ink">
             {progress}
           </p>
-          {step < LAST ? (
+          {backToReview ? (
             <Button
               size="lg"
               className="shrink-0"
-              onClick={() => goTo(step + 1, 'next')}
+              onClick={() => goTo(LAST, 'next')}
+              iconRight={<ArrowRight aria-hidden="true" className="size-5" />}
+            >
+              {t('checkin.review.back')}
+            </Button>
+          ) : step < LAST ? (
+            <Button
+              size="lg"
+              className="shrink-0"
+              onClick={() => goTo(step + 1, 'next', draft.fromReview)}
               iconRight={<ArrowRight aria-hidden="true" className="size-5" />}
             >
               {t('checkin.next')}
@@ -428,6 +453,89 @@ function Stepper({ steps, step }) {
           {t('checkin.stepOf', { n, total: questions.length })}
         </p>
       )}
+    </div>
+  );
+}
+
+/**
+ * Dec 2026 Phase 3 · the review step before Save: each question on this path with the answer as the
+ * student tapped it (never a stored or scored value), then the note. Each row has an Edit button
+ * that opens its step. It is a button, not a link: it changes the step on this page, not the
+ * address. The safety step has no answer, so it has no row; its items stay below this card.
+ */
+function ReviewCard({ steps, answers, note, headingRef, onEdit }) {
+  const questions = steps.filter((s) => s.column);
+  return (
+    <Card className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <h2
+          ref={headingRef}
+          tabIndex={-1}
+          data-route-focus=""
+          className="text-[20px] font-semibold text-ink"
+        >
+          {t('checkin.review.title')}
+        </h2>
+        <p className="text-base text-ink-muted">{t('checkin.review.body')}</p>
+      </div>
+      <dl className="flex flex-col divide-y divide-line border-y border-line">
+        {steps.map((s, i) => {
+          if (s.column) {
+            const item = itemFor(s.column);
+            const n = questions.indexOf(s) + 1;
+            const tapped = item.scale.find((o) => o.value === answers[s.column]);
+            return (
+              <ReviewRow
+                key={s.column}
+                term={`${n}. ${t(item.textKey)}`}
+                editLabel={t('checkin.review.editQuestion', { n })}
+                onEdit={() => onEdit(i)}
+              >
+                {tapped ? (
+                  tapped.label
+                ) : (
+                  <span className="font-normal text-ink-muted">
+                    {t('checkin.review.notAnswered')}
+                  </span>
+                )}
+              </ReviewRow>
+            );
+          }
+          if (s.stage !== 'note') return null;
+          return (
+            <ReviewRow
+              key="note"
+              term={t('checkin.review.note')}
+              editLabel={t('checkin.review.editNote')}
+              onEdit={() => onEdit(i)}
+            >
+              {note.trim() === '' ? (
+                <span className="font-normal text-ink-muted">{t('checkin.review.noNote')}</span>
+              ) : (
+                <span className="font-normal break-words whitespace-pre-wrap">{note}</span>
+              )}
+            </ReviewRow>
+          );
+        })}
+      </dl>
+    </Card>
+  );
+}
+
+function ReviewRow({ term, editLabel, onEdit, children }) {
+  return (
+    <div className="flex flex-col gap-1 py-3">
+      <dt className="text-[15px] text-ink-muted">{term}</dt>
+      <dd className="flex items-center justify-between gap-4">
+        <span className="min-w-0 text-base font-semibold text-ink">{children}</span>
+        <button
+          type="button"
+          onClick={onEdit}
+          className="inline-flex min-h-11 shrink-0 items-center rounded-control px-2 font-semibold text-ink underline"
+        >
+          {t('checkin.review.edit')} <span className="sr-only">{editLabel}</span>
+        </button>
+      </dd>
     </div>
   );
 }
