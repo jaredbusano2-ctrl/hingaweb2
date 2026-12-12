@@ -12,3 +12,8 @@ test-results/
 .staging-accounts.json
 *.log
 .DS_Store
+
+# Added by `vercel link` (D3). The example files stay in git.
+.vercel
+.env*
+!.env.example

@@ -1,0 +1,16 @@
+# Vercel CLI deploys upload this folder. Git-ignored files are NOT left out automatically, so every
+# secret or local-only file is listed here (deployment step D3). Never remove these lines.
+.env*
+.dev-totp.json
+.staging-accounts.json
+.vercel
+supabase/.temp
+supabase/.branches
+supabase/functions/.env
+
+# Rebuilt by Vercel, or not needed for the build.
+dist
+dev-dist
+playwright-report
+test-results
+*.log
