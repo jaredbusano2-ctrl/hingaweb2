@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
 import { totp } from '../../scripts/totp.js';
-import { answerCheckin } from '../helpers/checkin.js';
 import { clearInbox, latestCode } from '../helpers/auth.js';
 
 // Phase 10 · 2.1.6.1.1: core views reach first contentful paint within 3 s and become usable within
@@ -31,7 +30,7 @@ const PROFILE = {
 const RUNS = 5;
 const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
 
-/** ready(page, start): resolves when the view is usable; `start` is when the visit began. */
+/** ready(page): resolves when the view is usable. */
 async function measure(context, path, ready) {
   const fcps = [];
   const usable = [];
@@ -43,7 +42,7 @@ async function measure(context, path, ready) {
     await cdp.send('Network.emulateNetworkConditions', PROFILE);
     const start = Date.now();
     await page.goto(new URL(path, BASE).href, { waitUntil: 'commit' });
-    await ready(page, start);
+    await ready(page);
     usable.push(Date.now() - start);
     fcps.push(
       await page.evaluate(
@@ -81,18 +80,13 @@ test('Check-in and resource list (student)', async ({ context, page }) => {
     await page.getByRole('button', { name: 'Log in' }).click();
   }
   await page.waitForURL(/\/check-in$/, { timeout: 120_000 }); // the emailed code is typed by hand
-  // Dec 2026 decision 5: Save is on the review step only (Phase 3), so the check-in counts as usable
-  // when the review step's "Save check-in" shows, after each question is answered as a student
-  // would (nothing is saved). The time to the first question is logged too.
-  const firstQuestion = [];
-  const checkin = await measure(context, '/check-in', async (p, start) => {
-    await p.getByRole('radiogroup').first().waitFor();
-    firstQuestion.push(Date.now() - start);
-    await answerCheckin(p);
-    await p.getByRole('button', { name: 'Save check-in' }).waitFor();
-  });
-  console.log(`check-in: first question median ${median(firstQuestion)} ms`, firstQuestion);
-  report('check-in', checkin);
+  // Dec 2026 decision 5 (as revised on 12 December): the check-in counts as usable when its first
+  // screen is, i.e. the first question's answers show. ("Save check-in" is only on the review step,
+  // several screens later, since Phase 3.)
+  report(
+    'check-in',
+    await measure(context, '/check-in', (p) => p.getByRole('radiogroup').first().waitFor()),
+  );
   report(
     'resources',
     await measure(context, '/resources', (p) =>
