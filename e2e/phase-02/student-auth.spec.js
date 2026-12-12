@@ -26,6 +26,10 @@ test.describe('Phase 02 · student accounts', () => {
   test('routes each seed student by consent state', async ({ page }) => {
     await studentLogin(page, 'student.full@example.test');
     await expect(page).toHaveURL(/\/check-in$/);
+    const visited = [];
+    page.on('framenavigated', (frame) => {
+      if (frame === page.mainFrame()) visited.push(new URL(frame.url()).pathname);
+    });
     await page
       .getByRole('button', { name: 'Account' })
       .or(page.getByRole('button', { name: 'Menu' }))
@@ -37,9 +41,13 @@ test.describe('Phase 02 · student accounts', () => {
       .first()
       .click();
     // Wait for log out to finish (journal_lock(), then the sign-out; Dec 2026 Phase 2). Opening /login
-    // sooner would abandon it, and /login would send the still-signed-in student on. It ends on the
-    // home page, or on /login when this page's guard sees the sign-out first: both mean signed out.
-    await expect(page).toHaveURL(/\/(login)?$/);
+    // sooner would abandon it, and /login would send the still-signed-in student on. Decision 4: it
+    // always ends on the home page, with no detour through /login.
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'A private place to check in with yourself.' }),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
+    expect(visited).not.toContain('/login');
     await studentLogin(page, 'student.noparent@example.test');
     await expect(page).toHaveURL(/\/waiting-for-consent$/);
   });

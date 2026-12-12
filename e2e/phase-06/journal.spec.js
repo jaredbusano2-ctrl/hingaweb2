@@ -178,10 +178,18 @@ test.describe('Phase 12 · journal (Dec 2026: its own code)', () => {
       if (r.url().includes('/rest/v1/rpc/journal_lock')) order.push('journal_lock');
       if (r.url().includes('/auth/v1/logout')) order.push('logout');
     });
+    const visited = [];
+    page.on('framenavigated', (frame) => {
+      if (frame === page.mainFrame()) visited.push(new URL(frame.url()).pathname);
+    });
     await page.getByRole('button', { name: 'Account' }).click();
     await page.getByRole('menuitem', { name: 'Log out' }).click();
-    // Home, or /login when the journal page's guard sees the sign-out first: both mean signed out.
-    await expect(page).toHaveURL(/\/(login)?$/);
+    // Decision 4 (2026-12-12): always the home page, with no detour through /login.
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'A private place to check in with yourself.' }),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
+    expect(visited).not.toContain('/login');
     await expect.poll(() => order).toEqual(['journal_lock', 'logout']);
     const after = await readWith(key);
     expect(after.ok).toBe(false);

@@ -34,10 +34,8 @@ export function WaitingForConsentPage() {
     else setStillWaiting(true);
   };
 
-  const logOut = async () => {
-    await signOut();
-    navigate('/', { replace: true });
-  };
+  // Dec 2026 decision 4: journal_lock(), then the sign-out, then home (see AuthProvider signOut).
+  const logOut = () => signOut({ then: () => navigate('/', { replace: true }) });
 
   return (
     <Card className="mx-auto flex max-w-[640px] flex-col gap-4">

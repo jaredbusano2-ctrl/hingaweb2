@@ -31,10 +31,11 @@ export function StaffShell({ logoTo, navLabel, items, chip = null, accountLabel,
 
   useIdleTimeout({ timeoutMs: STAFF_IDLE_TIMEOUT_MS, onTimeout, enabled: !expired });
 
+  // Dec 2026 decision 4: the sign-out and the move to the staff sign-in happen together (see
+  // AuthProvider signOut), so this screen's guard never acts on the sign-out first.
   const manualSignOut = async () => {
     clearLastActivity();
-    await signOut();
-    navigate('/staff/login', { replace: true });
+    await signOut({ then: () => navigate('/staff/login', { replace: true }) });
   };
 
   if (expired) return <SessionTimeoutOverlay />;
