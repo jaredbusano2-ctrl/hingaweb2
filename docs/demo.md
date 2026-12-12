@@ -20,10 +20,13 @@ When `VITE_DEMO_CONTENT=true`, `src/config/site.js` and `src/content/directory.j
 values from `src/content/demo-content.js` instead of the `[[...]]` placeholders. The placeholders in
 those two files are not changed.
 
-- **The two hotlines are real public lines:** the NCMH Crisis Hotline and the 911 National
-  Emergency Hotline.
-- **Everything else is fictional:** made-up names, a made-up room, `000` phone numbers and
-  `example.org` emails. These values carry no "(sample)" label on screen.
+- **The hotlines are real public lines, labelled by network and never marked as samples:** the
+  NCMH Crisis Hotline once per number (1553, landline, toll-free nationwide; 0917 899 8727,
+  Globe/TM; 0919 057 1553, Smart/TNT), then the 911 National Emergency Hotline. Each number has
+  its own Call button.
+- **Everything else is fictional, and says so on screen:** the person's and the clinic's names,
+  the room, the hours, the `000` phone numbers and the `example.org` emails each end with a label
+  such as "(sample, not a real contact)" (decision of 13 December).
 - **Translations are not covered:** `src/copy/ceb.js` and `src/copy/tl.js` stay placeholders.
 
 ### Turn it on

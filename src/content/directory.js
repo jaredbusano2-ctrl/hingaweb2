@@ -13,25 +13,29 @@ const D = import.meta.env?.VITE_DEMO_CONTENT === 'true' ? DEMO_DIRECTORY : null;
  * 24/7 crisis hotlines. `dial` is digits only and becomes a tel: link.
  * `emergency: true` marks the line used in "If you are in immediate danger, call …".
  * Exactly one entry must have emergency: true.
+ * Demo mode replaces the whole list (one entry per NCMH network line, decision of 13 December).
  */
-export const HOTLINES = Object.freeze([
-  Object.freeze({
+const PLACEHOLDER_HOTLINES = [
+  {
     id: 'hotline_mental_health',
-    name: D?.hotline1.name ?? '[[GUIDANCE:hotline_1_name]]',
-    number: D?.hotline1.number ?? '[[GUIDANCE:hotline_1_number]]',
-    dial: D?.hotline1.dial ?? '[[GUIDANCE:hotline_1_dial_digits]]',
-    note: D?.hotline1.note ?? '[[GUIDANCE:hotline_1_short_description]]',
+    name: '[[GUIDANCE:hotline_1_name]]',
+    number: '[[GUIDANCE:hotline_1_number]]',
+    dial: '[[GUIDANCE:hotline_1_dial_digits]]',
+    note: '[[GUIDANCE:hotline_1_short_description]]',
     emergency: false,
-  }),
-  Object.freeze({
+  },
+  {
     id: 'hotline_emergency',
-    name: D?.hotline2.name ?? '[[GUIDANCE:hotline_2_name]]',
-    number: D?.hotline2.number ?? '[[GUIDANCE:hotline_2_number]]',
-    dial: D?.hotline2.dial ?? '[[GUIDANCE:hotline_2_dial_digits]]',
-    note: D?.hotline2.note ?? '[[GUIDANCE:hotline_2_short_description]]',
+    name: '[[GUIDANCE:hotline_2_name]]',
+    number: '[[GUIDANCE:hotline_2_number]]',
+    dial: '[[GUIDANCE:hotline_2_dial_digits]]',
+    note: '[[GUIDANCE:hotline_2_short_description]]',
     emergency: true,
-  }),
-]);
+  },
+];
+export const HOTLINES = Object.freeze(
+  (D?.hotlines ?? PLACEHOLDER_HOTLINES).map((h) => Object.freeze({ ...h })),
+);
 
 /** The RMC guidance office (referral target 1). */
 export const GUIDANCE_OFFICE = Object.freeze({
