@@ -141,6 +141,28 @@ export const guidanceCopy = {
     assignTag: 'Assign office tag',
     directory: 'Open partner directory',
     notFound: 'This request does not exist.',
+    // Dec 2026 Phase 5 (decision 4): the request's audit trail, oldest first. Only fixed values
+    // (the new status or the referral target), the staff name, and the time; never anything the
+    // student wrote.
+    timeline: {
+      title: 'Timeline',
+      lead: 'What staff did on this request, oldest first, from the audit trail. It never shows what the student wrote.',
+      by: '{name} · {time}',
+      someone: 'A staff member',
+      empty: 'No staff action is recorded yet.',
+      error: 'The timeline could not be loaded.',
+      retry: 'Try again',
+      actions: {
+        view_request: 'Opened the request',
+        state_change: 'Status set to {state}',
+        stateChanged: 'Status changed',
+        referral: 'Referred to {target}',
+        referralChanged: 'Referral recorded',
+        tag: 'Office tag assigned',
+        follow_up: 'Follow-up date changed',
+        contact_attempt: 'Contact attempt recorded',
+      },
+    },
   },
   tag: {
     back: 'Back to support request',

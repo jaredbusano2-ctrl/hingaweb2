@@ -434,13 +434,6 @@ enabled = true
 verify_jwt = true
 entrypoint = "./functions/evaluate-checkin/index.js"
 
-[functions.notify-crisis]
-enabled = true
-# Called by the Database Webhook, not by a signed-in user. The x-hingaweb-webhook-secret header
-# is checked instead (Phase 05).
-verify_jwt = false
-entrypoint = "./functions/notify-crisis/index.js"
-
 # ---- Phase 06 ----
 [functions.rank-resources]
 enabled = true

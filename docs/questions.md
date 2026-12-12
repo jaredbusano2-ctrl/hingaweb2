@@ -1501,3 +1501,70 @@ truth for Table 8 and the field sizes).
     suggestions 5 (its /resources test now finds the guides by the list's name);
   - the rounding tolerance came after that e2e run. It changes none of the 1,250 orders of the
     seed and demo guides (all 625 check-ins, with and without the demo guides), so the run stands.
+
+## Dec 2026 Phase 5: a timeline on each request, the SAW example, no crisis text message, settings listed (branch dec2026-manuscript-update, 2026-12-12)
+
+Source: the user's December 2026 plan, Phase 5, and decisions 4, 5 and 7.
+
+- **Request timeline (decision 4).** The request page (`RequestDetailPage.jsx`) now ends with
+  "Timeline", the request's audit trail, oldest first.
+  - Each entry says what was done, then the staff name and the time: "Opened the request",
+    "Status set to Reviewed", "Referred to IPBM (Institute of Psychiatric and Behavioral
+    Medicine)", "Contact attempt recorded", "Follow-up date changed", "Office tag assigned".
+  - The new status and the referral target come from `new_value` (fixed values only). Rows
+    written before `new_value` existed read "Status changed" or "Referral recorded".
+  - No student text: no note, name, section, adviser, or concern. The office tag's value is not in
+    the trail either, so the timeline only says a tag was assigned.
+  - It reads `staff_access_audit` with each row's staff name (`staff_accounts(display_name)`).
+    Staff could already read both (Table 19 RLS), so there is no migration, grant, or policy
+    change.
+  - Every open writes an audit row, so the views are listed too, this one included.
+  - It reloads after each save on the page (status, referral, contact attempt, follow-up), so a
+    change shows at once. If it cannot load, it says so and offers "Try again".
+  - An older test said the page never calls `from()`, to show that the note is read only through
+    `open_support_request()`. It now checks that the only table the page reads is the audit
+    trail, which keeps that point.
+- **SAW example.** `saw.test.js`: (4,5,2,3) scores 4.0496 and is P1, with and without the gray
+  zone (4(0.2616) + 5(0.4531) + 2(0.1182) + 3(0.1671)). It sits with the manuscript's other worked
+  examples, which run while `PROVISIONAL` is true. saw.js and scoring-config.js are unchanged.
+- **Crisis text message removed (decision 5).**
+  - Deleted `supabase/functions/notify-crisis/` (the handler, its 6 tests, the entry point) and
+    its `[functions.notify-crisis]` block in `supabase/config.toml`.
+  - `supabase/functions/.env.example` keeps only `ALLOWED_ORIGIN`. The three SMS settings are
+    gone, and so is `WEBHOOK_SECRET`: it only authenticated the database webhook that called
+    notify-crisis, and nothing else reads it.
+  - Runbook section 5 is gone, with the go-live line that pointed to it, so sections 6 to 8 are
+    now 5 to 7. Older entries in this file keep the old numbers.
+  - No migration called the function (the webhook was a manual runbook step), so the database is
+    unchanged. The crisis channel's on-screen alert (Phase 08) is unchanged.
+  - Kept: `scripts/check-bundle.js` still fails a build whose bundle contains `WEBHOOK_SECRET` or
+    `SMS_GATEWAY_TOKEN`. It is a guard and harms nothing.
+  - The local `supabase/functions/.env` (git ignores it) still holds the old values. Nothing reads
+    them now.
+- **Settings listed (decision 7).** The root `.env.example` lists, with a one-line description
+  each and no values: `VITE_DEMO_CONTENT`, `SUPABASE_DB_URL`, `BACKUP_PASSPHRASE`, `SITE_URL`, and
+  the five `PERF_*` names the performance check reads (`PERF_BASE_URL`, `PERF_STUDENT_EMAIL`,
+  `PERF_STAFF_EMAIL`, `PERF_STAFF_PASSWORD`, `PERF_STAFF_TOTP_SECRET`).
+  - `SITE_URL` is an Edge Function secret (`npx supabase secrets set`), and its line says so. It
+    is not in `supabase/functions/.env.example`: an empty `SITE_URL=` there would replace the
+    function's local default, `http://localhost:5173`.
+  - Plan 10 also names `PERF_STUDENT_PASSWORD`. The check no longer reads it: students sign in
+    with an emailed code since Phase 12.
+- **Found, not changed (not in the plan).** The manual performance check
+  (`e2e/phase-10/performance.spec.js`) counts /check-in as ready when "Save check-in" shows. Since
+  Phase 13 that button is not on the first screen, and since Dec 2026 Phase 3 it is only on the
+  review step, so the check would wait on /check-in until it times out. Waiting for the first
+  question instead would fix it.
+- Plan headers: 05 and 10 note the removal; 08 notes the timeline and the removal.
+- **Checks (2026-12-12):**
+  - verify: 452 passed and 1 todo in 65 files, plus lint, check:copy, check:colours (252 files),
+    build, check:bundle. Phase 4 ended at 453; Phase 5 adds 5 (timeline 4, SAW 1) and removes
+    notify-crisis's 6;
+  - e2e, each phase on a fresh database (the mobile project skips the tests that add rows):
+    phase-05 8 passed, phase-08 10 (the timeline after a status change and after a referral; the
+    axe check after the third contact attempt now covers it), phase-09 6;
+  - the local functions server now serves four functions: admin-accounts, evaluate-checkin,
+    rank-resources, submit-support-request;
+  - check:placeholders 27; `--strict` still refuses (six questions pending, scoring provisional,
+    the assent wording not final);
+  - no database change in this phase (test:db is unchanged).

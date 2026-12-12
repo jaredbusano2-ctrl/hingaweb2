@@ -1,6 +1,6 @@
 # HingaWeb Implementation Plan — 08 · Guidance Dashboard
 
-> **Changed since this plan (December 2026; details in `docs/questions.md`, from "Phase 11").** Phase 14: contact attempts (up to three) and the open-door message; a referral names its target. Phase 15: a new Resources screen to approve and publish resources; the office tag screen shows each tag's meaning.
+> **Changed since this plan (December 2026; details in `docs/questions.md`, from "Phase 11").** Phase 14: contact attempts (up to three) and the open-door message; a referral names its target. Phase 15: a new Resources screen to approve and publish resources; the office tag screen shows each tag's meaning. Dec 2026 Phase 5: each request shows a timeline of staff actions (who, what, when; never the student's text), and the text-message alert (`notify-crisis`) is removed.
 
 > Upload order: `00` (v1.3), `01` … `07`, then this file. Phase 07 acceptance must have passed.
 > Every file in this phase is given **in full**.

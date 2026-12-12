@@ -68,6 +68,13 @@ test.describe('Phase 08 · guidance dashboard (Figs 21, 23, 24, 25, 26)', () => 
     expect(results.violations).toEqual([]);
     await page.getByRole('radio', { name: 'Reviewed' }).click();
     await expect(page.getByText('Status saved.')).toBeVisible();
+    // Dec 2026 Phase 5: the timeline shows the change at once (what, who, when), never the note.
+    const timeline = page.getByRole('region', { name: 'Timeline' });
+    const latest = timeline.getByRole('listitem').last();
+    await expect(latest).toContainText('Status set to Reviewed');
+    await expect(latest).toContainText('Guidance Associate (dev)');
+    await expect(timeline.getByText('Opened the request').first()).toBeVisible();
+    await expect(timeline).not.toContainText(NOTE);
     await page.reload();
     await expect(page.getByRole('radio', { name: 'Reviewed' })).toHaveAttribute(
       'aria-checked',
@@ -149,6 +156,13 @@ test.describe('Phase 08 · guidance dashboard (Figs 21, 23, 24, 25, 26)', () => 
     await expect(
       page.getByText('Referred to: IPBM (Institute of Psychiatric and Behavioral Medicine)'),
     ).toBeVisible();
+    // Dec 2026 Phase 5: the referral target is in the timeline (new_value), with who did it.
+    const referral = page
+      .getByRole('region', { name: 'Timeline' })
+      .getByRole('listitem')
+      .filter({ hasText: 'Referred to IPBM (Institute of Psychiatric and Behavioral Medicine)' });
+    await expect(referral).toHaveCount(1);
+    await expect(referral).toContainText('Guidance Associate (dev)');
   });
 
   test('assigning an office tag starts with nothing selected', async ({ page }) => {

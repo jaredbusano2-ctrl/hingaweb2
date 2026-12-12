@@ -4,7 +4,9 @@
 // Status and follow-up changes are audited by the database (Phase 01 trigger).
 // Phase 14: marking a request as referred names the target (one of four, never free text), and the
 // office records each attempt to reach the student (up to three; record_contact_attempt()).
-import { useEffect, useRef, useState } from 'react';
+// Dec 2026 Phase 5: a timeline of the request's audit trail (what, who, when; never the student's
+// text), refreshed after each save on this page.
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import { ChevronLeft, Lock, Quote, Tag, BookUser, PhoneOutgoing } from 'lucide-react';
 import { t } from '../../copy/index.js';
@@ -34,6 +36,7 @@ export function RequestDetailPage() {
   const { id } = useParams();
   const location = useLocation();
   const [state, setState] = useState({ status: 'loading', request: null });
+  const [changes, setChanges] = useState(0); // saves on this page; the timeline reloads after each
   const opened = useRef(null);
 
   useEffect(() => {
@@ -94,7 +97,10 @@ export function RequestDetailPage() {
 
   const r = state.request;
   const d = r.disclosed;
-  const update = (patch) => setState((s) => ({ ...s, request: { ...s.request, ...patch } }));
+  const update = (patch) => {
+    setState((s) => ({ ...s, request: { ...s.request, ...patch } }));
+    setChanges((n) => n + 1);
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -222,8 +228,97 @@ export function RequestDetailPage() {
           </div>
         </Card>
       </div>
+
+      <Timeline requestId={r.id} refreshKey={changes} />
     </div>
   );
+}
+
+/**
+ * Dec 2026 Phase 5 (decision 4): this request's audit trail, oldest first. Each entry says what was
+ * done, the new status or referral target (new_value: fixed values only), who did it, and when.
+ * Never the student's note or anything else the student wrote. Staff already read the whole trail
+ * (Table 19 RLS), so this needs no new grant.
+ */
+function Timeline({ requestId, refreshKey }) {
+  const titleId = useId();
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState({ status: 'loading', rows: [] });
+  useEffect(() => {
+    let live = true;
+    supabase
+      .from('staff_access_audit')
+      .select('id, created_at, action, new_value, staff_accounts(display_name)')
+      .eq('request_id', requestId)
+      .order('created_at', { ascending: true })
+      .then(({ data, error }) => {
+        if (!live) return;
+        setState(error ? { status: 'error', rows: [] } : { status: 'ready', rows: data ?? [] });
+      });
+    return () => {
+      live = false;
+    };
+  }, [requestId, refreshKey, attempt]);
+  const retry = () => {
+    setState({ status: 'loading', rows: [] });
+    setAttempt((n) => n + 1);
+  };
+  return (
+    <Card aria-labelledby={titleId} className="flex flex-col gap-3">
+      <h2 id={titleId} className="text-[17px] font-semibold text-ink">
+        {t('guidance.detail.timeline.title')}
+      </h2>
+      <p className="text-[13px] text-ink-muted">{t('guidance.detail.timeline.lead')}</p>
+      {state.status === 'loading' && (
+        <div>
+          <p className="sr-only">{t('common.loading')}</p>
+          <Skeleton lines={3} />
+        </div>
+      )}
+      {state.status === 'error' && (
+        <div className="flex flex-col items-start gap-2">
+          <p className="text-[15px] text-ink">{t('guidance.detail.timeline.error')}</p>
+          <Button variant="outline" onClick={retry}>
+            {t('guidance.detail.timeline.retry')}
+          </Button>
+        </div>
+      )}
+      {state.status === 'ready' && state.rows.length === 0 && (
+        <p className="text-[15px] text-ink-muted">{t('guidance.detail.timeline.empty')}</p>
+      )}
+      {state.status === 'ready' && state.rows.length > 0 && (
+        <ol className="flex flex-col">
+          {state.rows.map((row) => (
+            <li key={row.id} className="flex flex-col gap-1 border-l-2 border-line py-2 pl-4">
+              <span className="text-[15px] font-semibold text-ink">{timelineAction(row)}</span>
+              <span className="text-[13px] text-ink-muted">
+                {t('guidance.detail.timeline.by', {
+                  name: row.staff_accounts?.display_name ?? t('guidance.detail.timeline.someone'),
+                  time: formatDateTime(row.created_at),
+                })}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </Card>
+  );
+}
+
+/** One entry's wording: fixed text, plus the new status or the referral target when stored. */
+function timelineAction({ action, new_value: value }) {
+  const key = (k) => `guidance.detail.timeline.actions.${k}`;
+  if (action === 'state_change') {
+    return WORKFLOW_STATES.some((s) => s.value === value)
+      ? t(key('state_change'), { state: labelFor(WORKFLOW_STATES, value) })
+      : t(key('stateChanged')); // rows written before new_value existed
+  }
+  if (action === 'referral') {
+    return REFERRAL_TARGETS.includes(value)
+      ? t(key('referral'), { target: t(`guidance.detail.referralTargets.${value}`) })
+      : t(key('referralChanged'));
+  }
+  return t(key(action));
 }
 
 function StatusControl({ request, onSaved }) {

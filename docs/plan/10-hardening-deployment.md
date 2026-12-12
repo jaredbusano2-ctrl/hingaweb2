@@ -1,6 +1,6 @@
 # HingaWeb Implementation Plan — 10 · Hardening and Deployment
 
-> **Changed since this plan (December 2026; details in `docs/questions.md`, from "Phase 11").** Phase 12: the performance check waits for the student's emailed code to be typed by hand, and the hosted pilot needs a custom email provider. Phase 16: the runbook covers the crisis text message (waiting for a provider), the go-live list, and the end-of-pilot deletion.
+> **Changed since this plan (December 2026; details in `docs/questions.md`, from "Phase 11").** Phase 12: the performance check waits for the student's emailed code to be typed by hand, and the hosted pilot needs a custom email provider. Phase 16: the runbook covers the crisis text message (waiting for a provider), the go-live list, and the end-of-pilot deletion. Dec 2026 Phase 5: the crisis text message is removed (`notify-crisis`, `WEBHOOK_SECRET` and the SMS settings, and runbook section 5), so four functions are deployed, not five; the other settings are listed in `.env.example`.
 
 > Upload order: `00` (v1.3), `01` … `09`, then this file. Phase 09 acceptance must have passed.
 > Every file in this phase is given **in full**. This is the last phase.

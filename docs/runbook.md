@@ -79,28 +79,7 @@ Never restore into the live project. Use a throw-away project.
 - Each month record the uptime % of both. Record outages caused by Vercel or Supabase separately
   (do not leave them out). Target: 99.0 % each, excluding announced maintenance.
 
-## 5. Crisis text-message channel (Capstone 2, 2.1.6.1.6)
-
-**Status (2026-12-06): waiting for an SMS provider.** None has been chosen, so no adapter is
-written. The crisis channel's on-screen alert (Phase 08) works without it.
-
-`notify-crisis` sends one generic request: `POST` with `Authorization: Bearer <token>` and the
-JSON body `{ "to": "<number>", "message": "<text>" }`. A real provider expects its own format, so
-once the office chooses one:
-
-1. Write a small adapter in `supabase/functions/notify-crisis/handler.js` that sends the same
-   message in the provider's format. Keep the rules at the top of that file: the text names no
-   student and no crisis item, and the webhook body is never logged. Add a unit test with a stub.
-2. Set the secrets: `npx supabase secrets set WEBHOOK_SECRET=... SMS_GATEWAY_URL=...
-   SMS_GATEWAY_TOKEN=... ONCALL_CONTACT_NUMBER=...`. The number is the on-duty phone the guidance
-   office designates.
-3. Supabase → Database → Webhooks → create a webhook on **INSERT** into `crisis_events` that calls
-   the `notify-crisis` function, with the header `x-hingaweb-webhook-secret: <WEBHOOK_SECRET>`.
-4. Test with a TEST student account on a preview deployment: tick a crisis item and confirm the
-   on-duty phone receives "HingaWeb: a crisis event was raised (Ref ...). Open the crisis channel
-   now."
-
-## 6. Scoring session (2.2.2.2–2.2.2.3)
+## 5. Scoring session (2.2.2.2–2.2.2.3)
 
 1. Put each rater's 4×4 matrix in a JSON file shaped like `scripts/ahp.example.json` (keep it out of
    the repository if your ethics rules require).
@@ -116,7 +95,7 @@ once the office chooses one:
    (`docs/raters/gray-zone-and-floors.md`, Phase 11 decision 4). `saw.js` stays unchanged until
    they decide.
 
-## 7. Going live (production deployment)
+## 6. Going live (production deployment)
 
 Vercel runs `npm run build:vercel`. Preview deployments build normally. **Production runs
 `build:pilot`**, which refuses to build until every placeholder is filled, `PROVISIONAL` is false,
@@ -142,9 +121,8 @@ The build cannot check the rest. Before the first student signs in:
   administrator publishes the final set on **Reference data** and retires the drafts.
 - **Resources (Phase 15).** The guidance office approves each resource on its **Resources** screen.
   The administrator cannot publish. Check that the library students see is the office's choice.
-- **Crisis text message:** section 5 (still waiting for a provider).
 
-## 8. End of the pilot (2.1.6.2.5)
+## 7. End of the pilot (2.1.6.2.5)
 
 **Why the whole project is deleted, not the rows.** The data cannot be removed row by row, by
 design:

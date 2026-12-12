@@ -84,7 +84,9 @@ describe('RequestDetailPage (Fig 23; 2.1.3.6; 2.1.3.7)', () => {
     await screen.findByText(/Ana Reyes • Grade 12 · HUMSS-A/);
     expect(client.rpc).toHaveBeenCalledTimes(1);
     expect(client.rpc).toHaveBeenCalledWith('open_support_request', { p_request_id: RID });
-    expect(client.from).not.toHaveBeenCalled(); // the note is never read any other way
+    // The note is never read any other way: the one table the page reads is the audit trail, for
+    // its timeline (Dec 2026 Phase 5).
+    for (const [table] of client.from.mock.calls) expect(table).toBe('staff_access_audit');
   });
 
   it('shows the note as written, the audit notice, and what is not available', async () => {
@@ -287,5 +289,105 @@ describe('RequestDetailPage (Fig 23; 2.1.3.6; 2.1.3.7)', () => {
   it('not found and error states', async () => {
     renderDetail({ rpc: { data: null, error: { code: 'P0002' } } });
     expect(await screen.findByText('This request does not exist.')).toBeInTheDocument();
+  });
+});
+
+describe('Timeline (Dec 2026 Phase 5; decision 4)', () => {
+  const by = (name) => (name ? { display_name: name } : null);
+  const row = (id, created_at, action, new_value, name) => ({
+    id,
+    created_at,
+    action,
+    new_value,
+    staff_accounts: by(name),
+  });
+  const OPENED = row('a1', '2026-12-12T00:22:00Z', 'view_request', null, 'Ms. Dela Cruz');
+  const AUDIT = [
+    row('a0', '2026-12-11T23:00:00Z', 'state_change', null, null), // written before new_value
+    OPENED,
+    row('a2', '2026-12-12T00:25:00Z', 'state_change', 'reviewed', 'Ms. Dela Cruz'),
+    row('a3', '2026-12-12T01:00:00Z', 'contact_attempt', null, 'Mr. Santos'),
+    row('a4', '2026-12-12T01:05:00Z', 'follow_up', null, 'Mr. Santos'),
+    row('a5', '2026-12-12T02:00:00Z', 'referral', 'ipbm', 'Ms. Dela Cruz'),
+    row('a6', '2026-12-12T02:05:00Z', 'tag', null, 'Ms. Dela Cruz'),
+  ];
+  const entries = (timeline) =>
+    within(timeline)
+      .getAllByRole('listitem')
+      .map((li) => [...li.children].map((c) => c.textContent));
+
+  it('lists each action, the new status or referral target, the staff name, and the time', async () => {
+    const { queries } = renderDetail({
+      tables: { staff_access_audit: { data: AUDIT, error: null } },
+    });
+    const timeline = await screen.findByRole('region', { name: 'Timeline' });
+    await within(timeline).findByText('Opened the request');
+    expect(entries(timeline)).toEqual([
+      ['Status changed', 'A staff member · 12 Dec 2026, 7:00 AM'],
+      ['Opened the request', 'Ms. Dela Cruz · 12 Dec 2026, 8:22 AM'],
+      ['Status set to Reviewed', 'Ms. Dela Cruz · 12 Dec 2026, 8:25 AM'],
+      ['Contact attempt recorded', 'Mr. Santos · 12 Dec 2026, 9:00 AM'],
+      ['Follow-up date changed', 'Mr. Santos · 12 Dec 2026, 9:05 AM'],
+      [
+        'Referred to IPBM (Institute of Psychiatric and Behavioral Medicine)',
+        'Ms. Dela Cruz · 12 Dec 2026, 10:00 AM',
+      ],
+      ['Office tag assigned', 'Ms. Dela Cruz · 12 Dec 2026, 10:05 AM'],
+    ]);
+    expect(queries.staff_access_audit[0].calls).toEqual([
+      ['select', 'id, created_at, action, new_value, staff_accounts(display_name)'],
+      ['eq', 'request_id', RID],
+      ['order', 'created_at', { ascending: true }],
+    ]);
+    // Nothing the student wrote or shared: no note, name, section, adviser, or concern.
+    expect(timeline.textContent).not.toMatch(
+      /Please help|Second line|Ana Reyes|HUMSS|Ramon Cruz|Home and family/,
+    );
+  });
+
+  it('a status change shows at once', async () => {
+    const saved = row('a9', '2026-12-12T03:00:00Z', 'state_change', 'reviewed', 'Ms. Dela Cruz');
+    const { queries } = renderDetail({
+      tables: {
+        support_requests: { data: { id: RID, status: 'reviewed' }, error: null },
+        staff_access_audit: [
+          { data: [OPENED], error: null },
+          { data: [OPENED, saved], error: null },
+        ],
+      },
+    });
+    const user = userEvent.setup();
+    const timeline = await screen.findByRole('region', { name: 'Timeline' });
+    await within(timeline).findByText('Opened the request');
+    expect(within(timeline).queryByText('Status set to Reviewed')).toBeNull();
+    await user.click(screen.getByRole('radio', { name: 'Reviewed' }));
+    expect(await within(timeline).findByText('Status set to Reviewed')).toBeInTheDocument();
+    expect(queries.staff_access_audit).toHaveLength(2);
+  });
+
+  it('says so when it cannot load, and tries again', async () => {
+    renderDetail({
+      tables: {
+        staff_access_audit: [
+          { data: null, error: { message: 'down' } },
+          { data: [OPENED], error: null },
+        ],
+      },
+    });
+    const user = userEvent.setup();
+    const timeline = await screen.findByRole('region', { name: 'Timeline' });
+    expect(
+      await within(timeline).findByText('The timeline could not be loaded.'),
+    ).toBeInTheDocument();
+    await user.click(within(timeline).getByRole('button', { name: 'Try again' }));
+    expect(await within(timeline).findByText('Opened the request')).toBeInTheDocument();
+  });
+
+  it('with nothing recorded, says so', async () => {
+    renderDetail();
+    const timeline = await screen.findByRole('region', { name: 'Timeline' });
+    expect(
+      await within(timeline).findByText('No staff action is recorded yet.'),
+    ).toBeInTheDocument();
   });
 });

@@ -43,6 +43,15 @@ describe.runIf(PLACEHOLDER)('Equation 1 — manuscript 2.2.2.3 worked examples',
   it('(5,1,5,5) scores 3.1876 and stays P2 (no guardrail produces P1)', () => {
     expect(triage(r(5, 1, 5, 5), noGray)).toMatchObject({ score: 3.1876, band: 'P2' });
   });
+  // Dec 2026 Phase 5: check-in 1 of the Table 8 example.
+  // 4(0.2616) + 5(0.4531) + 2(0.1182) + 3(0.1671) = 1.0464 + 2.2655 + 0.2364 + 0.5013 = 4.0496.
+  it('(4,5,2,3) scores 4.0496 and reaches P1', () => {
+    expect(scoreS(r(4, 5, 2, 3), CONFIG.WEIGHTS)).toBe(4.0496);
+    expect(bandFor(4.0496, CONFIG.THRESHOLDS)).toBe('P1');
+    expect(triage(r(4, 5, 2, 3), noGray)).toMatchObject({ score: 4.0496, band: 'P1' });
+    // The gray zone as configured changes nothing: 4.0496 is far from both thresholds.
+    expect(triage(r(4, 5, 2, 3), CONFIG)).toMatchObject({ score: 4.0496, band: 'P1' });
+  });
 });
 
 describe.runIf(PLACEHOLDER)('625-profile enumeration (manuscript 2.2.2.3, gray zone off)', () => {
