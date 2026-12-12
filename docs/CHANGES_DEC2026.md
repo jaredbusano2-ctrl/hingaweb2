@@ -121,6 +121,12 @@ step's details and checks are in `docs/questions.md`, under "Dec 2026 Phase 1" t
   `VITE_DEMO_CONTENT=true`, so the real hotlines show. It passed the 12 quick checks of deployment
   step D3 (`docs/questions.md`). `docs/deploy/vercel-staging.md` says what is set up and how to
   redeploy.
+- **Your decisions after D3 (4c6efda).** Search engines are told not to index the staging address
+  (`X-Robots-Tag: noindex`, on that host only). In demo content, every fictional office detail says
+  it is a sample, for example "(sample, not a real contact)", and the hotlines carry no such label.
+  The NCMH Crisis Hotline shows once per number with its network: 1553 (landline, toll-free
+  nationwide), 0917 899 8727 (Globe/TM) and 0919 057 1553 (Smart/TNT), then 911. With demo content
+  off, the hotlines and the placeholders are unchanged.
 
 ## Manuscript updates needed
 
@@ -253,9 +259,8 @@ value 8 characters of 10) and `concern_type` (8 of 10), `triage_decisions.band` 
   - the hingaweb-staging dashboard settings (`docs/deploy/supabase-dashboard-steps.md`), with
     `https://hingaweb-staging.vercel.app` as the Site URL;
   - the staging demo data: run `node scripts/staging-seed.js` yourself, then register an
-    authenticator on both demo staff accounts right away;
-  - two points raised in D3 (`docs/questions.md`): a `noindex` header so search engines leave the
-    public staging site out, and whether its fictional office details should say they are samples;
+    authenticator on both demo staff accounts right away. On 13 December it had not loaded yet: the
+    test student who signed up first makes the script refuse (`docs/questions.md`, D3 follow-up);
   - the performance decision. The official check runs on the staging site in step D5; the numbers
     below are from the local stack. If the staging site confirms them, decide whether the
     signed-in views' first paint should be made faster (an app change).

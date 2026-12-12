@@ -1880,3 +1880,63 @@ Source: the user's "Go for D3" message.
     local e2e flows pass that way. D5's signed-in smoke test confirms it on staging.
 - **Stopped** before the seed, as asked. Next for the user: the Site URL and redirect URLs (section
   1 of `docs/deploy/supabase-dashboard-steps.md`), then the seed script.
+
+## Deploy D3 follow-up (13 December): noindex, sample labels, hotlines by network (branch dec2026-manuscript-update, user decision, 2026-12-13)
+
+Source: the user's message after D3 (decisions 1 to 4).
+
+- **Seed state, checked read only.** The message says the seed is done and both staff accounts have
+  authenticators, but its count and MFA lines were left blank. A read-only query on hingaweb-staging
+  found 1 account (a student with a real inbox, created 12 December 16:42 UTC and signed in 29
+  seconds later), 0 staff accounts, 0 resources, 0 crisis items and no authenticator.
+  `.staging-accounts.json` does not exist. So the seed has not loaded: its guard refuses a project
+  that already has an account ("hingaweb-staging already has accounts or reference data"). Raised
+  with the user; nothing on the hosted project was changed.
+- **Decision 1, noindex (4c6efda).** `vercel.json` sends `X-Robots-Tag: noindex` only when the host
+  is `hingaweb-staging.vercel.app` (a `has` rule on the host), so a production address is not
+  affected. Vercel already sends the same header on each deployment's own address.
+- **Decision 2, sample labels (4c6efda).** In `src/content/demo-content.js`, every fictional office
+  detail ends with a label: the phones and emails "(sample, not a real contact)", the room
+  "(sample, not a real room)", the hours "(sample, not the real hours)", then "Sample Guidance
+  Associate (not a real person)" and "Sample Psychology Clinic (not a real clinic)". The hotlines
+  carry no label. This reverses the 11 October request that dropped "(sample)" from these values.
+  Local demos and screenshots use the same file, so they show the labels too.
+  - Not labelled: the role title "Guidance Associate", the IPBM description (IPBM is real) and "the
+    school IT office" on the staff authenticator page. None of them is a contact detail.
+- **Decision 3, hotlines by network (4c6efda).** Demo mode lists the NCMH Crisis Hotline once per
+  number, each with its own Call button: 1553 (landline, toll-free nationwide), 0917 899 8727
+  (Globe/TM), 0919 057 1553 (Smart/TNT), then the National Emergency Hotline, 911, which stays the
+  one emergency line. The NCMH note is now "Crisis support, 24/7", because the old "Free, 24/7,
+  nationwide" does not hold for the mobile numbers.
+  - How: `directory.js` takes the demo hotline list whole (four entries) instead of filling the two
+    placeholder entries field by field. No component changed. With the flag off, the hotlines, the
+    office, the specialists and the referral targets are the same as before (compared as JSON). The
+    placeholders are unchanged; `docs/placeholders.md` only has new line numbers.
+  - The static offline content is this same directory, bundled and precached by the service worker,
+    so the new lines show with no network.
+  - Bundle: a shared label constant inside template strings stayed in the flag-off bundle, so every
+    demo value is now a plain string. A build with `VITE_DEMO_CONTENT=false` contains none of the
+    demo values.
+- **Decision 4.** The failed production deployment stays. The user deletes the `VERCEL_OIDC_TOKEN`
+  line from `.env.local` themselves.
+- **Note: `.env.local` turns demo content on.** `check-placeholders.js` reports `VITE_DEMO_CONTENT`
+  as "true" in `.env.local` (the file was not opened). So a plain local build, the dev server and
+  the unit tests use the sample values. `docs/demo.md` suggests `.env.demo.local` with
+  `--mode demo` instead. Not changed: it is the user's file.
+- **Tests.** The new `src/content/demo-content.test.js` (6 tests) checks the four lines, that no
+  hotline says "sample", that every fictional detail does, that dial values are digits only, and
+  the directory with the flag on and off. `npm run verify`: 475 tests in 68 files, plus lint,
+  check:copy, check:colours, build and check:bundle. e2e phase 03 on a local demo build: 16 passed
+  (offline hotlines, axe on /, /guides and /help, no horizontal scrolling on phones).
+- **Redeploy.** `npx vercel deploy --yes --logs --environment preview` built as a preview
+  (`vercel-build: preview -> build`) and is READY: `hingaweb-staging-c7f47an1h-deraj2.vercel.app`.
+  `npx vercel alias set` moved `hingaweb-staging.vercel.app` to it.
+- **Checks on https://hingaweb-staging.vercel.app:** the 12 quick checks of D3 passed again. The
+  bundle check now reads all 44 JavaScript files itself, and the hotline checks cover the four
+  lines: with the network blocked, /help and / show each number with its network label and its
+  call link. Four more checks passed: `noindex` on /, /help, /staff/login, /sw.js and a script; the
+  eight fictional details on /help each say they are a sample; no hotline does; no horizontal
+  scrolling at 390 px on / and /help.
+- **Raised, not changed:** the sample clinic's description says "psychological assessment".
+  check:copy does not read the demo file, and "assessment" is on its list of words kept out of
+  student copy.

@@ -19,7 +19,11 @@ the production project, after the pilot checklist is met.
   | ------------------------------- | ------------------------------------------ |
   | `VITE_SUPABASE_URL`             | `https://tjlxojwqjjgomgeglxdf.supabase.co` |
   | `VITE_SUPABASE_PUBLISHABLE_KEY` | hingaweb-staging's publishable key         |
-  | `VITE_DEMO_CONTENT`             | `true` (real hotlines, fictional office)   |
+  | `VITE_DEMO_CONTENT`             | `true` (see below)                         |
+
+  `VITE_DEMO_CONTENT=true` shows the real hotlines, labelled by network (NCMH 1553, 0917 899 8727
+  and 0919 057 1553, then 911), and fictional office details that each say they are a sample
+  (`docs/demo.md`).
 
   Nothing is set for Production or Development. Never add a secret key, the `service_role` key, or
   any other secret: every `VITE_` variable is built into the public JavaScript.
@@ -30,6 +34,9 @@ the production project, after the pilot checklist is met.
 - **`vercel.json`:** the CSP allows connections only to the hingaweb-staging Supabase address. The
   file is shared with production, so a production site on another Supabase project needs that
   project's address there instead.
+- **Search engines:** `vercel.json` sends `X-Robots-Tag: noindex` on the host
+  `hingaweb-staging.vercel.app` only, so a production address is not affected. Vercel adds the same
+  header on each deployment's own address.
 - **`.vercelignore`:** keeps `.env` files, `.dev-totp.json`, `.staging-accounts.json` and
   `supabase/.temp` out of every upload.
 
@@ -45,7 +52,8 @@ npx vercel alias set <the new deployment's address> hingaweb-staging.vercel.app
 - Always pass `--environment preview`. Without it the CLI can make a production deployment, which
   `build:pilot` refuses.
 - Then open <https://hingaweb-staging.vercel.app>: the landing page, `/help` with the network off,
-  and `/staff/login`.
+  and `/staff/login`. Phones that opened the site before get the new version the next time they
+  open it online (the service worker updates itself).
 
 ## Do not
 
