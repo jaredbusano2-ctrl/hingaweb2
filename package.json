@@ -23,6 +23,7 @@
     "verify": "npm run lint && npm run check:copy && npm run check:colours && npm run test && npm run build && npm run check:bundle",
     "check:bundle": "node scripts/check-bundle.js",
     "backup": "node scripts/backup.js",
+    "restore:local": "node scripts/restore-local.js",
     "ahp": "node scripts/ahp.js",
     "build:vercel": "node scripts/vercel-build.js"
   },
