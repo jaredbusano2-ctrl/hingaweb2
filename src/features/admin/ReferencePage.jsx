@@ -18,6 +18,7 @@ import {
   Field,
   Skeleton,
   Table,
+  Textarea,
   TextInput,
 } from '../../components/ui/index.js';
 import { FormMessage } from '../auth/AuthCard.jsx';
@@ -230,9 +231,12 @@ function AddItemDialog({ onClose, onSaved }) {
           hint={k('protocolHint')}
           error={errors.protocol}
         >
-          <TextInput
+          {/* Dec 2026 (12 December): the step's text, at most 500 characters, with the count. */}
+          <Textarea
+            rows={3}
             value={protocol}
             onChange={(e) => setProtocol(e.target.value)}
+            maxLength={FIELD_MAX.protocolStep}
             autoComplete="off"
           />
         </Field>

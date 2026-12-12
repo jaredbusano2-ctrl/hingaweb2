@@ -27,7 +27,7 @@ export const en = {
     showPassword: 'Show password',
     hidePassword: 'Hide password',
     required: 'Required',
-    // Dec 2026 (panel): the count under every 1000-character field.
+    // Dec 2026 (panel): the count under every long text field (notes, and the protocol step).
     characters: {
       count: '{n} of {max} characters',
       left: {
@@ -158,6 +158,14 @@ export const en = {
       gradeLevel: 'Choose your grade level.',
       section: 'Enter your section.',
       adviser: "Enter your class adviser's name.",
+      // Dec 2026 (12 December): ordinary text within the length limit always fits. Only hidden
+      // characters, usually pasted in, can make a field too large to save.
+      fullNameBytes:
+        'Type your full name again instead of pasting it. It has hidden characters that make it too long to save.',
+      sectionBytes:
+        'Type your section again instead of pasting it. It has hidden characters that make it too long to save.',
+      adviserBytes:
+        "Type your class adviser's name again instead of pasting it. It has hidden characters that make it too long to save.",
       passwordShort: 'Use at least 12 characters.',
       passwordMatch: 'The passwords do not match.',
       invalidCredentials: 'That email and password do not match. Try again.',

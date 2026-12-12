@@ -82,6 +82,21 @@ describe('ReferencePage (Fig 30; Table 14)', () => {
     ]);
   });
 
+  it('the protocol step takes up to 500 characters and shows the count (Dec 2026, 12 December)', async () => {
+    renderRef();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Add agreed item' }));
+    const dialog = screen.getByRole('dialog', { name: 'Add agreed item' });
+    const step = within(dialog).getByLabelText('Protocol step');
+    expect(step.tagName).toBe('TEXTAREA');
+    expect(step).toHaveAttribute('maxlength', '500');
+    expect(within(dialog).getByText('0 of 500 characters')).toBeInTheDocument();
+    await user.type(step, 'Call the counselor on duty');
+    expect(within(dialog).getByText('26 of 500 characters')).toBeInTheDocument();
+    // The count is part of the field's description, after the hint
+    expect(step.getAttribute('aria-describedby')).toBe('item-protocol-hint item-protocol-count');
+  });
+
   it('retires through is_active only', async () => {
     const { queries } = renderRef();
     const user = userEvent.setup();

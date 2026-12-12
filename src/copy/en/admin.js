@@ -241,6 +241,7 @@ export const adminCopy = {
     url: 'Source URL',
     urlHint: 'Must start with https://',
     urlError: 'Enter a link that starts with https://',
+    urlTooLong: 'Use a link of {max} characters or fewer.',
     attributesTitle: 'Attribute tags',
     attributesLead:
       "These four values place the resource in the same four areas the check-in asks about. Ranking compares a student's answers to these values.",

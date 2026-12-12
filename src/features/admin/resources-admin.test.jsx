@@ -129,6 +129,21 @@ describe('ResourceEditPage (Fig 32; D-07)', () => {
     expect(screen.getByText('Enter a link that starts with https://')).toBeInTheDocument();
   });
 
+  it('a link longer than 500 characters is refused before saving, not cut short (12 December)', async () => {
+    const { queries } = setup();
+    const user = userEvent.setup();
+    renderWithAuth(routes, { path: '/admin/resources/new', auth: auth() });
+    await user.type(await screen.findByLabelText('Title'), 'Long link');
+    const url = screen.getByLabelText('Source URL');
+    // Pasted, as a long link would be. Nothing cuts it short.
+    await user.click(url);
+    await user.paste(`https://example.org/${'a'.repeat(481)}`);
+    expect(url.value).toHaveLength(501);
+    await user.click(screen.getByRole('button', { name: 'Save resource' }));
+    expect(screen.getByText('Use a link of 500 characters or fewer.')).toBeInTheDocument();
+    expect((queries.resources ?? []).some((q) => q.calls[0][0] === 'insert')).toBe(false);
+  });
+
   it('editing shows who approved it; take down asks, then calls unpublish_resource', async () => {
     const { client, queries } = setup();
     const user = userEvent.setup();

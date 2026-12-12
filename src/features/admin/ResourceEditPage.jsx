@@ -84,6 +84,10 @@ export function ResourceEditPage() {
     const url = form.url.trim();
     if (title.length < 2 || title.length > FIELD_MAX.resourceTitle) next.title = k('titleError');
     if (url && !/^https:\/\/\S+$/i.test(url)) next.url = k('urlError');
+    // Dec 2026 (12 December): resources.url is VARCHAR(500). Checked here rather than with maxLength,
+    // which would cut a pasted link short without saying so.
+    else if (url.length > FIELD_MAX.resourceUrl)
+      next.url = k('urlTooLong', { max: FIELD_MAX.resourceUrl });
     if (!validAttributes(form.attributes)) next.attributes = k('attributesError');
     setErrors(next);
     if (Object.keys(next).length) return;

@@ -45,6 +45,35 @@ describe('registerSchema', () => {
     expect(r.success).toBe(true);
     expect(r.data).not.toHaveProperty('password');
   });
+
+  // Dec 2026 (12 December, decision 2): the byte limit that keeps the crisis copy under 1 KB.
+  it('accepts the longest names the form allows, even in three-byte characters', () => {
+    const r = registerSchema.safeParse({
+      ...valid,
+      fullName: '漢'.repeat(120),
+      section: '漢'.repeat(60),
+      classAdviser: '"'.repeat(120),
+    });
+    expect(r.success).toBe(true);
+  });
+  it('refuses hidden characters that would make a field too large, with a plain message', () => {
+    const hidden = '\u0001'.repeat(60);
+    const r = registerSchema.safeParse({
+      ...valid,
+      fullName: `Ana${hidden}`,
+      section: `A${'\u0001'.repeat(30)}`,
+      classAdviser: `Ana${hidden}`,
+    });
+    expect(fieldErrors(r.error)).toEqual({
+      fullName: 'auth.errors.fullNameBytes',
+      section: 'auth.errors.sectionBytes',
+      classAdviser: 'auth.errors.adviserBytes',
+    });
+    // One hidden character fewer fits (357 bytes in the copies), as in the database test
+    expect(
+      registerSchema.safeParse({ ...valid, fullName: `Ana${'\u0001'.repeat(59)}` }).success,
+    ).toBe(true);
+  });
 });
 
 describe('other schemas', () => {
