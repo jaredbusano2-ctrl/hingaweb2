@@ -143,6 +143,27 @@ step's details and checks are in `docs/questions.md`, under "Dec 2026 Phase 1" t
 - **Keep-alive.** The workflow is unchanged. On GitHub it is turned off (60 days without activity
   on `main`) and its last runs failed on a secret that is not a clean value (`docs/questions.md`,
   D4).
+- **Your notes after D4 (44bd206).** The sample clinic's description is "Private counselling", and
+  `check:copy` now checks the demo content too, so a banned word there fails it. `backup.js` runs
+  the Supabase CLI without a shell, like `restore-local.js`, so no warning shows. Local demo mode
+  uses `.env.demo.local` with `--mode demo`; the staging site has its own setting and still shows
+  the demo content. New screenshots show the sample labels.
+
+### Verification on the staging site (deployment step D5, started 13 December)
+
+- **Size.** Each core view downloads 295 to 302 KB as the staging site serves it, under the 500 KB
+  limit.
+- **Speed, public view.** Where to get help: first paint 3.26 s (target 3 s, missed by 0.26 s),
+  usable 3.47 s (target 5 s, met). Locally it was 2.83 s. The page paints nothing until its scripts
+  have run, and Vercel compresses them less tightly than the local test server did. The signed-in
+  views come next; then you get the cause and the smallest fix to decide on. No app code changes
+  until then.
+- **Security.** The RLS check of D2 gives the same result on the staging site. User tokens are
+  ES256 and every function checks the token; the smoke test confirms that a real user's token is
+  accepted.
+- **Smoke test.** `node scripts/staging-smoke.js https://hingaweb-staging.vercel.app` runs the
+  smoke test and times the signed-in views in one go. You type the addresses, the password and the
+  codes into its browser window. It needs the demo data.
 
 ## Manuscript updates needed
 
@@ -276,12 +297,17 @@ value 8 characters of 10) and `concern_type` (8 of 10), `triage_decisions.band` 
     `https://hingaweb-staging.vercel.app` as the Site URL;
   - the staging demo data: run `node scripts/staging-seed.js` yourself, then register an
     authenticator on both demo staff accounts right away. On 13 December it had not loaded yet: the
-    test student who signed up first makes the script refuse (`docs/questions.md`, D3 follow-up);
+    test student who signed up first makes the script refuse (`docs/questions.md`, D3 follow-up).
+    Delete that account first (Supabase → Authentication → Users), then give its address in
+    `STAGING_TEST_STUDENT_EMAILS` when you run the script;
   - the keep-alive: set the two GitHub Actions secrets again and enable the workflow (runbook,
     section 1), and set up the uptime monitor (`docs/deploy/uptime-monitor.md`);
-  - the performance decision. The official check runs on the staging site in step D5; the numbers
-    below are from the local stack. If the staging site confirms them, decide whether the
-    signed-in views' first paint should be made faster (an app change).
+  - `.env.local`: remove the `VITE_DEMO_CONTENT` and `VERCEL_OIDC_TOKEN` lines (you said you
+    would). Local demo mode then needs `--mode demo` (`docs/demo.md`);
+  - the smoke test, once the demo data is in:
+    `node scripts/staging-smoke.js https://hingaweb-staging.vercel.app`;
+  - the performance decision, after the smoke test has timed the signed-in views on the staging
+    site. The public view already misses the 3 s first paint there (3.26 s).
 
 ## Checks at the end
 
@@ -304,6 +330,10 @@ Run on 2026-12-12 on the final code (08ec6a6):
 On 2026-12-13, after the D3 follow-up and D4: `npm run verify` 482 tests in 69 files with all its
 checks; e2e phase 03 16 passed on a demo build; the 12 quick checks and 4 more on the staging site;
 the local restore test passed.
+
+On 2026-12-13, after your notes on D4 (44bd206): `npm run verify` 484 tests in 69 files with all
+its checks, both as is and with demo content off; the local backup and restore test passed again,
+with no warning; on the redeployed staging site, the 12 quick checks and 5 more passed.
 
 - Performance check (`e2e/phase-10/performance.spec.js`), run once on the local stack: the
   production build served with brotli compression, the local Supabase, the throttled profile (1

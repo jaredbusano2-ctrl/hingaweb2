@@ -1988,3 +1988,109 @@ restore-into-the-local-stack script and test it ... The upload destination stays
   deprecation warning during each backup. It is harmless, and `restore-local.js` avoids it.
 - **Stopped before committing**, as planned: the workflow and its secrets are shown to the user
   first.
+
+## Deploy D4 follow-up (13 December): demo content in the copy check, backup without a shell, the demo flag file, the monitor's addresses (branch dec2026-manuscript-update, user decision, 2026-12-13)
+
+Source: the user's four notes after D4, and one gap found while doing them (the monitor's
+addresses).
+
+- **Sample clinic description.** "Private counselling" (`src/content/demo-content.js`). The old
+  text, "Private counselling and psychological assessment", used a word the student copy rules ban.
+- **check:copy reads the demo content.** `scripts/check-copy.js` checks `DEMO_SITE` and
+  `DEMO_DIRECTORY` with the same rules as the student copy and reports them as `[demo]`; its OK
+  line now ends "demo content". `flatten()` in `scripts/lib.js` goes into lists of objects, such as
+  the hotline list, which it used to turn into "[object Object]", so nothing in them was checked.
+  Before the description changed, the check failed on `demo.directory.external.description`
+  (`/\bassessments?\b/i`). Two new tests in `scripts/checks.test.js`. The English, Cebuano and
+  Tagalog copy still pass with the deeper `flatten()`.
+- **backup.js calls the CLI directly.** Like `restore-local.js`, it runs
+  `node_modules/supabase/dist/supabase.js` with Node and no shell, so Node 24 prints no deprecation
+  warning. It also closes a gap: through the Windows shell, a database password with a character
+  such as `&` or `%` could have broken the dump command. The end-to-end local test ran again (demo
+  data only, a throwaway passphrase never printed): backup made; a wrong passphrase refused, local
+  data untouched; restore passed, 52 of 52 tables; afterwards every local table had the same row
+  count as before. No warning in the output.
+- **Demo flag file.** `.env.demo.local` now holds the one line `VITE_DEMO_CONTENT=true`. Git
+  ignores it and `.vercelignore` keeps it out of uploads. `--mode demo` reads it, and it wins over
+  `.env.local`: with the line set to `false`, a `--mode demo` build had no demo text although
+  `.env.local` still turns demo mode on; with `true`, the demo text was there. Until the user
+  removes the line from `.env.local`, plain `npm run dev`, `npm run build` and the unit tests still
+  use the sample content. While `.env.demo.local` holds the line, a local `npm run build:pilot`
+  refuses, as `docs/demo.md` ("Safety") now says.
+- **Staging still builds with demo content.** Vercel builds read the flag only from the project's
+  Preview variable; no `.env` file is uploaded. Redeployed from 44bd206
+  (`hingaweb-staging-48lwka0g5-deraj2.vercel.app`, `--environment preview`) and the alias
+  reassigned: the 12 quick checks passed, and so did the 5 checks for the 13 December changes,
+  including "Private counselling" on /help.
+- **Sample labels kept.** `docs/demo.md` says that new screenshots show them.
+- **Uptime monitor: the addresses the D4 plan named.** The plan asked for the student check-in and
+  the guidance dashboard; the D4 doc checked `/help`. It now has three checks: `/check-in`,
+  `/staff/queue` and the database. Both pages answer HTTP 200 with the app's page (title
+  `HingaWeb`); the browser does the sign-in, so a monitor does not need to. Runbook section 4 and
+  CHANGES follow.
+- **verify:** 484 tests in 69 files with all its checks, twice: as is, and with
+  `VITE_DEMO_CONTENT=false` (the state once the line leaves `.env.local`), where the build had no
+  demo text.
+
+## Deploy D5, part 1 (13 December): what ran on the staging site before the demo data (branch dec2026-manuscript-update, 2026-12-13)
+
+Source: the D5 plan and decision 5 of 12 December. The demo data is still not on hingaweb-staging
+(one account, the test student who signed up on their own; no staff, no resources), so the
+signed-in checks wait. Everything below is read only.
+
+- **Compressed size of each core view, as the staging site serves it.** The same files as
+  `check:bundle` (each view's scripts and styles from the build manifest, plus the Inter Latin
+  font), plus the page itself, fetched with the Accept-Encoding a current Chrome sends:
+
+  | View                  | As downloaded | gzip only | Budget 500 KB |
+  | --------------------- | ------------- | --------- | ------------- |
+  | Check-in              | 295.2 KB      | 290.6 KB  | met           |
+  | Resource list         | 296.7 KB      | 292.0 KB  | met           |
+  | Where to get help     | 295.2 KB      | 290.6 KB  | met           |
+  | Guidance request list | 301.9 KB      | 297.2 KB  | met           |
+
+  Vercel compresses on the fly with a fast brotli setting, so several files come out a little
+  larger than with its gzip, and files under about 1 KB are sent uncompressed. At brotli's highest
+  setting the same files would be 254.1 to 259.0 KB.
+
+- **Performance, the public view.** `e2e/phase-10/performance.spec.js` against
+  <https://hingaweb-staging.vercel.app> (throttled profile, median of 5): Where to get help, first
+  contentful paint 3.26 s (target 3 s, missed), usable 3.47 s (target 5 s, met). The five visits
+  agree within 170 ms. The local run gave 2.83 s.
+  - Cause, with evidence: the page's HTML holds only an empty `<div id="root">`, so nothing paints
+    until the app's scripts have downloaded and run. Those files are 295.2 KB as Vercel serves
+    them, against 254.1 KB in the local run, whose server used brotli's highest setting. The 41 KB
+    more take 0.33 s at 1 Mbps, which accounts for most of the difference. The Supabase client
+    (56 KB) is among them, preloaded on the public pages too.
+  - Following decision 5, no app code is changed. The signed-in views are measured next; the
+    cause and the smallest fix are proposed once all four views are measured.
+- **RLS check (as in D2, read only).** The hosted public schema is identical to the D2 dump.
+  Against the local schema the tests run on: the same 35 policies, RLS on all 14 public tables, and
+  the same 125 grants and revokes for `anon`, `authenticated` and PUBLIC. `service_role` differs as
+  D2 found. The anonymous probe with the publishable key (held in memory, never printed): every
+  table and view refuses (401, permission denied) except `resources` (0 rows: nothing is published
+  before the demo data). The only function an anonymous visitor may run is
+  `valid_resource_attributes`. The live MFA check runs with the demo data.
+- **ES256 and verify_jwt, as far as they can be seen without a user.** hingaweb-staging signs user
+  tokens with ES256 (its JWKS holds one EC key). All four functions are deployed with `verify_jwt`
+  on, and the gateway refuses a call without a token (401, `UNAUTHORIZED_NO_AUTH_HEADER`). The
+  smoke test shows whether it accepts a real ES256 user token: the check-in calls
+  `evaluate-checkin`, and /resources calls `rank-resources`, with the signed-in student's token.
+- **New `scripts/staging-smoke.js`: the smoke test and the signed-in performance views in one
+  run.** The person running it types every email address, password and code into the browser
+  window; the script never reads or prints them, and its report in `test-results/` holds none of
+  them.
+  - Steps: the public landing page; the hotlines on /help with the network blocked; the student's
+    emailed code; the performance of check-in and resources (the method of the performance spec);
+    a calm check-in, with `evaluate-checkin` answering 200; /resources, with `rank-resources`
+    answering 200; the journal's own emailed code; guidance with password and authenticator code;
+    the performance of the queue; the queue's rows; a crisis item ticked by the test student
+    reaching the open dashboard, then acknowledged and resolved.
+  - It writes one check-in, one journal unlock and one crisis event, so it refuses every site but
+    hingaweb-staging and localhost.
+  - Rehearsed twice on the local stack (`--local-codes`): every step passed except the timings,
+    which mean nothing there because `vite preview` does not compress. The crisis alert reached
+    the open dashboard within a second.
+- **Seen on the way:** Vercel serves the build manifest (`/.vite/manifest.json`). It holds file
+  names only, which the scripts show anyway.
+- **Keep-alive:** still `disabled_inactivity`, no run since 10 December.
