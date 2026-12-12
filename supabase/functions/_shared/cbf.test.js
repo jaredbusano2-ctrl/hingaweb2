@@ -123,10 +123,39 @@ describe('rankResources', () => {
     ]);
   });
 
-  // Dec 2026 Phase 4: waits for the R1-R5 attribute vectors in docs/HingaWeb_Manuscript_Tables_8_and_10-22.md
-  // (not on disk on 2026-12-12). Expected: check-in 1 (4,5,2,3) ranks R5, R2, R4, R1, R3, and check-in
-  // 2 (2,2,5,3) ranks R3, R4, R5, R1, R2.
-  it.todo('Table 8: the manuscript example ranks R5, R2, R4, R1, R3 and R3, R4, R5, R1, R2');
+  // Table 8, the manuscript's worked example (data from the user, 2026-12-12): resource vectors
+  // (C1, C2, C3, C4) and each cosine to 4 decimals, listed in the expected ranking order.
+  describe('Table 8: the manuscript example', () => {
+    const VECTORS = {
+      R1: [5, 1, 2, 1],
+      R2: [1, 5, 1, 2],
+      R3: [2, 1, 5, 1],
+      R4: [2, 2, 1, 5],
+      R5: [4, 4, 1, 3],
+    };
+    const TABLE_8 = [
+      {
+        name: 'check-in 1 (4,5,2,3) ranks R5, R2, R4, R1, R3',
+        checkin: [4, 5, 2, 3],
+        expected: { R5: 0.9869, R2: 0.9043, R4: 0.8168, R1: 0.7821, R3: 0.6355 },
+      },
+      {
+        name: 'check-in 2 (2,2,5,3) ranks R3, R4, R5, R1, R2',
+        checkin: [2, 2, 5, 3],
+        expected: { R3: 0.9423, R4: 0.741, R5: 0.7143, R1: 0.6928, R2: 0.6374 },
+      },
+    ];
+    it.each(TABLE_8)('$name', ({ checkin, expected }) => {
+      for (const [id, value] of Object.entries(expected)) {
+        expect(cosine(checkin, VECTORS[id])).toBeCloseTo(value, 4);
+      }
+      const [c1, c2, c3, c4] = checkin;
+      const resources = Object.entries(VECTORS).map(([id, v]) => res(id, id, v));
+      expect(rankResources({ c1, c2, c3, c4 }, resources).map((r) => r.id)).toEqual(
+        Object.keys(expected),
+      );
+    });
+  });
 
   it('returns only id, title, url, area: never a similarity or a vector', () => {
     const out = rankResources(
