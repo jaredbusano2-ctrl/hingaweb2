@@ -111,6 +111,17 @@ step's details and checks are in `docs/questions.md`, under "Dec 2026 Phase 1" t
   `scripts/demo-data.js`, which `demo-seed.js` also uses. The local demo data is the same as
   before, compared table by table.
 
+### Staging site (13 December)
+
+- **CSP and uploads (ec91f9c).** The CSP in `vercel.json` allows connections only to the
+  hingaweb-staging Supabase address, instead of any `*.supabase.co`. A production site on another
+  Supabase project needs that project's address there. `.vercelignore` keeps every secret and
+  local-only file out of Vercel uploads, because CLI deploys do not leave out git-ignored files.
+- **The site.** <https://hingaweb-staging.vercel.app> serves a preview build of this branch with
+  `VITE_DEMO_CONTENT=true`, so the real hotlines show. It passed the 12 quick checks of deployment
+  step D3 (`docs/questions.md`). `docs/deploy/vercel-staging.md` says what is set up and how to
+  redeploy.
+
 ## Manuscript updates needed
 
 1. **Data dictionary and ERD: the new table `journal_unlocks`** (Phase 2). It holds one row per
@@ -239,12 +250,15 @@ value 8 characters of 10) and `concern_type` (8 of 10), `triage_decisions.band` 
   `docs/placeholders.md` lists every placeholder.
 
 - **On you:**
-  - the hingaweb-staging dashboard settings (`docs/deploy/supabase-dashboard-steps.md`);
+  - the hingaweb-staging dashboard settings (`docs/deploy/supabase-dashboard-steps.md`), with
+    `https://hingaweb-staging.vercel.app` as the Site URL;
   - the staging demo data: run `node scripts/staging-seed.js` yourself, then register an
     authenticator on both demo staff accounts right away;
-  - a deployed preview, for the official performance check. The numbers below are from the local
-    stack. If the preview confirms them, decide whether the signed-in views' first paint should be
-    made faster (an app change).
+  - two points raised in D3 (`docs/questions.md`): a `noindex` header so search engines leave the
+    public staging site out, and whether its fictional office details should say they are samples;
+  - the performance decision. The official check runs on the staging site in step D5; the numbers
+    below are from the local stack. If the staging site confirms them, decide whether the
+    signed-in views' first paint should be made faster (an app change).
 
 ## Checks at the end
 

@@ -1816,3 +1816,67 @@ Source: the user's message after the two CLI logins: decisions 1 to 4, then "Go"
     09 6, suggestions 5). Phase 02's accessibility check passed on the first run this time.
 - **Stopped before the demo data**, as asked. Waiting on the user: the dashboard steps
   (`docs/deploy/supabase-dashboard-steps.md`) and running `node scripts/staging-seed.js`.
+
+## Deploy D3 (13 December): the staging site on Vercel (branch dec2026-manuscript-update, user decision, 2026-12-13)
+
+Source: the user's "Go for D3" message.
+
+- **Project and link.** `npx vercel project create hingaweb-staging` (scope `deraj2`), then
+  `npx vercel link --yes --project hingaweb-staging`. No Git repository is connected, so a push
+  deploys nothing, and production stays blocked by `build:pilot` (below).
+  - `vercel link` also downloaded a short-lived `VERCEL_OIDC_TOKEN` into `.env.local`, and added
+    `.vercel` and `.env*` to `.gitignore`. `.env.local` was not opened: `scripts/demo-seed.js`
+    still found its local `VITE_SUPABASE_URL`, so the CLI added a line instead of replacing the
+    file. `!.env.example` keeps the example files in git.
+- **Uploads.** Vercel CLI deploys upload the folder and do not leave out git-ignored files. The new
+  `.vercelignore` lists `.env*` (including `supabase/functions/.env`), `.dev-totp.json`,
+  `.staging-accounts.json`, `.vercel` and `supabase/.temp`. `npx vercel deploy --dry` listed 372
+  files, none of them these.
+- **CSP (ec91f9c).** `connect-src` allows only `https://tjlxojwqjjgomgeglxdf.supabase.co` and its
+  `wss://` address, instead of any `*.supabase.co`. In a browser on the staging page, a request to
+  hingaweb-staging's Supabase goes through, and one to another Supabase project is refused by the
+  CSP.
+- **Preview protection off.** Vercel Authentication was on ("standard") for the new project. It is
+  now off, with `npx vercel project protection disable` (`--vercel-authentication`), and password
+  protection is off.
+- **Environment variables, Preview only:** `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`
+  (piped from the Supabase CLI to the Vercel CLI and never printed; the helper refuses anything but
+  exactly one `sb_publishable_` key) and `VITE_DEMO_CONTENT=true`. Nothing for Production or
+  Development.
+  - Why `VITE_DEMO_CONTENT=true`: staging is public, and with the flag off the landing page, /help
+    and the crisis screen show `[[GUIDANCE:hotline_1_number]]` instead of a number to call. With it
+    on, the two hotlines are real public lines (NCMH Crisis Hotline, 911), and the office details
+    fit the demo records. Production never gets it: it is not set there, and `build:pilot` refuses
+    it.
+  - The catch: the office details are fictional (`000` numbers, `example.org` emails, a made-up
+    room), and only the person's name says "Sample". Someone who finds staging could take them as
+    real.
+- **Deploy.** The first `npx vercel deploy --yes --logs` became a production deployment (the
+  project's first). `vercel-build: production -> build:pilot` refused it (25 placeholders, the
+  provisional scoring values), so nothing was published; it stays in the list as Error. The second,
+  `npx vercel deploy --yes --logs --environment preview`, built with
+  `vercel-build: preview -> build` and is READY: `hingaweb-staging-jtxes85oq-deraj2.vercel.app`.
+- **Alias.** `npx vercel alias set` on that deployment with `hingaweb-staging.vercel.app` was
+  accepted, so the fallback address is not needed. `ALLOWED_ORIGIN`, `SITE_URL` and the dashboard
+  doc stay as they are.
+- **Node.js.** The new project defaulted to 26.x; it is now 24.x, as in `package.json`.
+- **Checks on https://hingaweb-staging.vercel.app (12 of 12 passed):**
+  - the landing page loads (HTTP 200, "A private place to check in with yourself.");
+  - with the network blocked after the service worker took over, /help shows "Crisis hotlines,
+    available 24 hours", the not-for-emergencies notice, and the NCMH and 911 lines with their call
+    links, and / shows "If you need help right now";
+  - the staff login page loads (HTTP 200, "Guidance office sign in", email and password fields);
+  - on /, /staff/login and /help: the narrowed CSP, X-Content-Type-Options, X-Frame-Options,
+    Referrer-Policy, Permissions-Policy, Cross-Origin-Opener-Policy and Strict-Transport-Security;
+  - no CSP errors in the browser, and no request to any origin but the site and hingaweb-staging;
+  - all 44 JavaScript files (lazy chunks included): the staging URL and the publishable key; no
+    secret key, no `service_role`, no JWT, no local stack address. The bare prefix `sb_secret_`
+    appears once, in supabase-js's key-type check, which `check-bundle.js` also allows.
+- **Not changed, raised instead:**
+  - There is no `X-Robots-Tag` and no real `robots.txt` (the SPA rewrite answers /robots.txt with
+    the page), so search engines can index the public staging site. A `noindex` header needs a
+    decision, because `vercel.json` is shared with the future production site.
+  - Local and staging both sign user tokens with ES256. The functions keep `verify_jwt` on, and the
+    local e2e flows pass that way. D5's signed-in smoke test confirms it on staging.
+- **Stopped** before the seed, as asked. Next for the user: the Site URL and redirect URLs (section
+  1 of `docs/deploy/supabase-dashboard-steps.md`), then the seed script.
