@@ -1685,3 +1685,134 @@ Source: the user's six decisions after the wrap-up.
     The file (`e2e/phase-02/a11y.spec.js`) is unchanged: its fix (wait for the fade before the
     scan) is outside the specs cleared for race fixes. Raised here instead;
   - check:placeholders 27; `build:pilot` still refuses.
+
+## Deploy D2 (12 December): field sizes, the push to hingaweb-staging, the staging demo data (branch dec2026-manuscript-update, user decision, 2026-12-12)
+
+Source: the user's message after the two CLI logins: decisions 1 to 4, then "Go".
+
+- **Logins.** `npx supabase projects list` lists hingaweb-staging (`tjlxojwqjjgomgeglxdf`), and
+  `npx vercel whoami` answers. The repo is linked to hingaweb-staging (`supabase/.temp`, which git
+  ignores). Nothing ran against the account's other project.
+- **1. Protocol step and resource link (9ad0940).**
+  - `crisis_items_protocol_ref_max` and `crisis_events_protocol_ref_max`:
+    `CHECK (char_length(protocol_ref) <= 500)`. CHECK rules, not a type change, so the
+    `crisis_channel` view, which reads `crisis_events.protocol_ref`, is untouched. An event's step
+    is copied from its item, so the event's rule never refuses a crisis event.
+  - Reference page: "Protocol step" is a text box (3 rows) that stops at 500 characters, with the
+    shared count ("26 of 500 characters") read together with the hint.
+  - `resources.url` is VARCHAR(500). Its two checks (https only; a published resource needs a link)
+    carry over. The resource form refuses a longer link with "Use a link of 500 characters or
+    fewer." It checks instead of setting `maxLength`, so a pasted link is never cut short without a
+    word.
+  - Added to "Manuscript updates needed" in `docs/CHANGES_DEC2026.md`.
+- **2. The 1 KB crisis copy (9ad0940).**
+  - No rule on `crisis_events.disclosed`: a crisis event must never be refused (2.1.6.4.7). The
+    database test checks that no rule on `crisis_events` mentions it.
+  - Instead, a byte limit on each profile field the copies hold: `students_full_name_bytes` 360,
+    `students_section_bytes` 180, `students_class_adviser_bytes` 360. Each counts
+    `octet_length(to_jsonb(field)::text) - 2`: the UTF-8 bytes of the value as a JSON string,
+    without its quotes, which is how the copies hold it. A hidden control character counts as its
+    6-byte escape.
+  - Why these numbers: 3 bytes for each character the form allows. The form counts UTF-16 units,
+    and a printable character takes at most 3 bytes per unit (a 4-byte symbol uses 2 units). So any
+    name typed within its character limit fits. Only hidden characters, or a sign-up made outside
+    the form, can reach the limit. A crisis copy is then at most 72 + 360 + 180 + 360 = 972 bytes
+    as text (988 as stored), and a support request's copy at most 1,020.
+  - Sign-up counts the same way (`disclosedBytes` in `field-sizes.js`) and shows a plain message
+    for each field, for example "Type your full name again instead of pasting it. It has hidden
+    characters that make it too long to save."
+  - `support_requests_disclosed_max_2kb`: `CHECK (octet_length(disclosed::text) <= 2048)`, as
+    planned.
+  - Checked first: no seed, demo or test row breaks a new rule. The longest profile among them is
+    15 bytes, and the longest protocol step 73 characters.
+  - `supabase/tests/17_field_sizes.test.sql` (25 tests): each rule's exact text; a 500-character
+    link and protocol step are accepted and 501 refused; the largest profile the database accepts
+    (120, 60 and 120 three-byte characters) signs up, records a crisis event whose copy is 972
+    bytes, and sends a support request whose copy is 1,020 bytes; "Ana" plus 59 hidden characters
+    is accepted (357 bytes) and plus 60 refused; 91 four-byte symbols in a name and 46 in a section
+    are refused; the 2 KB rule accepts 2,048 bytes and refuses 2,049.
+  - Unit tests: `field-sizes.test.js` (new), `schemas.test.js` (+2), `reference.test.jsx` (+1),
+    `resources-admin.test.jsx` (+1).
+  - The `field-sizes.js` header no longer says its sizes come from the December 4 dictionary. The
+    entry above left it until the sizes were decided.
+- **D2: the dry run, then steps 4 to 6 without a stop.**
+  - `npx supabase db push --linked --dry-run` listed exactly the 19 local migrations,
+    `20261010000100` to `20261212000400`.
+  - Step 4: `npx supabase db push --linked` applied all 19. `npx supabase migration list --linked`
+    shows the same 19 on both sides.
+  - Step 5: the four Edge Functions (`admin-accounts`, `evaluate-checkin`, `rank-resources`,
+    `submit-support-request`) deployed to hingaweb-staging with `npx supabase functions deploy`.
+    All four are ACTIVE, with JWT verification on.
+  - Step 6: `ALLOWED_ORIGIN` and `SITE_URL` set to `https://hingaweb-staging.vercel.app` with
+    `npx supabase secrets set`. Both are public addresses. No key was set, printed or stored.
+  - The alias (decision 4): before step 6, `https://hingaweb-staging.vercel.app` answered 404
+    `DEPLOYMENT_NOT_FOUND`, and no project in the Vercel account uses the name, so it is free as
+    far as can be seen from outside. Vercel confirms it only when D3 assigns it. If Vercel refuses,
+    the address becomes `hingaweb-staging-deraj2.vercel.app`, in the secrets, the Supabase URLs and
+    the CSP alike.
+  - CORS: a preflight to `rank-resources` from the alias gets
+    `Access-Control-Allow-Origin: https://hingaweb-staging.vercel.app`. From any other origin it
+    gets the same header, which the browser refuses.
+- **RLS check (read only).**
+  - `npx supabase db diff --linked --schema public` and the schema dump: the 35 policies and the
+    rights of `anon` and `authenticated` are the same as in the local schema the tests run on.
+  - One difference: on the hosted project, `service_role` has fewer rights. It cannot run the
+    journal functions, `publish_resource` or `unpublish_resource`; it can only read
+    `crisis_channel` and `support_queue`; and it cannot write `journal_unlocks`. No Edge Function
+    uses these, so the app is not affected. The cause: the hosted default privileges give a new
+    table to the API roles without SELECT, INSERT, UPDATE or DELETE, unlike the local stack. A
+    future migration must grant every right it needs explicitly, as the existing ones do for
+    `anon` and `authenticated`.
+  - Anonymous probe with the publishable key (held in memory, never printed): every table and view
+    refuses (401, permission denied) except `resources`, whose policy shows published guides to
+    anyone (no rows yet). From the dump, the only function an anonymous visitor may run is
+    `valid_resource_attributes`.
+- **MFA check.**
+  - Structure, on the hosted schema: 22 of the 35 policies let staff in, all through
+    `is_guidance()`, `is_admin()` or `is_staff()`, and both role checks require `is_aal2()` (a
+    session verified with the authenticator code). The other 13 cover a student's own rows,
+    published resources, and a staff member's own account row.
+  - Live: this needs the demo staff accounts, so `staging-seed.js` runs it right after the load.
+    Guidance with only a password must see 0 requests and 0 crisis events, and with the code, all
+    of them.
+- **3. The staging demo data runner (08ec6a6).** Not run on staging: the user runs it.
+  - `scripts/staging-seed.js` is described in `docs/demo.md`, section 3.
+  - The demo records moved from `demo-seed.js` into `scripts/demo-data.js`, which both scripts use.
+    `demo-seed.js` keeps its local-only guard and its psql path. The old and the new
+    `demo-seed.js`, each on a fresh reset, give the same rows in all 13 tables they touch (random
+    ids, times and password hashes normalised).
+  - Before writing it, the staging project was checked read only: `postgres` may insert into
+    `auth.users` and `auth.identities`, act as `authenticated`, owns `public.checkins` (needed to
+    pause its stamp trigger while the backdated rows go in), and may use `pgcrypto`; `auth.users`
+    and `auth.identities` have the same 44 columns as locally. The real CLI writes only the JSON to
+    stdout; its notices go to stderr.
+  - Rehearsed on the local stack, on an empty database (`db reset --local --no-seed`), with a stand-in
+    for the CLI: `projects list` answers as hingaweb-staging, and `db query` runs on the local
+    database as one query, as the Management API does. Results:
+    - three addresses, an `example.test` address, and a repeated address are refused before
+      anything is written;
+    - with an error forced just before the commit: "rolled back; nothing was saved", the passwords
+      file removed, the database still empty;
+    - the full run: one transaction, 16 students (the 14 demo students and 2 testers), and the MFA
+      check gives 0 and 0 with a password, 8 requests and 2 crisis events with the code. Against
+      the local demo data, the only differences are the 2 testers with their 4 consent records, no
+      student password, and "(demo)" in the staff names;
+    - local Auth: each staff account signs in with its new password (an aal1 session), the seed
+      password fails for staff and students, and a tester can ask for an emailed code;
+    - a second run is refused, first by the passwords file, then by the data.
+  - The rehearsal found one bug, fixed before the commit. If the CLI's answer could not be read
+    after a successful commit, the script said "rolled back" and deleted the passwords file, which
+    would have left staging with passwords nobody has. Now any failure makes it ask the database
+    whether the load is there. The passwords file is deleted only if the database is empty, and
+    kept, with an explanation, if the database cannot be asked.
+- **Checks (2026-12-12, on 08ec6a6):**
+  - verify: 469 passed in 67 files (+9: the byte count and the arithmetic, sign-up, the protocol
+    step, the resource link), plus lint, check:copy, check:colours (256 files), build, and
+    check:bundle (287.8 to 293.4 KB per core view);
+  - test:db, on the plain seed: 17 files, 330 tests, PASS (+25: `17_field_sizes.test.sql`). Run it
+    after a reset: with the demo data loaded, some files fail because they expect the plain seed's
+    rows;
+  - e2e, each phase on a fresh database: 90 passed (02 30, 03 16, 04 5, 05 8, 06 6, 07 4, 08 10,
+    09 6, suggestions 5). Phase 02's accessibility check passed on the first run this time.
+- **Stopped before the demo data**, as asked. Waiting on the user: the dashboard steps
+  (`docs/deploy/supabase-dashboard-steps.md`) and running `node scripts/staging-seed.js`.

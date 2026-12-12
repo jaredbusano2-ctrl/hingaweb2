@@ -6,11 +6,13 @@ Demo mode is for **local demos and screenshots only**. It has two separate parts
 - **Sample records:** students, check-ins, requests and similar rows in the local database.
 
 You can use either part on its own. The team decision behind this is recorded in
-`docs/questions.md` under "Demo mode".
+`docs/questions.md` under "Demo mode". The one exception is the staging project, which gets the
+same sample records from its own script (section 3).
 
 > **Never run the demo seed on a hosted project.** `scripts/demo-seed.js` refuses to run unless
 > `VITE_SUPABASE_URL` in `.env.local` points at `127.0.0.1` or `localhost`. Never copy demo data
-> into `supabase/seed.sql` or a migration.
+> into `supabase/seed.sql` or a migration. Only `scripts/staging-seed.js` loads them onto a hosted
+> project, and only onto hingaweb-staging.
 
 ## 1. Sample content (`VITE_DEMO_CONTENT`)
 
@@ -135,3 +137,38 @@ stamps them. Only the check-ins are backdated.
 
 Run `npx supabase db reset`. The e2e specs expect the plain seed, so always reset before you run
 them.
+
+## 3. Demo data on hingaweb-staging (`scripts/staging-seed.js`)
+
+The same records, plus `supabase/seed.sql`, on the hosted staging project. Fictional people only:
+never load real student data. Run it yourself, once, from the repo root, after
+`npx supabase login` and `npx supabase link --project-ref tjlxojwqjjgomgeglxdf`:
+
+```powershell
+$env:STAGING_TEST_STUDENT_EMAILS = "first.tester@example.com,second.tester@example.com"  # optional
+node scripts/staging-seed.js
+```
+
+- **Where it runs.** Only on hingaweb-staging. It stops unless the CLI lists that project under
+  that name, the repo is linked to it, and the project has no accounts or reference data yet. It
+  works through `supabase db query`, so it needs no database password and no API key.
+- **One transaction.** If any statement fails, nothing is saved. If the answer is lost on the way
+  back, it asks the database whether the load was saved before it reports anything.
+- **Passwords.** No shared password. Each staff account (`guidance.one`, `admin.one`) gets its own
+  random password, made on your computer and saved only in `.staging-accounts.json`. Git ignores
+  that file; never share it. Students have no password: they sign in with an emailed code, and
+  `example.test` addresses receive no mail, so nobody can sign in as a demo student. Staff display
+  names end in "(demo)".
+- **Test students.** Up to two accounts from `STAGING_TEST_STUDENT_EMAILS`: inboxes you control,
+  set only in your terminal and never written to a file. They are "Test Student One" and "Two",
+  grade 12, section TEST-A, with parental consent and assent already recorded. They sign in on the
+  staging site with an emailed code, once the staging email settings are done
+  (`docs/deploy/supabase-dashboard-steps.md`).
+- **The MFA check.** After the load, it checks on the staging database that guidance sees no
+  requests or crisis events with only a password, and sees them with the authenticator code.
+- **Then, right away:** sign in as each staff account at
+  <https://hingaweb-staging.vercel.app/staff/login> and register an authenticator. Until then,
+  whoever has the password could register theirs.
+
+It runs only once: a second run stops while `.staging-accounts.json` exists or the project has any
+accounts. It was rehearsed on the local stack on 12 December (`docs/questions.md`, "Deploy D2").

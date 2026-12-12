@@ -5,7 +5,7 @@ manuscript and the panel's comments, following the December 2026 plan. There is 
 phase, then one per decision of 12 December. The branch is on GitHub
 (`origin/dec2026-manuscript-update`). `main` is unchanged, and there is no pull request. Each
 step's details and checks are in `docs/questions.md`, under "Dec 2026 Phase 1" to "Dec 2026 Phase
-5" and "Dec 2026 decisions of 12 December".
+5", "Dec 2026 decisions of 12 December", and "Deploy D2".
 
 ## What changed
 
@@ -57,8 +57,9 @@ step's details and checks are in `docs/questions.md`, under "Dec 2026 Phase 1" t
 - **Table 8 (7055cbc).** The example is now a test. Both check-ins give the manuscript's cosines
   to 4 decimals and rank the five resources in its order: (4,5,2,3) gives R5, R2, R4, R1, R3, and
   (2,2,5,3) gives R3, R4, R5, R1, R2. The code needed no change.
-- **Field sizes.** Checked against Tables 10-22. Nothing changed; the differences are listed
-  under "Field sizes" below.
+- **Field sizes.** Checked against Tables 10-22. The first answer changed nothing. The
+  deployment decisions below add four limits and keep the app's size for eight fields (see
+  "Field sizes").
 - **Hotlines once, at the top (458c423).** The request-sent screen and the student home
   showed the hotlines twice. On the request-sent screen, the hotline card now comes before any
   guides. On the student home, the "If you need help right now" section moves above the guides.
@@ -75,6 +76,40 @@ step's details and checks are in `docs/questions.md`, under "Dec 2026 Phase 1" t
   run now measures every view, even when one misses its target. On the local stack, "Where to
   get help" meets both targets. The signed-in views miss the 3-second first paint, and the
   check-in also misses 5 seconds to its review step. The numbers are under "Checks at the end".
+
+### Deployment decisions of 12 December
+
+- **The check-in's usable point (aed1eae).** The performance check counts the check-in as
+  usable when its first question's answers show. It used to wait for the review step's "Save
+  check-in". In the local run under "Checks at the end", that is 3.35 s, within 5 s.
+- **Supabase dashboard steps (b2c2a90).** `docs/deploy/supabase-dashboard-steps.md` lists what
+  to set by hand on hingaweb-staging.
+- **Field sizes (9ad0940).** Migration `20261212000400_field_sizes.sql`, with its own
+  database test (`supabase/tests/17_field_sizes.test.sql`):
+  - `crisis_items.protocol_ref` and `crisis_events.protocol_ref` hold the protocol step's text,
+    at most 500 characters. They are CHECK rules, so the crisis channel view is unchanged. On the
+    admin Reference page, "Protocol step" is now a text box that stops at 500 characters and
+    shows the count.
+  - `resources.url` is VARCHAR(500). The resource form refuses a longer link with "Use a link of
+    500 characters or fewer." It never cuts a pasted link short.
+  - `support_requests.disclosed` is at most 2 KB as text (a CHECK rule).
+  - `students.full_name`, `section` and `class_adviser` have a byte limit: 360, 180 and 360
+    bytes, counted the way the disclosed copies store them. Sign-up refuses a value over it with
+    a plain message, for example "Type your full name again instead of pasting it. It has hidden
+    characters that make it too long to save." Any name typed within the character limit fits.
+    Only hidden characters can pass the byte limit.
+  - There is no rule on `crisis_events.disclosed`, so a crisis event is never refused
+    (2.1.6.4.7). The profile limits keep its copy under 1 KB: at most 972 bytes as text, 988 as
+    stored. A database test signs up the largest profile the database accepts and records a
+    crisis event with it.
+  - No seed, demo or test row breaks a new rule. The longest profile among them is 15 bytes.
+- **Demo data on staging (08ec6a6).** `scripts/staging-seed.js` loads the seed and the
+  demo records onto hingaweb-staging only, in one transaction, when you run it. Each staff
+  account gets a random password, saved only in `.staging-accounts.json` on your computer (git
+  ignores it). Students get no password. It can add up to two test students, with consent
+  recorded, from addresses you give in the terminal. The demo records moved to
+  `scripts/demo-data.js`, which `demo-seed.js` also uses. The local demo data is the same as
+  before, compared table by table.
 
 ## Manuscript updates needed
 
@@ -120,43 +155,66 @@ step's details and checks are in `docs/questions.md`, under "Dec 2026 Phase 1" t
     `CHECK (status <> 'referred' OR referred_to IS NOT NULL)`. A referred request always names
     its target (one of the four in `referred_to`). Before, a trigger refused only the move into
     `referred` without a target, so a later change could still clear the target.
-11. **Tables 10-22, field sizes:** depending on your decision under "Field sizes" below, either
-    the manuscript or the app changes.
+11. **Field sizes: the manuscript takes the app's size for eight fields** (decided 12
+    December; see "Field sizes" below):
+    - `students.full_name` 120, `students.section` 60, `students.class_adviser` 120 (Table 20);
+    - `staff_accounts.display_name` 120;
+    - `consent_records.instrument_version` 40;
+    - `crisis_items.set_version` 20 (Table 14);
+    - `resources.title` 160 (Table 18);
+    - `triage_decisions.score` NUMERIC(7,4).
+12. **Tables 13 and 14, `protocol_ref`:** it holds the protocol step's text, at most 500
+    characters, in both tables.
+13. **Table 20, `students`:** besides their character limits, `full_name`, `section` and
+    `class_adviser` have a byte limit of 360, 180 and 360 bytes (UTF-8, as written in the
+    disclosed copies). Sign-up shows a plain message when a pasted value with hidden characters
+    passes it.
+14. **Table 13, `crisis_events.disclosed` (JSONB, 1 KB):** there is no rule on the column, so a
+    crisis event is never refused (2.1.6.4.7). The profile limits keep it within 1 KB: at most
+    972 bytes as text, 988 as stored.
+15. **Tables 11 and 18, now enforced as written:** `support_requests.disclosed` at most 2 KB (a
+    CHECK rule) and `resources.url` VARCHAR(500). The sizes match the manuscript. Add the 2 KB
+    rule to Table 11 if the table lists its CHECK rules.
 
-## Field sizes: Tables 10-22 against the app (not changed)
+## Field sizes: Tables 10-22 against the app (decided 12 December)
 
-Checked against `src/config/field-sizes.js` (what the forms allow) and the local database. The
-database keeps these fields as `text` with a CHECK rule (a length limit or a fixed list of
-values), not as VARCHAR(n). For the fixed lists the effect is the same.
+Checked against `src/config/field-sizes.js` (what the forms allow) and the database. Most of these
+fields are `text` with a CHECK rule (a length limit or a fixed list of values), not VARCHAR(n).
+For the fixed lists the effect is the same.
 
-**Different (12):**
+**Different from the manuscript (12), and the decision:**
 
-| Field                                 | Manuscript    | Database                                  | Form (`field-sizes.js`)  |
-| ------------------------------------- | ------------- | ----------------------------------------- | ------------------------ |
-| `students.full_name`                  | 100           | 2-120                                     | 120                      |
-| `students.section`                    | 30            | 1-60                                      | 60                       |
-| `students.class_adviser`              | 100           | 2-120                                     | 120                      |
-| `staff_accounts.display_name`         | 100           | 2-120                                     | 120                      |
-| `consent_records.instrument_version`  | 10            | 1-40                                      | 40                       |
-| `crisis_items.set_version`            | 10            | 1-20                                      | 20                       |
-| `crisis_items.protocol_ref`           | 100           | at least 2, no maximum (longest now 73)   | no maximum               |
-| `crisis_events.protocol_ref`          | 100           | no limit (copied from the crisis item)    | not a form field         |
-| `resources.title`                     | 200           | 2-160                                     | 160                      |
-| `resources.url`                       | 500           | no length limit (https only)              | no maximum               |
-| `triage_decisions.score`              | NUMERIC(6,4)  | NUMERIC(7,4)                              | not a form field         |
-| `crisis_events.disclosed`             | JSONB, 1 KB   | no size rule; see the note                | not a form field         |
+| Field                                | Manuscript   | Database                               | Form                     | Decision                              |
+| ------------------------------------ | ------------ | -------------------------------------- | ------------------------ | ------------------------------------- |
+| `students.full_name`                 | 100          | 2-120 characters, 360 bytes            | 120                      | the app's 120; the byte limit is new  |
+| `students.section`                   | 30           | 1-60 characters, 180 bytes             | 60                       | the app's 60; the byte limit is new   |
+| `students.class_adviser`             | 100          | 2-120 characters, 360 bytes            | 120                      | the app's 120; the byte limit is new  |
+| `staff_accounts.display_name`        | 100          | 2-120                                  | 120                      | the app's 120                         |
+| `consent_records.instrument_version` | 10           | 1-40                                   | 40                       | the app's 40                          |
+| `crisis_items.set_version`           | 10           | 1-20                                   | 20                       | the app's 20                          |
+| `crisis_items.protocol_ref`          | 100          | 2-500                                  | 500, with a count        | 500, the step's text (new limit)      |
+| `crisis_events.protocol_ref`         | 100          | at most 500 (copied from the item)     | not a form field         | 500 (new limit)                       |
+| `resources.title`                    | 200          | 2-160                                  | 160                      | the app's 160                         |
+| `resources.url`                      | 500          | VARCHAR(500), https only               | a longer link is refused | the manuscript's 500 (new in the app) |
+| `triage_decisions.score`             | NUMERIC(6,4) | NUMERIC(7,4)                           | not a form field         | the app's NUMERIC(7,4)                |
+| `crisis_events.disclosed`            | JSONB, 1 KB  | no rule; at most 972 bytes (see below) | not a form field         | 1 KB, kept by the profile byte limits |
 
-- Scores run from 1 to 5, so they fit NUMERIC(6,4) as well.
-- `crisis_events.disclosed` holds the student's name, grade, section, and adviser, copied by the
-  database. With the current limits it takes at most about 0.4 KB in plain letters and 0.7 KB
-  with accented letters. It could reach 1.27 KB only if every character were a 4-byte symbol
-  (an emoji, say). With the manuscript's name sizes it stays under 1 KB even then (992 bytes as
-  text, 1,008 as stored).
+- Scores run from 1 to 5, so they would fit NUMERIC(6,4) as well.
+- `crisis_events.disclosed` holds the student's name, grade, section and adviser, copied by the
+  database when the crisis event is recorded. A rule on it could refuse a crisis event, so the
+  profile it is copied from is limited instead. Each byte limit allows 3 bytes a character, so
+  every name typed in the sign-up form within its character limit fits. The largest copy is 972
+  bytes as text and 988 as stored. Before the byte limits, 4-byte symbols (an emoji, say) could
+  take it to 1.27 KB.
+- A byte limit counts the UTF-8 bytes of the value as a JSON string, without the quotes. A hidden
+  control character counts as its 6-byte escape (`\u0001`). A pasted name full of them is refused
+  with a message, never saved.
 
-**No size rule, but within the size by design (3):**
+**Size rule now in the database (1):** `support_requests.disclosed` (2 KB): name, grade, section,
+adviser and the four answers. A profile the database accepts makes at most 1,020 bytes.
 
-- `support_requests.disclosed` (2 KB): name, grade, section, adviser, and the four answers; at
-  most about 1.3 KB even in the 4-byte case.
+**No size rule, but within the size by design (2):**
+
 - `triage_decisions.guardrails` (256 B): the rule snapshot. The largest possible one (all three
   rules fired) is 225 bytes as JSON text, but Postgres stores it in 296 bytes. Over 256 B if the
   manuscript means the stored size.
@@ -168,12 +226,6 @@ values), not as VARCHAR(n). For the fixed lists the effect is the same.
 value 8 characters of 10) and `concern_type` (8 of 10), `triage_decisions.band` (2),
 `office_tags.tag` (6), `consent_records.type` (8) and `status` (9), `staff_accounts.role` (13),
 `staff_access_audit.action` (19 of 20), `prompt_events.type` (9) and `outcome` (12).
-
-To follow the manuscript, the app needs a new migration and `field-sizes.js` changed together:
-six limits go down (the three student fields, the staff display name, the two version fields),
-one goes up (the resource title), three are added (both protocol steps and the resource link),
-and the score becomes NUMERIC(6,4). Existing rows must fit the lower limits first; this has not
-been checked. Or the manuscript takes the app's sizes.
 
 ## Still waiting
 
@@ -187,18 +239,20 @@ been checked. Or the manuscript takes the app's sizes.
   `docs/placeholders.md` lists every placeholder.
 
 - **On you:**
-  - the field sizes: the manuscript's or the app's, field by field (see "Field sizes");
+  - the hingaweb-staging dashboard settings (`docs/deploy/supabase-dashboard-steps.md`);
+  - the staging demo data: run `node scripts/staging-seed.js` yourself, then register an
+    authenticator on both demo staff accounts right away;
   - a deployed preview, for the official performance check. The numbers below are from the local
     stack. If the preview confirms them, decide whether the signed-in views' first paint should be
     made faster (an app change).
 
 ## Checks at the end
 
-Run on 2026-12-12 on the final code (f3135dc):
+Run on 2026-12-12 on the final code (08ec6a6):
 
-- `npm run verify`: 460 tests passed in 66 files, plus lint, check:copy, check:colours, build,
-  and check:bundle (each core view 287.6 to 293.2 KB compressed, under the 500 KB limit).
-- `npm run test:db`: 16 files, 305 tests, PASS.
+- `npm run verify`: 469 tests passed in 67 files, plus lint, check:copy, check:colours, build,
+  and check:bundle (each core view 287.8 to 293.4 KB compressed, under the 500 KB limit).
+- `npm run test:db`: 17 files, 330 tests, PASS (on the plain seed).
 - End-to-end: 90 passed, each phase on a fresh database. The mobile project skips the tests that
   add rows.
 
@@ -206,21 +260,22 @@ Run on 2026-12-12 on the final code (f3135dc):
   | ------ | --- | --- | --- | --- | --- | --- | --- | --- | ----------- |
   | Passed | 30  | 16  | 5   | 8   | 6   | 4   | 10  | 6   | 5           |
 
-  Phase 02's accessibility check on /login failed once in the full run and passed 30 of 30 on a
-  rerun. The scan can start during the page's 150 ms fade-in, when text colours are still
-  blending. That test file is unchanged.
+  On f3135dc, phase 02's accessibility check on /login failed once in the full run and passed 30
+  of 30 on a rerun: the scan can start during the page's 150 ms fade-in, when text colours are
+  still blending. In this run it passed the first time. That test file is unchanged.
 
 - Performance check (`e2e/phase-10/performance.spec.js`), run once on the local stack: the
   production build served with brotli compression, the local Supabase, the throttled profile (1
   Mbps down, 0.5 Mbps up, 400 ms round trip), and the median of 5 visits per view.
 
-  | View                | First contentful paint (target 3 s) | Usable (target 5 s)                               |
-  | ------------------- | ----------------------------------- | ------------------------------------------------- |
-  | Where to get help   | 2.83 s, met                         | 2.86 s, met                                       |
-  | Check-in            | 3.27 s, missed                      | 5.79 s to the review step's Save, missed (first question 3.35 s) |
-  | Resources           | 3.24 s, missed                      | 3.87 s, met                                       |
-  | Guidance queue      | 3.64 s, missed                      | 4.37 s, met                                       |
-
+  | View              | First contentful paint (target 3 s) | Usable (target 5 s)                                                  |
+  | ----------------- | ----------------------------------- | -------------------------------------------------------------------- |
+  | Where to get help | 2.83 s, met                         | 2.86 s, met                                                          |
+  | Check-in          | 3.27 s, missed                      | 3.35 s to the first question, met (5.79 s to the review step's Save) |
+  | Resources         | 3.24 s, missed                      | 3.87 s, met                                                          |
+  | Guidance queue    | 3.64 s, missed                      | 4.37 s, met                                                          |
+  - These numbers are from the run on f3135dc. Since aed1eae the check-in counts as usable at
+    its first question, which that run also timed. Nothing else in the check changed.
   - The five visits of each view agree within about 40 ms.
   - The three signed-in views show only a text-less placeholder until the account check
     (`my_account()`) answers, one more 400 ms round trip on this profile. They paint 0.4 to 0.8 s
