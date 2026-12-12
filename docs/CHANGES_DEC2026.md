@@ -128,6 +128,22 @@ step's details and checks are in `docs/questions.md`, under "Dec 2026 Phase 1" t
   nationwide), 0917 899 8727 (Globe/TM) and 0919 057 1553 (Smart/TNT), then 911. With demo content
   off, the hotlines and the placeholders are unchanged.
 
+### Operations (deployment step D4, 13 December)
+
+- **Restore test into the local stack.** `npm run restore:local -- <file.hwbak> --yes`
+  (`scripts/restore-local.js`) loads a weekly backup into the local Supabase stack only and checks
+  that every table has as many rows as the backup holds. It replaces everything in the local
+  database, so the runbook says to run `npx supabase db reset` straight after. Tested with a
+  backup of the local demo data: 52 of 52 tables matched.
+- **Runbook.** `docs/runbook.md` describes the weekly manual backup on the custodian's computer
+  (where the files go is a TODO until the school names its storage), the restore test, and the
+  keep-alive checks. There is no backup workflow on GitHub.
+- **Uptime monitor.** `docs/deploy/uptime-monitor.md`: two checks every 5 minutes, the site and
+  the database, for the monthly availability report.
+- **Keep-alive.** The workflow is unchanged. On GitHub it is turned off (60 days without activity
+  on `main`) and its last runs failed on a secret that is not a clean value (`docs/questions.md`,
+  D4).
+
 ## Manuscript updates needed
 
 1. **Data dictionary and ERD: the new table `journal_unlocks`** (Phase 2). It holds one row per
@@ -261,6 +277,8 @@ value 8 characters of 10) and `concern_type` (8 of 10), `triage_decisions.band` 
   - the staging demo data: run `node scripts/staging-seed.js` yourself, then register an
     authenticator on both demo staff accounts right away. On 13 December it had not loaded yet: the
     test student who signed up first makes the script refuse (`docs/questions.md`, D3 follow-up);
+  - the keep-alive: set the two GitHub Actions secrets again and enable the workflow (runbook,
+    section 1), and set up the uptime monitor (`docs/deploy/uptime-monitor.md`);
   - the performance decision. The official check runs on the staging site in step D5; the numbers
     below are from the local stack. If the staging site confirms them, decide whether the
     signed-in views' first paint should be made faster (an app change).
@@ -282,6 +300,10 @@ Run on 2026-12-12 on the final code (08ec6a6):
   On f3135dc, phase 02's accessibility check on /login failed once in the full run and passed 30
   of 30 on a rerun: the scan can start during the page's 150 ms fade-in, when text colours are
   still blending. In this run it passed the first time. That test file is unchanged.
+
+On 2026-12-13, after the D3 follow-up and D4: `npm run verify` 482 tests in 69 files with all its
+checks; e2e phase 03 16 passed on a demo build; the 12 quick checks and 4 more on the staging site;
+the local restore test passed.
 
 - Performance check (`e2e/phase-10/performance.spec.js`), run once on the local stack: the
   production build served with brotli compression, the local Supabase, the throttled profile (1

@@ -1940,3 +1940,51 @@ Source: the user's message after D3 (decisions 1 to 4).
 - **Raised, not changed:** the sample clinic's description says "psychological assessment".
   check:copy does not read the demo file, and "assessment" is on its list of words kept out of
   student copy.
+
+## Deploy D4 (13 December): keep-alive, restore test, runbook, uptime monitor (branch dec2026-manuscript-update, user decision, 2026-12-13)
+
+Source: the D1 plan and decision 4 of 12 December ("no backup workflow on GitHub ... add the
+restore-into-the-local-stack script and test it ... The upload destination stays a TODO").
+
+- **Keep-alive: the workflow is unchanged, but it is off and was failing.** `keep-alive.yml` is the
+  same on `main` and on this branch. GitHub's public API (read only, no login) shows that its daily
+  runs on `main` failed from at least 2 to 10 December in the step "Query the database once" with
+  exit code 3 (curl: malformed address), and that its state is now `disabled_inactivity`: GitHub
+  turned it off after 60 days without activity on `main`. So nothing pings hingaweb-staging today.
+  Exit code 3 means both secrets exist (the empty check passed) but one of them is not a clean
+  value. Secret values cannot be read, so the user sets both again and enables the workflow.
+- **Restore into the local stack: new `scripts/restore-local.js` (`npm run restore:local`).** It
+  takes a `.hwbak` made by `scripts/backup.js` and the passphrase in `BACKUP_PASSPHRASE`, and
+  refuses without `--yes`. It takes no connection string: it reaches only this repository's local
+  database container, through `docker exec`. It decrypts in memory, runs
+  `supabase db reset --local --no-seed`, then loads `data.sql` in one transaction with triggers
+  off, after emptying the tables it fills, as `supabase_admin` (the local superuser). Last it
+  compares every table's row count with the backup, and the backup's public tables with the local
+  ones. It prints psql errors without row contents.
+- **Restore test.** `scripts/restore-local.test.js` (7 tests) covers the parsing, the SQL, the
+  error scrubbing and the refusal without `--yes`. End to end on the local stack (demo data only):
+  `backup.js` made a backup of the local database with a throwaway passphrase that was never
+  printed. With a wrong passphrase the restore stopped and the local data stayed as it was. With
+  the right one it passed: 52 of 52 tables with the same rows, the same 14 public tables, no roles
+  to create. Afterwards every local table had the same row count as before the backup, and the
+  seeded guidance account still signed in with its authenticator factor in place. Run twice, the
+  second time after the CLI call moved from `npx` to Node directly (no shell, no warning).
+- **Runbook (`docs/runbook.md`).**
+  - Section 1: the workflow runs from `main` only; the exact secret format; exit code 3; how to
+    enable it again after GitHub turns it off; the uptime monitor also keeps the project awake.
+  - Section 2: manual, on the custodian's computer, pilot project only (staging holds demo data).
+    Upload destination TODO: until the school names its storage, the encrypted files stay in one
+    folder on the custodian's computer. Clear the PowerShell variables afterwards. The date in the
+    file name is UTC. Run the restore test after the first backup.
+  - Section 3: the restore test runs in the local stack instead of a throw-away hosted project.
+    The psql steps stay, for a real recovery into a new project.
+  - Section 4 points to the uptime monitor doc.
+- **Uptime monitor (`docs/deploy/uptime-monitor.md`).** Two checks every 5 minutes: the site's /help
+  and the database's REST address with the publishable key, as a header or as `&apikey=` in the
+  address. Both ways were tested on staging: HTTP 200 with the key, 401 without it. No secret in a
+  monitor, no public status page, the monthly uptime of each check, target 99.0 %.
+- **verify:** 482 tests in 69 files, plus lint, check:copy, check:colours, build and check:bundle.
+- **Raised, not changed:** `backup.js` runs `npx` through a shell on Windows, so Node 24 prints a
+  deprecation warning during each backup. It is harmless, and `restore-local.js` avoids it.
+- **Stopped before committing**, as planned: the workflow and its secrets are shown to the user
+  first.
