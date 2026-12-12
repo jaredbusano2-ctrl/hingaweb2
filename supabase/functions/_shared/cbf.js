@@ -39,6 +39,26 @@ export function primaryAttribute(attributes) {
 const byTitleThenId = (x, y) =>
   x.title.localeCompare(y.title, 'en') || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0);
 
+/** When the guidance office approved the guide, in ms; a guide without one sorts last. */
+const verifiedMs = (r) => {
+  const ms = Date.parse(r.verified_at ?? '');
+  return Number.isNaN(ms) ? -Infinity : ms;
+};
+/** Dec 2026 Phase 4: the newest approval first (verified_at, set when the office publishes). */
+const byNewestVerified = (x, y) => {
+  const a = verifiedMs(x);
+  const b = verifiedMs(y);
+  return a === b ? 0 : b > a ? 1 : -1;
+};
+
+/**
+ * Dec 2026 Phase 4: similarities closer than this are a tie. Equal similarities can come out one
+ * unit in the last place apart (about 2e-16; managing 1 and managing 5 against (4,5,2,3), say),
+ * while two different similarities on the 1-5 and 0-5 scales are at least 2.5e-6 apart.
+ */
+const SAME_SIMILARITY = 1e-9;
+const byMostSimilar = (x, y) => (Math.abs(y.sim - x.sim) < SAME_SIMILARITY ? 0 : y.sim - x.sim);
+
 /**
  * Phase 13: the general list for a "doing well" check-in (mood only, nothing to match). Every
  * published guide, title A-Z then id, in the same shape as rankResources().
@@ -53,16 +73,17 @@ export function generalResources(resources) {
 }
 
 /**
- * Ranks resources for one check-in, most similar first. Ties: title A-Z, then id.
+ * Ranks resources for one check-in, most similar first. Ties (Dec 2026 Phase 4; similarities
+ * within SAME_SIMILARITY): the newest approval first (verified_at), then title A-Z, then id.
  * @param {{c1:number,c2:number,c3:number,c4:number}} checkin
- * @param {{id:string,title:string,url:string,attributes:object}[]} resources
+ * @param {{id:string,title:string,url:string,attributes:object,verified_at?:string|null}[]} resources
  * @returns {{id:string,title:string,url:string,area:string}[]}  no similarity, no vectors
  */
 export function rankResources(checkin, resources) {
   const student = toStudentVector(checkin);
   return resources
     .map((r) => ({ r, sim: cosine(student, toResourceVector(r.attributes)) }))
-    .sort((x, y) => y.sim - x.sim || byTitleThenId(x.r, y.r))
+    .sort((x, y) => byMostSimilar(x, y) || byNewestVerified(x.r, y.r) || byTitleThenId(x.r, y.r))
     .map(({ r }) => ({
       id: r.id,
       title: r.title,

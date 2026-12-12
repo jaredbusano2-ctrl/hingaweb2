@@ -64,8 +64,75 @@ describe('rankResources', () => {
     ]);
   });
 
+  it('breaks ties by the newest approval first (verified_at), then title, then id (Dec 2026 Phase 4)', () => {
+    const at = (r, verified_at) => ({ ...r, verified_at });
+    const even = { c1: 3, c2: 3, c3: 3, c4: 3 }; // every guide below is an exact tie for it
+    const tied = [
+      at(res('a', 'A title', [1, 1, 1, 1]), '2026-12-01T08:00:00+00:00'),
+      at(res('b', 'B title', [2, 2, 2, 2]), '2026-12-10T08:00:00.123456+00:00'),
+      at(res('c', 'C title', [3, 3, 3, 3]), '2026-12-05T08:00:00+00:00'),
+    ];
+    expect(rankResources(even, tied).map((r) => r.id)).toEqual(['b', 'c', 'a']);
+    // The same approval time falls back to title, then id.
+    const same = '2026-12-10T08:00:00+00:00';
+    const twins = [at(res('z', 'B', [1, 1, 1, 1]), same), at(res('y', 'A', [1, 1, 1, 1]), same)];
+    expect(rankResources(even, twins).map((r) => r.id)).toEqual(['y', 'z']);
+    // A guide without an approval time sorts after the approved ones (the handler drops it anyway).
+    expect(rankResources(even, [res('n', 'A first', [1, 1, 1, 1]), ...tied])[3].id).toBe('n');
+  });
+
+  it('similarities that differ only by rounding are a tie, so the newest approval still wins', () => {
+    // Managing 1 and managing 5 match every student equally, but for (4,5,2,3) the two cosines
+    // come out one unit in the last place apart.
+    expect(cosine([4, 5, 2, 3], [0, 0, 0, 1])).not.toBe(cosine([4, 5, 2, 3], [0, 0, 0, 5]));
+    const one = {
+      ...res('one', 'A: managing 1', [0, 0, 0, 1]),
+      verified_at: '2026-12-01T00:00:00Z',
+    };
+    const five = {
+      ...res('five', 'B: managing 5', [0, 0, 0, 5]),
+      verified_at: '2026-12-10T00:00:00Z',
+    };
+    const student = { c1: 4, c2: 5, c3: 2, c4: 3 };
+    expect(rankResources(student, [one, five]).map((r) => r.id)).toEqual(['five', 'one']);
+    expect(rankResources(student, [five, one]).map((r) => r.id)).toEqual(['five', 'one']);
+  });
+
+  it('the closest real difference on the 0-5 scales (about 2.5e-6) is not a tie', () => {
+    const closer = { ...res('closer', 'B', [2, 4, 4, 5]), verified_at: '2026-01-01T00:00:00Z' };
+    const further = { ...res('further', 'A', [5, 5, 4, 4]), verified_at: '2026-12-12T00:00:00Z' };
+    const student = { c1: 4, c2: 4, c3: 5, c4: 5 };
+    expect(rankResources(student, [further, closer]).map((r) => r.id)).toEqual([
+      'closer',
+      'further',
+    ]);
+  });
+
+  it('an approval time never outranks a closer match', () => {
+    const older = {
+      ...res('old', 'Closer, approved long ago', [5, 1, 1, 1]),
+      verified_at: '2026-01-01T00:00:00Z',
+    };
+    const newer = {
+      ...res('new', 'Further, approved today', [1, 5, 1, 1]),
+      verified_at: '2026-12-12T00:00:00Z',
+    };
+    expect(rankResources({ c1: 5, c2: 1, c3: 1, c4: 1 }, [newer, older]).map((r) => r.id)).toEqual([
+      'old',
+      'new',
+    ]);
+  });
+
+  // Dec 2026 Phase 4: waits for the R1-R5 attribute vectors in docs/HingaWeb_Manuscript_Tables_8_and_10-22.md
+  // (not on disk on 2026-12-12). Expected: check-in 1 (4,5,2,3) ranks R5, R2, R4, R1, R3, and check-in
+  // 2 (2,2,5,3) ranks R3, R4, R5, R1, R2.
+  it.todo('Table 8: the manuscript example ranks R5, R2, R4, R1, R3 and R3, R4, R5, R1, R2');
+
   it('returns only id, title, url, area: never a similarity or a vector', () => {
-    const out = rankResources({ c1: 5, c2: 1, c3: 1, c4: 1 }, library);
+    const out = rankResources(
+      { c1: 5, c2: 1, c3: 1, c4: 1 },
+      library.map((r) => ({ ...r, verified_at: '2026-12-01T00:00:00Z' })),
+    );
     for (const r of out) expect(Object.keys(r).sort()).toEqual(['area', 'id', 'title', 'url']);
     expect(out.find((r) => r.id === 'b').area).toBe('school_work');
   });

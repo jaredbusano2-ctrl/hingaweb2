@@ -45,22 +45,23 @@ export function makeRankResources({ z, makeUserClient, allowedOrigin = '*' }) {
     const checkin = Checkin.safeParse(latest.data);
     if (!checkin.success) return http.json({ error: 'read_failed' }, 500);
 
-    // Published resources only (D-07), even for a caller whose RLS could see drafts.
+    // Published resources only (D-07), even for a caller whose RLS could see drafts. Dec 2026
+    // Phase 4: verified_at also breaks ties in the ranking (the newest approval first), and any
+    // row without it is dropped here too, so a draft or a taken-down guide is never sent.
     const lib = await db
       .from('resources')
-      .select('id, title, url, attributes')
+      .select('id, title, url, attributes, verified_at')
       .not('verified_at', 'is', null);
     if (lib.error) return http.json({ error: 'read_failed' }, 500);
+    const published = (lib.data ?? []).filter((r) => r.verified_at != null);
 
     if (checkin.data.c1 === null) {
-      return http.json(
-        Output.parse({ basis: 'general', resources: generalResources(lib.data ?? []) }),
-      );
+      return http.json(Output.parse({ basis: 'general', resources: generalResources(published) }));
     }
     return http.json(
       Output.parse({
         basis: 'latest_checkin',
-        resources: rankResources(checkin.data, lib.data ?? []),
+        resources: rankResources(checkin.data, published),
       }),
     );
   };

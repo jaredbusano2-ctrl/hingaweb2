@@ -35,10 +35,18 @@ test.describe('Phase 06 · trends and ranked resources (Figs 12, 13)', () => {
     await page.getByRole('link', { name: 'See suggested guides' }).click();
     const body = await (await ranked).json();
     expect(Date.now() - started).toBeLessThan(2000); // 2.1.6.1.5
-    expect(JSON.stringify(body)).not.toMatch(/attributes|similar|score/);
-    const titles = page.getByRole('list').getByRole('heading');
+    expect(JSON.stringify(body)).not.toMatch(/attributes|similar|score|verified/);
+    // Dec 2026 Phase 4: the seed draft never leaves the server.
+    expect(body.resources.map((r) => r.id)).not.toContain('bbbbbbb1-0000-4000-8000-000000000005');
+    const guides = page.getByRole('list', { name: 'Suggested for you' });
+    const titles = guides.getByRole('heading');
     await expect(titles.first()).toHaveText('Talking to family about money worries');
     await expect(page.getByText('Sleep and routine')).toHaveCount(0); // unpublished
+    // Dec 2026 Phase 4: the 24/7 hotlines come before the guides.
+    const hotlines = page.getByRole('complementary', { name: 'Need help right now?' });
+    await expect(hotlines.getByRole('link', { name: /^Call / }).first()).toBeVisible();
+    const top = async (l) => (await l.boundingBox()).y;
+    expect(await top(hotlines)).toBeLessThan(await top(guides));
     const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
     expect(results.violations).toEqual([]);
   });

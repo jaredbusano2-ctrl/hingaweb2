@@ -2,11 +2,12 @@ import { describe, it, expect, vi } from 'vitest';
 import { z } from 'zod';
 import { makeRankResources } from './handler.js';
 
-const R = (n, title, a) => ({
+const R = (n, title, a, verified_at = '2026-12-01T08:00:00+00:00') => ({
   id: `bbbbbbb1-0000-4000-8000-00000000000${n}`,
   title,
   url: `https://example.org/${n}`,
   attributes: { school_work: a[0], home_family: a[1], future: a[2], managing: a[3] },
+  verified_at,
 });
 const LIB = [
   R(1, 'Managing exam pressure', [5, 1, 1, 2]),
@@ -58,9 +59,42 @@ describe('rank-resources (2.1.5.1.5; 2.1.6.1.5)', () => {
       ['limit', 1],
     ]);
     expect(calls.resources).toEqual([
-      ['select', 'id, title, url, attributes'],
+      ['select', 'id, title, url, attributes, verified_at'],
       ['not', 'verified_at', 'is', null],
     ]);
+  });
+
+  it('never ranks or lists a draft or a taken-down guide, even if the read returned one (Dec 2026 Phase 4)', async () => {
+    // RLS and the query already exclude them; the handler drops any row without an approval too.
+    const draft = R(4, 'A draft about family', [1, 5, 1, 1], null);
+    const takenDown = R(5, 'Taken down, about family', [1, 5, 1, 1]);
+    delete takenDown.verified_at; // a row with no approval time at all
+    const lib = { data: [...LIB, draft, takenDown], error: null };
+    const ranked = await (await fake({ lib }).handler(post())).json();
+    expect(ranked.basis).toBe('latest_checkin');
+    expect(ranked.resources.map((r) => r.id)).toEqual(
+      expect.not.arrayContaining([draft.id, takenDown.id]),
+    );
+    expect(ranked.resources).toHaveLength(LIB.length);
+    const general = await (
+      await fake({
+        latest: { data: { c1: null, c2: null, c3: null, c4: null }, error: null },
+        lib,
+      }).handler(post())
+    ).json();
+    expect(general.basis).toBe('general');
+    expect(general.resources.map((r) => r.id)).toEqual(
+      expect.not.arrayContaining([draft.id, takenDown.id]),
+    );
+    expect(JSON.stringify([ranked, general])).not.toMatch(/verified/);
+  });
+
+  it('breaks a tie with the newest approval first (Dec 2026 Phase 4)', async () => {
+    const older = R(6, 'Family guide approved in November', [1, 5, 1, 1], '2026-11-01T08:00:00Z');
+    const newer = R(7, 'Family guide approved yesterday', [1, 5, 1, 1], '2026-12-11T08:00:00Z');
+    const { handler } = fake({ lib: { data: [older, ...LIB, newer], error: null } });
+    const body = await (await handler(post())).json(); // the latest check-in is all about family
+    expect(body.resources.slice(0, 3).map((r) => r.id)).toEqual([newer.id, LIB[1].id, older.id]);
   });
 
   it('returns the ranked order with areas, and no similarity or vectors', async () => {

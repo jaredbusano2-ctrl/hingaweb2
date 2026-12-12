@@ -221,3 +221,43 @@ describe('Suggested for you on the student home', () => {
     expect(rankCalls(c)).toHaveLength(0);
   });
 });
+
+describe('The 24/7 hotlines come before the guides (Dec 2026 Phase 4)', () => {
+  const HOTLINES_CARD = { name: 'Need help right now?' };
+  const comesBefore = (a, b) =>
+    (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+
+  it('after a check-in', async () => {
+    setupClient();
+    const user = userEvent.setup();
+    renderCheckin();
+    await saveCheckin(user);
+    const section = await screen.findByRole('region', { name: 'Suggested for you' });
+    const hotlines = screen.getByRole('complementary', HOTLINES_CARD);
+    expect(within(hotlines).getAllByRole('link', { name: /^Call / }).length).toBeGreaterThan(0);
+    expect(comesBefore(hotlines, section)).toBe(true);
+  });
+
+  it('on the request-sent screen', async () => {
+    setupClient();
+    renderWithAuth(<Route path="/request/sent" element={<RequestSentPage />} />, {
+      path: '/request/sent',
+      auth: student(),
+      state: {
+        requestId: 'aaaaaaa1-0000-4000-8000-000000000009',
+        createdAt: new Date().toISOString(),
+        fromCheckin: true,
+      },
+    });
+    const section = await screen.findByRole('region', { name: 'Suggested for you' });
+    // The screen's own hotline card stays where it was, below the guides.
+    expect(comesBefore(screen.getAllByRole('complementary', HOTLINES_CARD)[0], section)).toBe(true);
+  });
+
+  it('on the student home', async () => {
+    setupClient();
+    renderWithAuth(<Route path="/" element={<LandingPage />} />, { auth: student() });
+    const section = await screen.findByRole('region', { name: 'Suggested for you' });
+    expect(comesBefore(screen.getByRole('complementary', HOTLINES_CARD), section)).toBe(true);
+  });
+});

@@ -3,7 +3,8 @@
 // ui-cbf-visible (user request 2026-10-13, docs/questions.md): on "All" the first three guides carry
 // a "Top match" chip and a line says the first guides match best (the plan said no "match"
 // wording). The student is never compared to other students.
-import { useState } from 'react';
+// Dec 2026 Phase 4: the 24/7 hotlines come first, above the guides, whatever the ranking's state.
+import { useId, useState } from 'react';
 import { BookOpen, Compass, MessageSquare, Lock } from 'lucide-react';
 import { t } from '../../copy/index.js';
 import { CRITERIA } from '../../config/vocabulary.js';
@@ -19,6 +20,7 @@ import {
 } from '../../components/ui/index.js';
 import { ResourceCard } from '../public/ResourceCard.jsx';
 import { usePageTitle } from '../../lib/usePageTitle.js';
+import { HotlinesFirst } from './HotlinesFirst.jsx';
 import { recordResourceView, useRankedResources } from './useRankedResources.js';
 
 /** How many guides on "All" carry the "Top match" chip. */
@@ -33,6 +35,7 @@ export function ResourcesPage() {
   const { session } = useAuth();
   const owner = session.user.id;
   const [filter, setFilter] = useState('all');
+  const titleId = useId();
   usePageTitle(t('resources.title'));
   const ranking = useRankedResources();
   const { status, retry } = ranking;
@@ -50,7 +53,10 @@ export function ResourcesPage() {
           <Lock aria-hidden="true" className="size-4" />
           {t('resources.chip')}
         </Chip>
-        <h1 className="text-[28px] font-semibold leading-9 text-ink md:text-[32px] md:leading-10">
+        <h1
+          id={titleId}
+          className="text-[28px] font-semibold leading-9 text-ink md:text-[32px] md:leading-10"
+        >
           {t('resources.title')}
         </h1>
         <p className="max-w-2xl text-base text-ink-muted">{t('resources.lead')}</p>
@@ -64,6 +70,8 @@ export function ResourcesPage() {
           </p>
         )}
       </header>
+
+      <HotlinesFirst />
 
       {status === 'loading' && (
         <div className="flex flex-col gap-3">
@@ -109,8 +117,9 @@ export function ResourcesPage() {
             />
           ) : (
             // Same grid as /guides: 1 column under 640px, 2 from 640px, 3 from 1024px, equal-height
-            // cards. The list stays an ordered list (ranking order unchanged).
-            <ol className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            // cards. The list stays an ordered list (ranking order unchanged). Named by the page
+            // title so it is told apart from the hotline list above it.
+            <ol aria-labelledby={titleId} className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {shown.map((r, i) => (
                 <li key={r.id} className="flex">
                   <ResourceCard

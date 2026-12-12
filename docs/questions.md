@@ -1440,3 +1440,64 @@ items; the office reviews on 16 December).
     new review test included, with its axe check), phase-06 6, phase-07 4, phase-08 10,
     suggestions 5;
   - no database change in this phase (test:db is unchanged).
+
+## Dec 2026 Phase 4: hotlines above the guides, the newest approval breaks a tie, drafts never reach a student (branch dec2026-manuscript-update, 2026-12-12)
+
+Source: the user's December 2026 plan, Phase 4, and decision 1 (the tables file is the source of
+truth for Table 8 and the field sizes).
+
+- **Hotlines first.** `src/features/resources/HotlinesFirst.jsx` shows "Need help right now?",
+  the two 24/7 hotlines from `src/content/directory.js` (still the office's placeholders), and
+  the not-for-emergencies line, the same as the landing page card.
+  - /resources: under the page title, above the topic tabs and the guides, in every state
+    (loading, error, no check-in, no guides). It needs no network, so it shows before the
+    ranking answers.
+  - `SuggestedGuides` (after a check-in, on the request-sent screen, on the student home): the
+    hotlines come first, above the guides, whenever the guides show. With no guides to show,
+    nothing shows, as before.
+  - The ranked list on /resources is now named by the page title ("Suggested for you"), so
+    screen readers and tests can tell it from the hotline list above it.
+  - **Shown twice on two screens.** The request-sent screen (when the request came from the
+    check-in's help offer) keeps its own hotline card below the guides, and the student home
+    keeps its "If you need help right now" section further down. Those two screens now show the
+    hotlines twice. They are not in the plan, so I left them as they were.
+- **Ties go to the newest approval.** In `supabase/functions/_shared/cbf.js`, guides with the
+  same similarity now sort by the newest `verified_at` first, then title A–Z, then id (before:
+  title, then id). A missing approval time sorts last. The approval time only breaks ties; it
+  never moves a closer match down. rank-resources reads `verified_at` with the guides and never
+  sends it to the browser. The general list (after a "doing well" check-in) stays A–Z.
+  - **Equal really means equal.** Two guides whose topic vectors are multiples of each other
+    (managing 1 and managing 5, say) match every student equally, but the computer can get the
+    two similarities 1 unit in the last digit apart (about 2e-16): 86 of the 750 such pairs on
+    the 0–5 scale. Their order then came from that rounding, not from the tie-break. Similarities
+    closer than 1e-9 now count as equal. Distinct similarities on this scale are at least 2.5e-6
+    apart (every student from 1 to 5 against every guide from 0 to 5), so no real difference is
+    hidden. This is a rounding tolerance for the tie-break, not a scoring threshold; saw.js and
+    scoring-config.js are unchanged.
+- **Drafts never reach a student.** Three guards, each tested:
+  - the database rules: a student or visitor reads approved guides only. The new
+    `supabase/tests/15_unpublished_resources.test.sql` checks that the seed draft is hidden, and
+    that a guide the office takes down, or the administrator edits, leaves the student's reads at
+    once and comes back when approved again. rank-resources reads with the student's own token,
+    so these rules apply to it too;
+  - rank-resources asks only for approved guides and drops any row without `verified_at` before
+    ranking. Its handler tests check that a draft and a taken-down guide are never ranked or
+    listed, on both the ranked and the general basis;
+  - e2e phase-06: the rank-resources answer has no 'Sleep and routine' id, and the page never
+    shows it.
+- **Waiting for the tables file (decision 1).** `docs/HingaWeb_Manuscript_Tables_8_and_10-22.md`
+  is not in the repo, and a search of the usual folders found no copy. Two items wait for it:
+  - the Table 8 test (R5, R2, R4, R1, R3 for check-in 1 (4,5,2,3); R3, R4, R5, R1, R2 for
+    check-in 2 (2,2,5,3)) needs the R1–R5 topic vectors and approval dates from Table 8. It is
+    in `cbf.test.js` as a `todo`, so every test run lists it until it is written;
+  - the check of `src/config/field-sizes.js` against Tables 10–22.
+- **Checks (2026-12-12):**
+  - verify: 453 passed and 1 todo (the Table 8 test) in 66 files, plus lint, check:copy,
+    check:colours, build, check:bundle. Phase 3 ended at 443; Phase 4 adds 10 (ranking 4,
+    rank-resources 2, /resources 1, hotlines before the guides 3);
+  - test:db 15 files, 296 tests PASS (the new file 15 included);
+  - e2e, each phase on a fresh database (the mobile project skips the tests that add rows):
+    phase-05 8 passed, phase-06 6 (with the draft-id and hotlines-first checks), phase-07 4,
+    suggestions 5 (its /resources test now finds the guides by the list's name);
+  - the rounding tolerance came after that e2e run. It changes none of the 1,250 orders of the
+    seed and demo guides (all 625 check-ins, with and without the demo guides), so the run stands.

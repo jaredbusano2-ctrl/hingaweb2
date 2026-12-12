@@ -1,6 +1,6 @@
 # HingaWeb Implementation Plan — 06 · My Trends and Suggested Resources
 
-> **Changed since this plan (December 2026; details in `docs/questions.md`, from "Phase 11").** Phase 12: My Journal (`/journal`) joins the student menu. Dec 2026 Phase 2: My Journal asks for its own emailed code and stays open in that tab for the window `journal_unlock_minutes()` sets. Phase 15: a resource reaches students only after the guidance office approves it.
+> **Changed since this plan (December 2026; details in `docs/questions.md`, from "Phase 11").** Phase 12: My Journal (`/journal`) joins the student menu. Dec 2026 Phase 2: My Journal asks for its own emailed code and stays open in that tab for the window `journal_unlock_minutes()` sets. Phase 15: a resource reaches students only after the guidance office approves it. Dec 2026 Phase 4: the 24/7 hotlines sit above every list of guides, and equally close matches go to the guide the office approved most recently.
 
 > Upload order: `00` (v1.3), `01` … `05`, then this file. Phase 05 acceptance must have passed.
 > Every file in this phase is given **in full**, except `supabase/config.toml`, where you **append** the block shown.

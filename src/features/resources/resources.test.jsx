@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { Route } from 'react-router';
 import { renderWithAuth, fakeAuth, STUDENT_T2 } from '../../test/renderWithAuth.jsx';
 import { createMockSupabase, queryResult } from '../../test/mockSupabase.js';
+import { HOTLINES } from '../../content/directory.js';
 
 const mock = vi.hoisted(() => ({ client: null }));
 vi.mock('../../lib/supabase.js', () => ({
@@ -44,6 +45,9 @@ const renderPage = () =>
     path: '/resources',
     auth: auth(),
   });
+// The ranked guides, named by the page title. Since Dec 2026 Phase 4 the hotline list sits above it.
+const GUIDES = { name: 'Suggested for you' };
+const HOTLINES_CARD = { name: 'Need help right now?' };
 
 describe('ResourcesPage (Fig 13; 2.1.5.1.5)', () => {
   it('asks the server to rank and shows guides in that order, with no number', async () => {
@@ -52,7 +56,7 @@ describe('ResourcesPage (Fig 13; 2.1.5.1.5)', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'Suggested for you' }),
     ).toBeInTheDocument();
-    const list = await screen.findByRole('list');
+    const list = await screen.findByRole('list', GUIDES);
     expect(
       within(list)
         .getAllByRole('heading')
@@ -72,10 +76,10 @@ describe('ResourcesPage (Fig 13; 2.1.5.1.5)', () => {
     setup({ data: { basis: 'latest_checkin', resources: RANKED }, error: null });
     const user = userEvent.setup();
     renderPage();
-    await screen.findByRole('list');
+    await screen.findByRole('list', GUIDES);
     await user.click(screen.getByRole('radio', { name: 'School work' }));
     expect(
-      within(screen.getByRole('list'))
+      within(screen.getByRole('list', GUIDES))
         .getAllByRole('heading')
         .map((h) => h.textContent),
     ).toEqual(['Managing exam pressure']);
@@ -91,7 +95,7 @@ describe('ResourcesPage (Fig 13; 2.1.5.1.5)', () => {
     setup({ data: { basis: 'latest_checkin', resources: four }, error: null });
     const user = userEvent.setup();
     renderPage();
-    const items = within(await screen.findByRole('list')).getAllByRole('listitem');
+    const items = within(await screen.findByRole('list', GUIDES)).getAllByRole('listitem');
     expect(items.map((li) => within(li).queryByText('Top match') != null)).toEqual([
       true,
       true,
@@ -104,7 +108,7 @@ describe('ResourcesPage (Fig 13; 2.1.5.1.5)', () => {
     // A topic tab keeps the ranked order within that topic and drops the chip.
     await user.click(screen.getByRole('radio', { name: 'Managing' }));
     expect(
-      within(screen.getByRole('list'))
+      within(screen.getByRole('list', GUIDES))
         .getAllByRole('heading')
         .map((h) => h.textContent),
     ).toEqual(['When everything feels like too much', 'Friendships']);
@@ -129,7 +133,7 @@ describe('ResourcesPage (Fig 13; 2.1.5.1.5)', () => {
     const general = [...RANKED].sort((a, b) => a.title.localeCompare(b.title));
     setup({ data: { basis: 'general', resources: general }, error: null });
     renderPage();
-    const list = await screen.findByRole('list');
+    const list = await screen.findByRole('list', GUIDES);
     expect(
       within(list)
         .getAllByRole('heading')
@@ -150,7 +154,8 @@ describe('ResourcesPage (Fig 13; 2.1.5.1.5)', () => {
     expect(
       await screen.findByText('Do a check-in to get guides picked for you.'),
     ).toBeInTheDocument();
-    expect(screen.queryByRole('list')).toBeNull(); // no unranked list posing as suggestions
+    expect(screen.queryByRole('list', GUIDES)).toBeNull(); // no unranked list posing as suggestions
+    expect(screen.getByRole('complementary', HOTLINES_CARD)).toBeInTheDocument(); // Phase 4
     expect(screen.queryByText('The first guides match your latest check-in best.')).toBeNull();
     expect(screen.getByRole('link', { name: 'Start a check-in' })).toHaveAttribute(
       'href',
@@ -169,14 +174,27 @@ describe('ResourcesPage (Fig 13; 2.1.5.1.5)', () => {
     );
     const user = userEvent.setup();
     renderPage();
-    await user.click(await screen.findByRole('button', { name: 'Try again' }));
+    const retry = await screen.findByRole('button', { name: 'Try again' });
+    expect(screen.getByRole('complementary', HOTLINES_CARD)).toBeInTheDocument(); // Phase 4
+    await user.click(retry);
     expect(await screen.findByText('No guides have been published yet')).toBeInTheDocument();
+  });
+
+  it('shows the 24/7 hotlines above the ranked guides, even before the ranking answers (Dec 2026 Phase 4)', async () => {
+    setup({ data: { basis: 'latest_checkin', resources: RANKED }, error: null });
+    renderPage();
+    // Static: on screen at once, while the server is still ranking.
+    const hotlines = screen.getByRole('complementary', HOTLINES_CARD);
+    expect(within(hotlines).getAllByRole('link', { name: /^Call / })).toHaveLength(HOTLINES.length);
+    const list = await screen.findByRole('list', GUIDES);
+    expect(hotlines.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getAllByRole('complementary', HOTLINES_CARD)).toHaveLength(1);
   });
 
   it('the closing card asks for support without promising a session (D-20)', async () => {
     setup({ data: { basis: 'latest_checkin', resources: RANKED }, error: null });
     renderPage();
-    await screen.findByRole('list');
+    await screen.findByRole('list', GUIDES);
     expect(
       screen.getByRole('link', { name: 'Ask the guidance office for support' }),
     ).toHaveAttribute('href', '/request');

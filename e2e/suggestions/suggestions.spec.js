@@ -95,7 +95,8 @@ test.describe('ui-cbf-visible · suggested guides from the content-based ranking
     await expect(page).toHaveURL(/\/check-in$/);
     await page.goto('/resources');
     await expect(page.getByText('The first guides match your latest check-in best.')).toBeVisible();
-    const items = page.getByRole('main').getByRole('list').first().getByRole('listitem');
+    // The ranked guides, named by the page title (the hotline list sits above them since Dec 2026).
+    const items = page.getByRole('list', { name: 'Suggested for you' }).getByRole('listitem');
     await expect(items.first().getByRole('heading')).toHaveText('Young carers');
     for (let i = 0; i < 3; i += 1) await expect(items.nth(i)).toContainText('Top match');
     await expect(items.nth(3)).not.toContainText('Top match');
