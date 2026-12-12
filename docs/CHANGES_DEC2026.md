@@ -138,8 +138,8 @@ step's details and checks are in `docs/questions.md`, under "Dec 2026 Phase 1" t
 - **Runbook.** `docs/runbook.md` describes the weekly manual backup on the custodian's computer
   (where the files go is a TODO until the school names its storage), the restore test, and the
   keep-alive checks. There is no backup workflow on GitHub.
-- **Uptime monitor.** `docs/deploy/uptime-monitor.md`: two checks every 5 minutes, the site and
-  the database, for the monthly availability report.
+- **Uptime monitor.** `docs/deploy/uptime-monitor.md`: three checks every 5 minutes, the student
+  check-in page, the guidance dashboard and the database, for the monthly availability report.
 - **Keep-alive.** The workflow is unchanged. On GitHub it is turned off (60 days without activity
   on `main`) and its last runs failed on a secret that is not a clean value (`docs/questions.md`,
   D4).

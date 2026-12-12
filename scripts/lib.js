@@ -29,7 +29,12 @@ export function flatten(obj, prefix = '') {
   for (const [k, v] of Object.entries(obj)) {
     const key = prefix ? `${prefix}.${k}` : k;
     if (v && typeof v === 'object' && !Array.isArray(v)) out.push(...flatten(v, key));
-    else if (Array.isArray(v)) v.forEach((item, i) => out.push([`${key}.${i}`, String(item)]));
+    else if (Array.isArray(v))
+      v.forEach((item, i) =>
+        item && typeof item === 'object'
+          ? out.push(...flatten(item, `${key}.${i}`)) // e.g. the demo hotline entries
+          : out.push([`${key}.${i}`, String(item)]),
+      );
     else out.push([key, String(v)]);
   }
   return out;

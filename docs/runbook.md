@@ -118,9 +118,9 @@ Restore the newest backup into a **new** Supabase project, never into one that h
 
 ## 4. Every month — availability report (2.1.6.4.1)
 
-- Set up the external uptime monitor in `docs/deploy/uptime-monitor.md`: the site and the
-  database, every 5 minutes.
-- Each month record the uptime % of both. Record outages caused by Vercel or Supabase separately
+- Set up the external uptime monitor in `docs/deploy/uptime-monitor.md`: the student check-in
+  page, the guidance dashboard and the database, every 5 minutes.
+- Each month record the uptime % of each check. Record outages caused by Vercel or Supabase separately
   (do not leave them out). Target: 99.0 % each, excluding announced maintenance.
 
 ## 5. Scoring session (2.2.2.2–2.2.2.3)

@@ -24,8 +24,10 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { ROOT } from './lib.js';
 
 const MAGIC = Buffer.from('HWB1');
+const CLI = join(ROOT, 'node_modules', 'supabase', 'dist', 'supabase.js');
 const FILES = ['roles.sql', 'schema.sql', 'data.sql'];
 export const MIN_PASSPHRASE = 16;
 
@@ -90,17 +92,18 @@ function run() {
     throw new Error(`Set BACKUP_PASSPHRASE (at least ${MIN_PASSPHRASE} characters)`);
   }
   if (!existsSync(out)) throw new Error(`${out} does not exist`);
+  if (!existsSync(CLI)) throw new Error('Run this from the repo root, after `npm install`');
 
   const work = mkdtempSync(join(tmpdir(), 'hingaweb-backup-'));
   try {
+    // The repository's own Supabase CLI, run by Node directly. No shell: the connection string is
+    // passed as one argument, never through a command line where characters like % or & could
+    // change it, and Node prints no warning.
     const dump = (file, extra) =>
       execFileSync(
-        'npx',
-        ['supabase', 'db', 'dump', '--db-url', dbUrl, '-f', join(work, file), ...extra],
-        {
-          stdio: ['ignore', 'inherit', 'inherit'],
-          shell: process.platform === 'win32',
-        },
+        process.execPath,
+        [CLI, 'db', 'dump', '--db-url', dbUrl, '-f', join(work, file), ...extra, '--agent', 'no'],
+        { stdio: ['ignore', 'inherit', 'inherit'] },
       );
     dump('roles.sql', ['--role-only']);
     dump('schema.sql', []);

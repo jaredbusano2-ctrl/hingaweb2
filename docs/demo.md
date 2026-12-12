@@ -27,6 +27,9 @@ those two files are not changed.
 - **Everything else is fictional, and says so on screen:** the person's and the clinic's names,
   the room, the hours, the `000` phone numbers and the `example.org` emails each end with a label
   such as "(sample, not a real contact)" (decision of 13 December).
+- **New screenshots show these labels.** The labels stay (decision of 13 December), so every
+  screenshot taken in demo mode from now on, for the manuscript or a presentation, shows them next
+  to the sample details. Screenshots taken before 13 December do not have them.
 - **Translations are not covered:** `src/copy/ceb.js` and `src/copy/tl.js` stay placeholders.
 
 ### Turn it on
@@ -71,6 +74,10 @@ npx vite build && grep -rlE "NCMH|Room 101" dist   # prints nothing when demo co
 
 - the environment
 - any `.env*` file in the repo root
+
+So a local `npm run build:pilot` refuses while `.env.demo.local` holds the line. Vercel never sees
+that file (`.vercelignore` leaves out every `.env*` file); the staging site gets the flag from its
+own Preview setting (`docs/deploy/vercel-staging.md`).
 
 ## 2. Sample records (`scripts/demo-seed.js`)
 

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { findViolations } from './check-copy.js';
+import { demoViolations, findViolations } from './check-copy.js';
+import { DEMO_DIRECTORY, DEMO_SITE } from '../src/content/demo-content.js';
 import { scanFile } from './check-colour-words.js';
 import { PLACEHOLDER, checkinItemProblems } from './check-placeholders.js';
 import * as checkinItems from '../src/config/checkin-items.js';
@@ -22,6 +23,25 @@ describe('check-copy', () => {
   it('honours the exact-sentence allowlist', () => {
     const s = 'It is not a diagnosis and it is not a replacement for talking to someone.';
     expect(findViolations({ landing: { a: s } }, [s])).toEqual([]);
+  });
+});
+
+describe('check-copy: demo content follows the student rules (13 December)', () => {
+  it('passes the demo content as it is', () => {
+    expect(demoViolations(DEMO_SITE, DEMO_DIRECTORY)).toEqual([]);
+  });
+  it('flags a banned word anywhere in it, hotline entries included', () => {
+    const v = demoViolations(
+      { officeHoursText: 'Mon–Fri' },
+      {
+        external: { description: 'Private counselling and psychological assessment' },
+        hotlines: [{ name: 'Line', note: 'Free crisis screening' }],
+      },
+    );
+    expect(v.map((x) => x.key)).toEqual([
+      'demo.directory.external.description',
+      'demo.directory.hotlines.0.note',
+    ]);
   });
 });
 

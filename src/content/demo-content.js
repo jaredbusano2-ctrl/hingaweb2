@@ -68,7 +68,7 @@ export const DEMO_DIRECTORY = {
   },
   external: {
     name: 'Sample Psychology Clinic (not a real clinic)',
-    description: 'Private counselling and psychological assessment',
+    description: 'Private counselling',
     phone: '(082) 000 0002 (sample, not a real contact)',
     email: 'clinic-sample@example.org (sample, not a real contact)',
   },

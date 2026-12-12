@@ -58,6 +58,14 @@ export function findViolations(copy, allowlist) {
   return out;
 }
 
+/**
+ * Demo content (src/content/demo-content.js, VITE_DEMO_CONTENT only) shows on the student help and
+ * crisis screens of the staging site, so it follows the student rules (decision of 13 December).
+ */
+export function demoViolations(site, directory, allowlist = []) {
+  return findViolations({ demo: { site, directory } }, allowlist);
+}
+
 if (process.argv[1] && process.argv[1].endsWith('check-copy.js')) {
   const enPath = join(ROOT, 'src/copy/en.js');
   const allowPath = join(ROOT, 'src/copy/allowlist.js');
@@ -90,11 +98,21 @@ if (process.argv[1] && process.argv[1].endsWith('check-copy.js')) {
         );
       }
     }
+    const demoPath = join(ROOT, 'src/content/demo-content.js');
+    if (existsSync(demoPath)) {
+      const { DEMO_SITE, DEMO_DIRECTORY } = await import(pathToFileURL(demoPath).href);
+      v.push(
+        ...demoViolations(DEMO_SITE, DEMO_DIRECTORY, allowlist).map((x) => ({
+          ...x,
+          lang: 'demo',
+        })),
+      );
+    }
     if (v.length) {
       for (const x of v)
         console.error(`check:copy: [${x.lang}] ${x.key} matches ${x.pattern}: "${x.value}"`);
       process.exit(1);
     }
-    console.log('check:copy: OK (en, ceb, tl)');
+    console.log('check:copy: OK (en, ceb, tl, demo content)');
   }
 }
