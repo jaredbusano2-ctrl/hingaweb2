@@ -9,5 +9,6 @@ supabase/.temp/
 playwright-report/
 test-results/
 .dev-totp.json
+.staging-accounts.json
 *.log
 .DS_Store
