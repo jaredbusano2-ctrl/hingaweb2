@@ -1568,3 +1568,120 @@ Source: the user's December 2026 plan, Phase 5, and decisions 4, 5 and 7.
   - check:placeholders 27; `--strict` still refuses (six questions pending, scoring provisional,
     the assent wording not final);
   - no database change in this phase (test:db is unchanged).
+
+## Dec 2026 decisions of 12 December: Table 8, field sizes, hotlines once, the referral target rule, log out, the performance check, push (branch dec2026-manuscript-update, user decision, 2026-12-12)
+
+Source: the user's six decisions after the wrap-up.
+
+- **1. Table 8 (commit 7055cbc, "Phase 4: Table 8 test").** The todo in `cbf.test.js` is now the
+  manuscript's example, with the vectors and cosines the user gave: R1 (5,1,2,1), R2 (1,5,1,2),
+  R3 (2,1,5,1), R4 (2,2,1,5), R5 (4,4,1,3).
+  - Check-in 1 (4,5,2,3): R5 0.9869, R2 0.9043, R4 0.8168, R1 0.7821, R3 0.6355.
+  - Check-in 2 (2,2,5,3): R3 0.9423, R4 0.7410, R5 0.7143, R1 0.6928, R2 0.6374.
+  - Each cosine matches to 4 decimals (`toBeCloseTo(value, 4)`), and `rankResources` returns the
+    five in that order. The code needed no change, and the tables file is no longer needed.
+- **1. Field sizes (report only; nothing changed).** The sizes the user gave from Tables 10-22,
+  against `src/config/field-sizes.js` and the local database (column types, CHECK rules, and the
+  largest JSON each rule allows). 12 differ, 3 JSONB sizes have no rule but fit by design, and 13
+  match or fit. The full table is in `docs/CHANGES_DEC2026.md` under "Field sizes".
+  - `field-sizes.js` says its sizes come from the database rules "that implement the December 4
+    data dictionary". For the 12 fields that differ, that is no longer true. The comment is left
+    as it is until the sizes are decided.
+- **2. Hotlines once, at the top.**
+  - `SuggestedGuides` has a new `hotlines` prop (default true). The check-in's saved screen keeps
+    it: there the guides' hotline card is the only copy.
+  - Request-sent screen: its "Need help right now?" card now comes right after the confirmation,
+    before any guides, and the guides leave out their own card. The card shows in every case, as
+    before (with or without guides, while they load, if the ranking fails).
+  - Student home: the landing page's "If you need help right now" section (hotlines, the office
+    row, the emergency line) moves above the suggested guides, and the guides leave out their own
+    card. It shows whether or not there are guides. The mood picker's "#help" link still finds it.
+    `HelpPanel` itself is unchanged.
+  - A visitor's home page is unchanged (the section stays lower down), so the public and offline
+    tests that check it are unchanged. Not touched, as decided: the crisis screen, the referral
+    directory, and the static hotline list in `src/content/directory.js` (bundled and cached for
+    offline use).
+  - Tests: each hotline's Call link appears exactly once on the check-in's saved screen, the
+    request-sent screen (with and without guides), the student home (with and without a check-in),
+    and a visitor's home. Three of these fail on the old code. The suggestions e2e checks the
+    student home: the section above the guides, two Call links, no second card.
+- **3. A referred request always names its target.**
+  - First, the data. `supabase/seed.sql` has no referred request. `scripts/demo-seed.js` refers
+    two, both with a target (`r2` guidance_office, `r5` ipbm), and nothing else in `scripts/`,
+    `e2e/` or the functions writes `referred`. The local database had 2 referred requests, both
+    with a target. No row broke the rule, so the migration went ahead.
+  - `20261212000300_referred_needs_target.sql` adds exactly the approved rule, as
+    `support_requests_referred_needs_target`:
+    `CHECK (status <> 'referred' OR referred_to IS NOT NULL)`. It closes two gaps: the Phase 14
+    trigger refused only the move into `referred` without a target, so a later change could
+    clear the target, and inserts were never checked.
+  - `supabase/tests/16_referred_needs_target.test.sql` (9 tests): the rule's exact text; an
+    insert without a target is refused (23514, naming the rule) and one with a target is
+    accepted; guidance refers to IPBM; clearing the target while referred is refused; changing
+    the target is allowed; resolving keeps the target; a request resolved without a referral
+    needs none. With the rule dropped, 4 of the 9 fail.
+  - One test fixture broke the rule: `08_queue_load.test.sql` inserted 500 referred load-test rows
+    without a target (fictional, rolled back). They now name `guidance_office`. Not seed or demo
+    data.
+  - Added to "Manuscript updates needed" (Table 11).
+- **4. Log out.** journal_lock() still runs before Supabase Auth signs out.
+  - The detour: the layouts used to call `signOut()`, then `navigate('/')`. `signOut()` cleared
+    the account at normal priority, and react-router applies a navigation as a React transition,
+    which comes later. So the protected screen's guard saw the signed-out user first and sent them
+    to /login. A new unit test shows it on the old code: the app passes through /login, then ends
+    on the home page.
+  - Now `signOut({ then })` (AuthProvider) runs journal_lock(), then the Supabase sign-out, then
+    clears the account and calls `then` (the navigate call) inside one `startTransition`. React
+    gives both updates the same transition, so they land together: the protected screen stays up
+    until the home page is ready. No guard sees a signed-out user on a protected screen (no
+    /login), and no screen renders without its account (no error, no flash).
+  - Our own sign-out's `SIGNED_OUT` event is skipped in the auth listener while `signOut()` runs:
+    that clear would come separately, at normal priority, and could reach the guard first. A
+    sign-out from another tab still goes through the listener; a test covers it.
+  - Going home first (before the sign-out) would also avoid /login, but it would show the
+    student's own home for a moment, with their guides and a ranking call, before the visitor home.
+    So the order is lock, sign out, then home, as one step.
+  - Callers: the student header and menu, and the waiting-for-consent page (home), and the staff
+    header (staff sign in). Without `then` (the sign-in pages' wrong-account sign-out, the staff
+    idle timeout) the account clears at once, as before.
+  - Tests: `src/lib/auth/logOut.test.jsx` (the real AuthProvider, guards and layouts in a router):
+    a student logs out of a protected screen and lands on the home page, never on /login, with
+    journal_lock() before the sign-out; staff land on the staff sign in; a sign-out from another
+    tab still clears. The phase-02 and phase-06 e2e tests now require the home page (its heading,
+    the `/` address) and no visit to /login, where they used to accept either.
+- **5. Performance check** (`e2e/phase-10/performance.spec.js`).
+  - The check-in counts as ready when the review step's "Save check-in" shows. The check answers
+    each question as a student would (`answerCheckin`) and does not save. It also logs the time
+    to the first question.
+  - New, LOCAL stack only: `PERF_LOCAL_CODES=1` reads the student's emailed code from the local
+    Mailpit instead of waiting for it to be typed (in `.env.example`).
+  - The first run stopped after the check-in missed its target: the file ran in serial mode, so
+    Resources and the queue were never measured. The targets are now soft checks
+    (`expect.soft`), and serial mode is gone (each test signs in on its own). One run now
+    measures every view, and any miss still fails the run.
+  - Run once on the local stack: the production build served with brotli compression by a small
+    Node server (built-ins only, outside the repo), the local Supabase, and the demo data.
+    Medians of 5 visits:
+    - Where to get help: first paint 2.83 s, usable 2.86 s (both met).
+    - Check-in: first paint 3.27 s (missed). The review step's Save comes at 5.79 s (missed),
+      and the first question at 3.35 s.
+    - Resources: first paint 3.24 s (missed), usable 3.87 s (met).
+    - Guidance queue: first paint 3.64 s (missed), usable 4.37 s (met).
+  - The signed-in views show only a text-less placeholder until `my_account()` answers (one more
+    400 ms round trip), which likely explains their later first paint. No app change was made;
+    the official numbers need a deployed preview.
+- **6. Push.** The branch is pushed to `origin/dec2026-manuscript-update`. `main` is unchanged,
+  and there is no pull request.
+- **Checks (2026-12-12, on f3135dc):**
+  - verify: 460 passed in 66 files (the Table 8 todo became 2 tests; +3 hotline tests; +3
+    log-out tests), plus lint, check:copy, check:colours (254 files), build, and check:bundle
+    (287.6 to 293.2 KB per core view);
+  - test:db: 16 files, 305 tests, PASS (the queue at pilot scale answers in 49 ms);
+  - e2e, each phase on a fresh database: 90 passed (02 30, 03 16, 04 5, 05 8, 06 6, 07 4, 08 10,
+    09 6, suggestions 5);
+  - in the full run, phase 02's /login accessibility check failed once and passed on the
+    rerun (30 of 30). axe started during the 150 ms page fade-in (`animate-page-in`, Main.jsx),
+    so text read in blended colours (e.g. ink at 3.78:1). It passed on mobile in the same run.
+    The file (`e2e/phase-02/a11y.spec.js`) is unchanged: its fix (wait for the fade before the
+    scan) is outside the specs cleared for race fixes. Raised here instead;
+  - check:placeholders 27; `build:pilot` still refuses.
