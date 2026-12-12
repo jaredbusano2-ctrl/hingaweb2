@@ -1,7 +1,9 @@
 // "Suggested for you" (user request 2026-10-13, ui-cbf-visible): the top guides from the existing
 // rank-resources ranking, shown after a check-in is saved (top 3) and on the student home (top 2).
 // Relevance is shown by order only: no similarity, score, or band ever appears here.
-// Dec 2026 Phase 4: wherever the guides show, the 24/7 hotlines come first, above them.
+// Dec 2026 Phase 4: wherever the guides show, the 24/7 hotlines come first, above them. Decision 2
+// (2026-12-12): a screen that already shows the hotlines above this block passes hotlines={false},
+// so they appear once, at the top.
 import { useId } from 'react';
 import { Link } from 'react-router';
 import { ArrowRight } from 'lucide-react';
@@ -15,12 +17,14 @@ import { recordResourceView, useRankedResources } from './useRankedResources.js'
 
 /**
  * @param {{ limit: number, lead: string, enabled?: boolean, showLoading?: boolean,
- *   className?: string }} props
+ *   hotlines?: boolean, className?: string }} props
  *   lead: the line under the heading. showLoading: show a placeholder while the ranking loads
  *   (after a check-in); otherwise nothing shows until there is something to show (home row).
  *   generalLead (Phase 13): after a "doing well" check-in the server sends the general list (A to
  *   Z, not matched); it shows, as "Guides to keep handy", only where this line is given.
  *   Shows nothing when there is no check-in, no published guide, or the ranking failed.
+ *   hotlines: the 24/7 hotline card above the guides. false where the screen shows the hotlines
+ *   itself, above this block (the request-sent screen, the student home).
  *   className: on the wrapper that holds the hotlines and the guides.
  */
 export function SuggestedGuides({
@@ -29,6 +33,7 @@ export function SuggestedGuides({
   generalLead = null,
   enabled = true,
   showLoading = false,
+  hotlines = true,
   className = '',
 }) {
   const { session } = useAuth();
@@ -48,7 +53,7 @@ export function SuggestedGuides({
   const top = resources.slice(0, limit);
   return (
     <div className={cx('flex flex-col gap-6', className)}>
-      <HotlinesFirst />
+      {hotlines && <HotlinesFirst />}
       <section aria-labelledby={titleId} className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
           <h2 id={titleId} className="text-[20px] font-semibold text-ink">

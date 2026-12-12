@@ -11,6 +11,7 @@ import { Route } from 'react-router';
 import { renderWithAuth, fakeAuth, STUDENT_T2 } from '../../test/renderWithAuth.jsx';
 import { createMockSupabase, queryResult } from '../../test/mockSupabase.js';
 import { OKAY_ANSWERS, answerCheckin } from '../../test/answerCheckin.js';
+import { HOTLINES } from '../../content/directory.js';
 
 const mock = vi.hoisted(() => ({ client: null }));
 vi.mock('../../lib/supabase.js', () => ({
@@ -222,10 +223,27 @@ describe('Suggested for you on the student home', () => {
   });
 });
 
-describe('The 24/7 hotlines come before the guides (Dec 2026 Phase 4)', () => {
+describe('The 24/7 hotlines come before the guides, once (Dec 2026 Phase 4, decision 2)', () => {
   const HOTLINES_CARD = { name: 'Need help right now?' };
+  const HELP_SECTION = { name: 'If you need help right now' };
   const comesBefore = (a, b) =>
     (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+  // Decision 2 (2026-12-12): every hotline's Call link appears exactly once on the screen.
+  const expectEachHotlineOnce = () => {
+    expect(screen.getAllByRole('link', { name: /^Call / })).toHaveLength(HOTLINES.length);
+    for (const h of HOTLINES)
+      expect(screen.getAllByRole('link', { name: `Call ${h.name} at ${h.number}` })).toHaveLength(1);
+  };
+  const renderSent = (fromCheckin) =>
+    renderWithAuth(<Route path="/request/sent" element={<RequestSentPage />} />, {
+      path: '/request/sent',
+      auth: student(),
+      state: {
+        requestId: 'aaaaaaa1-0000-4000-8000-000000000009',
+        createdAt: new Date().toISOString(),
+        fromCheckin,
+      },
+    });
 
   it('after a check-in', async () => {
     setupClient();
@@ -236,28 +254,53 @@ describe('The 24/7 hotlines come before the guides (Dec 2026 Phase 4)', () => {
     const hotlines = screen.getByRole('complementary', HOTLINES_CARD);
     expect(within(hotlines).getAllByRole('link', { name: /^Call / }).length).toBeGreaterThan(0);
     expect(comesBefore(hotlines, section)).toBe(true);
+    expectEachHotlineOnce();
   });
 
-  it('on the request-sent screen', async () => {
+  it('on the request-sent screen: one hotline card, above the guides', async () => {
     setupClient();
-    renderWithAuth(<Route path="/request/sent" element={<RequestSentPage />} />, {
-      path: '/request/sent',
-      auth: student(),
-      state: {
-        requestId: 'aaaaaaa1-0000-4000-8000-000000000009',
-        createdAt: new Date().toISOString(),
-        fromCheckin: true,
-      },
-    });
+    renderSent(true);
     const section = await screen.findByRole('region', { name: 'Suggested for you' });
-    // The screen's own hotline card stays where it was, below the guides.
-    expect(comesBefore(screen.getAllByRole('complementary', HOTLINES_CARD)[0], section)).toBe(true);
+    expect(comesBefore(screen.getByRole('complementary', HOTLINES_CARD), section)).toBe(true);
+    expectEachHotlineOnce();
   });
 
-  it('on the student home', async () => {
+  it('on the request-sent screen with no guides, the hotline card still shows, once', async () => {
+    setupClient();
+    renderSent(false);
+    await screen.findByRole('heading', { name: 'Your request was sent' });
+    expect(screen.getByRole('complementary', HOTLINES_CARD)).toBeVisible();
+    expectEachHotlineOnce();
+  });
+
+  it('on the student home: the help section moves above the guides, with no second card', async () => {
     setupClient();
     renderWithAuth(<Route path="/" element={<LandingPage />} />, { auth: student() });
     const section = await screen.findByRole('region', { name: 'Suggested for you' });
-    expect(comesBefore(screen.getByRole('complementary', HOTLINES_CARD), section)).toBe(true);
+    const help = screen.getByRole('complementary', HELP_SECTION);
+    expect(comesBefore(help, section)).toBe(true);
+    expect(screen.queryByRole('complementary', HOTLINES_CARD)).toBeNull();
+    expectEachHotlineOnce();
+  });
+
+  it('on the student home with no check-in, the hotlines still show once, at the top', async () => {
+    const c = setupClient({ ranking: { basis: 'none', resources: [] } });
+    renderWithAuth(<Route path="/" element={<LandingPage />} />, { auth: student() });
+    await vi.waitFor(() => expect(rankCalls(c)).toHaveLength(1));
+    const help = screen.getByRole('complementary', HELP_SECTION);
+    expect(comesBefore(help, screen.getByRole('heading', { name: "How's today, honestly?" }))).toBe(
+      true,
+    );
+    expectEachHotlineOnce();
+  });
+
+  it("a visitor's home is unchanged: the help section stays lower down, once", async () => {
+    setupClient();
+    renderWithAuth(<Route path="/" element={<LandingPage />} />);
+    const help = await screen.findByRole('complementary', HELP_SECTION);
+    expect(comesBefore(screen.getByRole('heading', { name: 'How HingaWeb works' }), help)).toBe(
+      true,
+    );
+    expectEachHotlineOnce();
   });
 });

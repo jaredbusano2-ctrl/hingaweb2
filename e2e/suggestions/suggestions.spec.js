@@ -119,6 +119,12 @@ test.describe('ui-cbf-visible · suggested guides from the content-based ranking
     await expect(titles.first()).toHaveText('Young carers');
     await expect(section.getByText('Picked to match your latest check-in.')).toBeVisible();
     await expect(section).not.toContainText(NUMBERS);
+    // Decision 2 (2026-12-12): the hotlines appear once, at the top, above the guides. The two
+    // hotlines of src/content/directory.js give two Call links.
+    const help = page.getByRole('complementary', { name: 'If you need help right now' });
+    expect((await help.boundingBox()).y).toBeLessThan((await section.boundingBox()).y);
+    await expect(page.locator('main').getByRole('link', { name: /^Call / })).toHaveCount(2);
+    await expect(page.getByRole('complementary', { name: 'Need help right now?' })).toHaveCount(0);
     const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
     expect(results.violations).toEqual([]);
   });

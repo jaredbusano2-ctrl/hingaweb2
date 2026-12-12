@@ -76,10 +76,16 @@ export function LandingPage() {
         </div>
       </Container>
 
+      {/* Decision 2 (2026-12-12): a student sees the hotlines once, at the top: the "If you need
+          help right now" section moves above their guides, which then leave out their own hotline
+          card. A visitor's page is unchanged. */}
       {student && (
-        <Container className="pb-8">
-          <SuggestedGuides limit={2} lead={t('resources.suggested.home')} />
-        </Container>
+        <>
+          <HelpPanel />
+          <Container className="pb-8">
+            <SuggestedGuides limit={2} lead={t('resources.suggested.home')} hotlines={false} />
+          </Container>
+        </>
       )}
 
       <Container className="pb-6">
@@ -89,7 +95,7 @@ export function LandingPage() {
       <HowItWorks />
       <BreatheSection />
       <ShortReads status={status} resources={resources} reload={reload} />
-      <HelpPanel />
+      {!student && <HelpPanel />}
       <Faq />
     </div>
   );

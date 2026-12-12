@@ -50,10 +50,7 @@ export function RequestSentPage() {
           </LinkButton>
         </div>
       </Card>
-      {/* ui-cbf-visible: sent from the check-in's help offer, so show the guides for that check-in. */}
-      {sent.fromCheckin && (
-        <SuggestedGuides limit={3} lead={t('resources.suggested.afterCheckin')} showLoading />
-      )}
+      {/* Decision 2 (2026-12-12): the hotlines appear once, here, above any guides. */}
       <Card as="aside" aria-labelledby="urgent-sent" className="flex flex-col gap-3">
         <h2 id="urgent-sent" className="text-[17px] font-semibold text-ink">
           {t('request.urgent.title')}
@@ -61,6 +58,15 @@ export function RequestSentPage() {
         <HotlineList />
         <EmergencyNotice />
       </Card>
+      {/* ui-cbf-visible: sent from the check-in's help offer, so show the guides for that check-in. */}
+      {sent.fromCheckin && (
+        <SuggestedGuides
+          limit={3}
+          lead={t('resources.suggested.afterCheckin')}
+          showLoading
+          hotlines={false}
+        />
+      )}
     </div>
   );
 }
