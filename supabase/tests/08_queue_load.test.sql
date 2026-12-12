@@ -17,13 +17,16 @@ select '00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated
        now(), now(), '', '', '', ''
 from generate_series(1, 2000) g;
 
--- 2,000 support requests over the last 120 days, in every status, one per load student
-insert into public.support_requests (student_id, disclosed, status, concern_type, follow_up_at, created_at)
+-- 2,000 support requests over the last 120 days, in every status, one per load student. A
+-- referred request names its target (Dec 2026, support_requests_referred_needs_target).
+insert into public.support_requests (student_id, disclosed, status, referred_to, concern_type,
+                                     follow_up_at, created_at)
 select s.id,
        jsonb_build_object('full_name', s.full_name, 'grade_level', s.grade_level,
                           'section', s.section, 'class_adviser', s.class_adviser,
                           'c1', 3, 'c2', 3, 'c3', 3, 'c4', 3),
        (array['pending', 'reviewed', 'referred', 'resolved'])[1 + (row_number() over () % 4)::int],
+       case when row_number() over () % 4 = 2 then 'guidance_office' end,
        (array['academic', 'peer', 'family', 'wellness'])[1 + (row_number() over () % 4)::int],
        case when row_number() over () % 5 = 0 then now() - interval '1 day' end,
        now() - (row_number() over () % 120) * interval '1 day'
