@@ -2313,6 +2313,17 @@ no dependency, no migration, no RLS change, no build target change; `saw.js` and
     test, which counts the two placeholder hotlines and found the four demo numbers. The final run
     above uses the build without demo content, as the earlier phases did.
   - The word-break scan above, on the final build.
+- **Staging, after the redeploy (14 December):** a new preview deployment of a687c35
+  (`--environment preview`), with the `hingaweb-staging.vercel.app` alias moved to it.
+  - The 12 quick checks of D3 and the 5 checks for the 13 December changes passed, with no CSP
+    error in the browser.
+  - The served page holds the shell (2.6 KB, 1.2 KB compressed), with no hotline number.
+  - The landing-card check (`e2e/helpers/landing-cards.js`, run by hand) passed on the staging
+    site at 320, 390 and 430 px on the iOS 26.4, 26.0 and 16.4 engines and on WebKit 27.2: each
+    card as wide as its list, no sideways scroll.
+  - Where to get help (`e2e/phase-10/performance.spec.js`, throttled, median of 5): first paint
+    1.41 s (3.26 s before the shell, target 3 s), usable 3.51 s (3.47 s before, target 5 s). The
+    five visits agree within 240 ms.
 - **Waiting on the user:** option a or b for iOS 15 (the build target is unchanged until then);
   whether to add `playwright-core` 1.60 for the iOS 26 engine; the real-phone test; the smoke
   script for the signed-in staging numbers.

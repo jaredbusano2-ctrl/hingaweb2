@@ -193,6 +193,8 @@ step's details and checks are in `docs/questions.md`, under "Dec 2026 Phase 1" t
 - **Something on screen before the scripts.** `index.html` shows "HingaWeb", "Loading…" and a
   plain link to Where to get help until the app starts. Locally, the four timed views now paint
   first in 1.66 to 1.68 s (2.87 to 3.69 s before). The time until each is usable is unchanged.
+  On the staging site, Where to get help now paints first in 1.41 s (3.26 s before, target 3 s)
+  and is usable in 3.51 s (3.47 s before, target 5 s).
 - **Test builds without demo content.** The e2e and performance checks build with
   `VITE_DEMO_CONTENT=false` whatever `.env.local` says (`playwright.config.js`), and
   `e2e/global-setup.js` stops a run that would test a demo build left on port 4173.
@@ -350,7 +352,8 @@ value 8 characters of 10) and `concern_type` (8 of 10), `triage_decisions.band` 
   - the smoke test, once both authenticators are added:
     `node scripts/staging-smoke.js https://hingaweb-staging.vercel.app`;
   - the performance decision, after the smoke test has timed the signed-in views on the staging
-    site, now with the static first-paint shell;
+    site, now with the static first-paint shell. Where to get help paints first in 1.41 s there
+    (3.26 s before);
   - older iPhones: option a (build target Safari 15.4, Table 2 "iOS 15.4 or later") or option b
     (Table 2 "iOS 16.4 or later"). The test results are in `docs/questions.md`, "Mobile pass".
     The build target is unchanged until you choose;
@@ -418,3 +421,7 @@ content, each phase on a fresh database, on five projects (desktop, mobile, and 
 | Skipped | 0   | 0   | 20  | 32  | 24  | 16  | 40  | 24  | 20          | 0      |
 
 After the ratings-table fix, phases 07 and 08 and the mobile spec ran again: 4, 10 and 15 passed.
+
+On the redeployed staging site (a687c35, alias moved): the 12 quick checks and 5 more passed; the
+landing-card check passed at 320, 390 and 430 px on the iOS 26.4, 26.0 and 16.4 engines and on
+WebKit 27.2; Where to get help painted first in 1.41 s and was usable in 3.51 s.
