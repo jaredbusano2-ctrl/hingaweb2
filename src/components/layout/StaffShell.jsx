@@ -47,7 +47,7 @@ export function StaffShell({ logoTo, navLabel, items, chip = null, accountLabel,
     </>
   );
   return (
-    <div className="flex min-h-screen flex-col bg-canvas">
+    <div className="flex min-h-page flex-col bg-canvas">
       <SkipLink />
       <AppHeader
         logoTo={logoTo}

@@ -2,14 +2,61 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- viewport-fit=cover (mobile pass): lets the check-in bar and footers clear the iPhone home
+         bar with env(safe-area-inset-*); index.css keeps the page out from under the notch. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="referrer" content="no-referrer" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>HingaWeb</title>
+    <style>
+      .boot {
+        box-sizing: border-box;
+        min-height: 100vh;
+        margin: 0;
+        padding: 24px 16px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        text-align: center;
+        font:
+          16px/24px system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+        color: #28223e;
+        background: #f3f0f9;
+      }
+      .boot p {
+        margin: 0;
+      }
+      .boot .boot-name {
+        font-size: 22px;
+        line-height: 28px;
+        font-weight: 700;
+      }
+      .boot a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        color: inherit;
+        font-weight: 600;
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Mobile pass: a static first screen, shown until the app's JavaScript replaces it. Plain
+           HTML only (the CSP allows no inline scripts). No hotline numbers and no colour words
+           here: the help page itself has them. No h1 (the speed check waits for the app's h1). -->
+      <main class="boot">
+        <p class="boot-name">HingaWeb</p>
+        <p>Loading…</p>
+        <p>Need help right now? <a href="/help">Where to get help</a></p>
+      </main>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

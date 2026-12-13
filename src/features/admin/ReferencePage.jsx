@@ -131,7 +131,15 @@ export function ReferencePage() {
                 {
                   key: 'protocol',
                   header: t('admin.reference.columns.protocol'),
-                  render: (i) => i.protocol_ref || t('admin.reference.none'),
+                  // Mobile pass: a protocol step can be one long unbroken token (the placeholders
+                  // are). On phones each row is a card; min-w-0 lets this value shrink there and
+                  // break anywhere, instead of pushing the page sideways at 320 and 360 px. From
+                  // md (a real table) it keeps whole words like the other columns.
+                  render: (i) => (
+                    <span className="min-w-0 [overflow-wrap:anywhere] md:[overflow-wrap:inherit]">
+                      {i.protocol_ref || t('admin.reference.none')}
+                    </span>
+                  ),
                 },
                 {
                   key: 'version',

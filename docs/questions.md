@@ -2150,3 +2150,169 @@ Source: the user's requests of 13 December, after the demo data was loaded.
   migration, no dependency, no app code.
 - **Why students have no password:** students sign in only with an emailed 6-digit code (Phase
   12), and the journal asks for a code of its own. This is the design, not a gap in the demo data.
+
+## Mobile pass (13 December): the iPhone landing-page bug, phone layout fixes, first-paint shell (branch dec2026-manuscript-update, user decision, 2026-12-13)
+
+Source: the user's "Mobile pass" brief of 13 December (a student saw the landing page broken on an
+iPhone), the step 1 diagnosis reported the same day, the user's approval of step 2 ("OK to start
+step 2"), and the user's follow-up of 14 December (finish, then one report; e2e and performance
+builds without demo content). Only layout, loading, polish and the test setup changed: no feature,
+no dependency, no migration, no RLS change, no build target change; `saw.js` and
+`scoring-config.js` are untouched.
+
+- **Cause (step 1).** On iOS Safari 16.4 to 26.x, each "How HingaWeb works" card's picture box
+  (aspect ratio 3:2, no width of its own) took its width from the drawing inside it, and the drawing
+  took its size from the box. Every layout pass made the card 384 px wider, far off the right edge.
+  Reproduced on the WebKit builds of 16.4, 18.2, 18.4, 26.0 and 26.4 (older playwright-core copies
+  in a scratch folder, not in the repo). Playwright's own WebKit (27.2) has the fix, so the iPhone
+  test projects could not catch it; `playwright.config.js` now says so.
+- **Fix.** The card list has one column that cannot grow (`grid-cols-1`, which is
+  `minmax(0, 1fr)`), the cards may shrink (`min-w-0`), the box has its own width (`w-full`), and the
+  drawing is positioned inside it, so the drawing never sizes the box. Phones cap the box at 200 px
+  tall. All three cards checked.
+- **The other step 1 failures:**
+  - **Check-in bar:** the answered count has its own line (13 px, never wraps), with Back on the
+    left and Next or Save on the right below it. Phones get the md button size (44 px; lg from md
+    up). The review step fits at 320 px with the whole "Save check-in". The bar is 78 px tall, plus
+    the iPhone home bar's safe area.
+  - **Student header:** "Menu" never wraps, and its group never shrinks. Below 360 px the logo
+    drops its caption.
+  - **Answer labels:** below 420 px a five-answer scale takes two rows at 13 px: three answers,
+    then two that share the whole row. The landing mood picker does the same below sm (640 px), at
+    its original padding. A wider sweep than step 1 (25 widths, 320 to 1280 px, each label also in
+    its chosen bold style) found two more cases, now fixed: "Overwhelmed" too wide for its button
+    at 640 px, and "Very much" wrapping at 380 to 400 px. Every label now fits whole on one line at
+    every width, with no hyphen, on the three engines.
+  - **Admin, Reference data:** a placeholder protocol step (one long unbroken token) pushed the
+    page sideways at 320 and 360 px. On phones that column may now break anywhere; from md it keeps
+    whole words like the other columns.
+  - **Guidance, at 320 px:** the iOS 26 pictures showed "Refresh" (queue) and "Change" (a referred
+    request's target) broken inside the word. Both buttons now keep their word whole and never
+    shrink; the time or the target beside them wraps instead.
+  - **Guidance, request detail:** the "Ratings and weights" table broke numbers across two lines at
+    every phone width ("0.261" over "6", the stored score "3.714" over "7", "Weigh" over "t"),
+    found by the word-break scan below. The table now keeps its words and numbers whole
+    (`overflow-wrap: normal` on the table) and still scrolls sideways inside its labelled box, as
+    designed. This was there before the mobile pass: the page-wide `overflow-wrap: anywhere` let
+    the columns shrink below their numbers.
+- **iPhone details:**
+  - `viewport-fit=cover`, with the page padded away from the notch (`env(safe-area-inset-left/right)`
+    on the body);
+  - the check-in bar, the plain footer and the toast keep at least the home bar's safe area at the
+    bottom;
+  - page layouts fill at least `100svh` (`100vh` where svh is missing);
+  - while the note has focus, the bar sits on top of the phone keyboard and the note box is scrolled
+    between the top of the screen and the bar (new `useKeyboardInset`, using the visual viewport;
+    browsers that shrink the page instead need nothing);
+  - inputs were already 16 px, and the 6-digit field already had `one-time-code` and `numeric`.
+- **Phone styles first.** The changed phone values are base styles; `sm:`, `md:` and `min-[N]:`
+  add the larger-screen values. iOS before 16.4 ignores the newer media query syntax, so older
+  iPhones still get the phone styles.
+- **First-paint shell** (`index.html`): "HingaWeb", "Loading…", and "Need help right now? Where to
+  get help" (a plain link to `/help`), with a small inline style. The whole page is 2.4 KB (1.1 KB
+  compressed). No hotline numbers, no colour words, no h1 (the speed check waits for the app's h1),
+  and no script (the CSP allows none). React replaces it on its first render.
+- **Regression test:** `e2e/mobile/landing-cards.spec.js`, with the check in
+  `e2e/helpers/landing-cards.js`. After the page settles (fonts loaded, the window widened by 1 px
+  and put back twice), each card must be as wide as its list at 320, 390 and 430 px, and the page
+  must not scroll sideways. It runs on all five projects. Run by hand on the iOS 26 engine, it
+  failed before the fix (cards 3312 px wide at 320 px) and passes after. It also passes after on
+  16.4, 18.2, 18.4 and 26.0. Keeping the iOS 26 engine in the test setup needs `playwright-core`
+  1.60 as a dependency, so it waits for the user's answer.
+- **Builds for the e2e and performance checks never have demo content** (user request, 14
+  December). In `playwright.config.js` the web server builds with `VITE_DEMO_CONTENT=false`, and a
+  value already in the environment beats `.env.local`. A server already running on port 4173 is
+  reused as it is, so `e2e/global-setup.js` stops the run with a message when `dist/` holds the
+  demo content (a text that only `src/content/demo-content.js` has). A run against a deployed
+  preview (`PERF_BASE_URL` on https) is not checked. Tested both ways: with a demo file in
+  `dist/`, the run stopped with the message; with no server running, Playwright built `dist/`
+  without demo content while `.env.local` still turned demo mode on, and the tests passed.
+- **iOS 15 (engine test only; the build target is unchanged):**
+  - **WebKit 15.4** (iOS 15.4 to 15.8; Playwright 1.23's build): at 390 px every screen tried works,
+    with the right colours and font and no sideways scroll: landing, help, guides, login, sign-in
+    with an emailed code, the check-in steps, resources, trends, journal and crisis. Only the
+    breathing animation fails (this Windows build has no WebAssembly; on a real iOS 15, Safari does
+    not know the CSP's `wasm-unsafe-eval`, so it may not play there either; it is decorative). At
+    1024 px, an iPad shows the phone layout stretched across the screen. Every breakpoint uses the
+    newer range syntax, which Safari supports from 16.4.
+  - **WebKit 15.0** (iOS 15.0 to 15.3; Playwright 1.15's build): the app runs, and all its text and
+    links work, the hotline call links included. But it has no styles at all: the default font, no
+    colours or layout, and both menus showing. Every Tailwind style is inside CSS cascade layers
+    (`@layer`), which Safari supports from 15.4.
+  - **Option a, measured on a scratch build** (the repo's config unchanged): `build.target` and
+    `build.cssTarget` set to Safari 15.4, with CSS minified by Lightning CSS. Each core view is the
+    same size (289.1, 290.5, 289.1 and 294.7 KB). The CSS is 8.4 KB brotli in both builds; the
+    entry JS is 107.6 KB against 107.8 KB. The breakpoints become `min-width` queries, and at
+    1024 px the 15.4 engine then shows the desktop layout. iOS 15.0 to 15.3 would still be
+    unstyled: that would need a cascade-layers PostCSS plugin, which is a new dependency (not
+    tried).
+  - **Option b:** keep the CSS, and Table 2 says iOS 16.4 and Chrome 111.
+  - **Android 8:** Chrome 138 is the last Chrome for Android 8 and 9; Chrome 139 needs Android 10
+    (Chromium's announcement of June 2025). The build needs Chrome 111, so an Android 8 or 9 phone
+    with Chrome 111 to 138 is covered under either option.
+  - Pictures (git-ignored), in `docs/screenshots/mobile-pass/full/ios15/`: the 15.0 engine at
+    390 px with no styles, and the 15.4 engine at 1024 px with the current build (the phone layout
+    stretched) and with option a's scratch build (the desktop layout).
+- **Scans** (read only, local stack, Chromium, WebKit 27.2 and the iOS 26 engine, at 320, 360,
+  390 and 430 px):
+  - 21 student screens: every one passes on all three engines (before: the landing page overflowed
+    on iOS 26, the review step at 320 px, and the labels spilled);
+  - 13 guidance and admin screens, on Chromium and WebKit 27.2: all pass but one. The
+    request detail's "Ratings and weights" table scrolls sideways inside its own labelled,
+    focusable box (`ComputationTable`, unchanged, as designed). The iOS 26 run took all 26
+    screenshots, then hung at the end; it was stopped.
+  - The guidance screens are usable at 390 px: queue cards, request detail and timeline, crisis
+    channel.
+  - **Word-break scan** of every student, guidance and admin screen at 320, 360, 390 and 430 px (the
+    final demo build, with the local demo records loaded): it lists every word that a line break
+    splits, and where. On Chromium, WebKit 27.2 and the iOS 26.4 engine, no word is split inside:
+    the splits are only after a hyphen ("toll-|free", "check-|in", "STEM-|A") and, on purpose,
+    inside the placeholder protocol tokens. The request detail had its "Change" button, whole.
+- **Speed** (local stack, the method of `e2e/phase-10/performance.spec.js`: brotli, 400 ms round
+  trip, 1 Mbps down, median of 5):
+
+  | View              | First paint, before | First paint, after | Usable, before | Usable, after |
+  | ----------------- | ------------------- | ------------------ | -------------- | ------------- |
+  | Where to get help | 2.87 s              | 1.66 s             | 2.89 s         | 2.86 s        |
+  | Check-in          | 3.34 s              | 1.66 s             | 3.36 s         | 3.36 s        |
+  | Resources         | 3.27 s              | 1.67 s             | 3.88 s         | 3.88 s        |
+  | Guidance queue    | 3.69 s              | 1.68 s             | 4.39 s         | 4.39 s        |
+
+  The shell paints once the page and its stylesheet arrive, before the scripts. "Usable" does not
+  change.
+
+- **Size:** each core view grew by 1.2 KB (check-in 289.1 KB, under the 500 KB limit).
+- **Screenshots:** the 390 px before and after pairs of the screens that changed, compressed, in
+  `docs/screenshots/mobile-pass/` (22 files, 1.9 MB): the landing page (signed out and signed in)
+  and the seven check-in steps from the iOS 26 engine; from Chromium (the only engine of the staff
+  "before" set), the admin Reference page and the request detail's ratings table, scrolled to its
+  Weight column (a full-page picture shows only the start of that scrolling table). The full set (before and after, for three engines, students and staff)
+  is in `docs/screenshots/mobile-pass/full/`, which git ignores. Every other student screen's 390 px
+  picture is unchanged, byte for byte, except the journal's unlock time. The other staff screens
+  differ at 390 px only in their data: times, timeline rows, and the local demo records.
+- **Real-phone checklist:** `docs/deploy/real-phone-checklist.md` (11 steps, one iPhone and one
+  Android).
+- **Checks** (final code):
+  - `npm run verify` twice: as is (`.env.local` still turns demo content on, as the staging build
+    does) and with `VITE_DEMO_CONTENT=false`. Both: 493 tests in 70 files (9 new, for
+    `useKeyboardInset`), lint, check:copy, check:colours, the build, and check:bundle: each core
+    view 289.1 to 294.7 KB with demo content, 288.5 to 294.0 KB without, under the 500 KB limit.
+  - End-to-end without demo content, each phase on a fresh database, on five projects (desktop,
+    mobile, and the three iPhone projects):
+
+    | Phase   | 02  | 03  | 04  | 05  | 06  | 07  | 08  | 09  | suggestions | mobile |
+    | ------- | --- | --- | --- | --- | --- | --- | --- | --- | ----------- | ------ |
+    | Passed  | 75  | 40  | 5   | 8   | 6   | 4   | 10  | 6   | 5           | 15     |
+    | Skipped | 0   | 0   | 20  | 32  | 24  | 16  | 40  | 24  | 20          | 0      |
+
+    In all 174 passed and none failed; the skipped ones add rows and run on desktop only. After the
+    ratings-table fix (one class), phases 07 and 08 and the mobile spec ran again on the rebuilt
+    app: 4, 10 and 15 passed.
+
+  - A first full run used a demo build by mistake. Everything passed there except one suggestions
+    test, which counts the two placeholder hotlines and found the four demo numbers. The final run
+    above uses the build without demo content, as the earlier phases did.
+  - The word-break scan above, on the final build.
+- **Waiting on the user:** option a or b for iOS 15 (the build target is unchanged until then);
+  whether to add `playwright-core` 1.60 for the iOS 26 engine; the real-phone test; the smoke
+  script for the signed-in staging numbers.

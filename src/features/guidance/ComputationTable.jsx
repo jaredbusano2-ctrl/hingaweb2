@@ -29,7 +29,11 @@ export function ComputationTable({ disclosed, triage }) {
         role="region"
         aria-label={t('guidance.detail.computed.caption')}
       >
-        <table className="w-full min-w-[520px] border-collapse text-left text-[14px]">
+        {/* Mobile pass: overflow-wrap normal, so a weight or the score never breaks across two
+            lines ("0.261" over "6") on a phone. The page's overflow-wrap: anywhere let the
+            columns shrink below their numbers; text still wraps at spaces, and the table scrolls
+            sideways inside this box. */}
+        <table className="w-full min-w-[520px] border-collapse text-left text-[14px] [overflow-wrap:normal]">
           <caption className="sr-only">{t('guidance.detail.computed.caption')}</caption>
           <thead className="bg-canvas text-[13px] text-ink-muted">
             <tr>

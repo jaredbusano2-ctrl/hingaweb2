@@ -1,13 +1,16 @@
 import { Link } from 'react-router';
 import { SITE } from '../../config/site.js';
+import { cx } from '../ui/cx.js';
 
 /**
  * HingaWeb mark, wordmark, and the "Start with a breath" caption (00 Section 8.5; caption and mark
  * changed at the user's request). The mark (public/hingaweb-mark.svg) has its own pink circle, so it
  * has no background; alt="" because the wordmark beside it already says HingaWeb. 36 px on phones,
  * 44 px from 640 px. It is a plain image (same origin, precached), never lazy-loaded.
+ * compact (mobile pass): the caption shows only from 360 px, so a header with one more control
+ * (the student's help link) still fits at 320 px.
  */
-export function Logo({ to = '/' }) {
+export function Logo({ to = '/', compact = false }) {
   return (
     <Link
       to={to}
@@ -26,7 +29,12 @@ export function Logo({ to = '/' }) {
           <span className="font-semibold">Hinga</span>
           <span className="font-normal">Web</span>
         </span>
-        <span className="mt-1 text-[10px] font-medium tracking-[0.14em] text-ink-muted">
+        <span
+          className={cx(
+            'mt-1 text-[10px] font-medium tracking-[0.14em] whitespace-nowrap text-ink-muted',
+            compact && 'hidden min-[360px]:inline',
+          )}
+        >
           {SITE.tagline}
         </span>
       </span>

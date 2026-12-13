@@ -54,6 +54,10 @@
     line-height: 24px;
     /* long emails, links, and names wrap instead of pushing the page sideways (no horizontal scroll) */
     overflow-wrap: anywhere;
+    /* Mobile pass: index.html sets viewport-fit=cover (so the check-in bar can clear the iPhone
+       home bar); this keeps the page out from under the notch when the phone is turned sideways. */
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
   }
   /* 00 Section 8.4: visible focus on every interactive element */
   :focus-visible {
@@ -86,11 +90,25 @@
   }
 }
 
-/* UI polish item 9: below md the check-in Save bar sticks to the bottom of the screen. Keep focused
-   controls clear of it when the browser scrolls them into view (since ui-students item 2 the bar holds only the Save button, under 80 px). */
-@media (max-width: 767.98px) {
+/* UI polish item 9: below md the check-in bar sticks to the bottom of the screen. Keep focused
+   controls clear of it when the browser scrolls them into view. Mobile pass: the bar is under 80 px
+   plus the iPhone home bar's safe area; the phone value is the base style (md removes it). */
+html:has(.checkin-savebar) {
+  scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 768px) {
   html:has(.checkin-savebar) {
-    scroll-padding-bottom: 6rem;
+    scroll-padding-bottom: 0;
+  }
+}
+
+/* Mobile pass: page layouts fill at least the screen. svh is the screen height with the browser's
+   bars showing, so a short page ends at the bottom of an iPhone screen (100vh is taller there, so
+   such a page always scrolled a little). Browsers without svh keep 100vh. */
+@utility min-h-page {
+  min-height: 100vh;
+  @supports (min-height: 100svh) {
+    min-height: 100svh;
   }
 }
 

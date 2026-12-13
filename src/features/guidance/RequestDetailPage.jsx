@@ -376,7 +376,12 @@ function StatusControl({ request, onSaved }) {
         <p className="flex items-center gap-2 text-[14px] text-ink">
           {t('guidance.detail.referredTo', { target: targetLabel(request.referred_to) })}
           {request.status === 'referred' && (
-            <Button variant="ghost" onClick={() => setChoosing(true)}>
+            // Mobile pass: "Change" stays one word at 320 px (the text beside it wraps instead).
+            <Button
+              variant="ghost"
+              className="shrink-0 whitespace-nowrap"
+              onClick={() => setChoosing(true)}
+            >
               {t('guidance.detail.referChange')}
             </Button>
           )}

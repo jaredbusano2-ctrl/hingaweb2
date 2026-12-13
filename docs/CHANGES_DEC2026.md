@@ -157,7 +157,7 @@ step's details and checks are in `docs/questions.md`, under "Dec 2026 Phase 1" t
   usable 3.47 s (target 5 s, met). Locally it was 2.83 s. The page paints nothing until its scripts
   have run, and Vercel compresses them less tightly than the local test server did. The signed-in
   views come next; then you get the cause and the smallest fix to decide on. No app code changes
-  until then.
+  until then. You approved the static first-paint shell later that day (see "Mobile pass").
 - **Security.** The RLS check of D2 gives the same result on the staging site. User tokens are
   ES256 and every function checks the token; the smoke test confirms that a real user's token is
   accepted.
@@ -167,6 +167,42 @@ step's details and checks are in `docs/questions.md`, under "Dec 2026 Phase 1" t
 - **Demo data.** Loaded on 13 December, with one test student, after the account that had signed
   up first was removed (your approval). The MFA check passed. `docs/deploy/demo-accounts.md` lists
   the accounts to test and a 10-step script for the December 16 demo.
+
+### Mobile pass (13 December)
+
+- **The iPhone bug on the home page.** On iOS Safari 16.4 to 26.x, the three "How HingaWeb works"
+  cards grew far past the right edge of the screen: each picture box took its width from its
+  drawing, and the drawing took its size from the box. The card list now has one column that
+  cannot grow, the drawing is positioned inside its 3:2 box, and phones cap the picture at 200 px
+  tall. A new end-to-end test (`e2e/mobile/landing-cards.spec.js`) checks that each card is as
+  wide as its list at 320, 390 and 430 px. On the iOS 26 engine it failed before the fix and
+  passes after. The test projects run Playwright's WebKit 27.2, which never had the bug.
+- **Other phone fixes.**
+  - The check-in bar shows the answered count on its own line, with Back and Next below it, and
+    stays under 80 px tall. The review step fits at 320 px, "Save check-in" included.
+  - "Menu" never wraps.
+  - Five-answer scales take two rows below 420 px, and the home page's mood picker below 640 px.
+    Every answer fits whole on one line, with no hyphen, at every width tried from 320 px.
+  - The admin Reference page no longer scrolls sideways at 320 px. "Refresh" and "Change" on the
+    guidance screens keep their word whole.
+  - The request detail's "Ratings and weights" table no longer breaks a weight or the score across
+    two lines on a phone ("0.261" over "6"). It still scrolls sideways inside its box.
+- **iPhone details.** Pages keep clear of the notch and the home bar and fill the screen with
+  `svh`. While the note has focus, the check-in bar sits on top of the keyboard
+  (`src/features/checkin/useKeyboardInset.js`).
+- **Something on screen before the scripts.** `index.html` shows "HingaWeb", "Loading…" and a
+  plain link to Where to get help until the app starts. Locally, the four timed views now paint
+  first in 1.66 to 1.68 s (2.87 to 3.69 s before). The time until each is usable is unchanged.
+- **Test builds without demo content.** The e2e and performance checks build with
+  `VITE_DEMO_CONTENT=false` whatever `.env.local` says (`playwright.config.js`), and
+  `e2e/global-setup.js` stops a run that would test a demo build left on port 4173.
+- **Older iPhones.** On an iOS 15.4 engine the student screens work at phone width. On iOS 15.0
+  to 15.3 the app shows no styles at all. The build target is unchanged until you choose (item 16
+  and "Still waiting").
+- **Size.** Each core view grew by 1.2 KB (check-in 289.1 KB).
+- **For you:** `docs/deploy/real-phone-checklist.md`, 11 steps on one iPhone and one Android
+  phone. Before and after pictures of the screens that changed are in
+  `docs/screenshots/mobile-pass/`.
 
 ## Manuscript updates needed
 
@@ -232,6 +268,13 @@ step's details and checks are in `docs/questions.md`, under "Dec 2026 Phase 1" t
 15. **Tables 11 and 18, now enforced as written:** `support_requests.disclosed` at most 2 KB (a
     CHECK rule) and `resources.url` VARCHAR(500). The sizes match the manuscript. Add the 2 KB
     rule to Table 11 if the table lists its CHECK rules.
+16. **Table 2, minimum versions (waits for your choice; see "Still waiting").** The build targets
+    Safari 16.4 and Chrome 111 (Vite's default); Table 2 says iOS 15 and Android 8.
+    - Option a: the build target goes down to Safari 15.4, and Table 2 says iOS 15.4 or later.
+      Every iPhone that runs iOS 15 can update to 15.8.
+    - Option b: Table 2 says iOS 16.4 or later.
+    - Either way, Android 8.0 or later with Chrome 111 or later. Chrome 138 is the last version
+      for Android 8 and 9, so those phones meet it with an updated Chrome.
 
 ## Field sizes: Tables 10-22 against the app (decided 12 December)
 
@@ -307,7 +350,14 @@ value 8 characters of 10) and `concern_type` (8 of 10), `triage_decisions.band` 
   - the smoke test, once both authenticators are added:
     `node scripts/staging-smoke.js https://hingaweb-staging.vercel.app`;
   - the performance decision, after the smoke test has timed the signed-in views on the staging
-    site. The public view already misses the 3 s first paint there (3.26 s).
+    site, now with the static first-paint shell;
+  - older iPhones: option a (build target Safari 15.4, Table 2 "iOS 15.4 or later") or option b
+    (Table 2 "iOS 16.4 or later"). The test results are in `docs/questions.md`, "Mobile pass".
+    The build target is unchanged until you choose;
+  - whether to add `playwright-core` 1.60 as a dev dependency, so the landing-card test also runs
+    on the iOS 26 engine;
+  - the real-phone test (`docs/deploy/real-phone-checklist.md`), on one iPhone and one Android
+    phone.
 
 ## Checks at the end
 
@@ -356,3 +406,15 @@ with no warning; on the redeployed staging site, the 12 quick checks and 5 more 
 
 - `check:placeholders`: 27 listed. `build:pilot` still refuses, as it should until the office's
   answers and the scoring session are in.
+
+On 2026-12-14, after the mobile pass: `npm run verify` 493 tests in 70 files with all its checks,
+both as is and with demo content off (each core view 288.5 to 294.7 KB). End-to-end without demo
+content, each phase on a fresh database, on five projects (desktop, mobile, and the iPhone SE, SE
+(3rd generation) and 14 on WebKit 27.2). The phone projects skip the tests that add rows.
+
+| Phase   | 02  | 03  | 04  | 05  | 06  | 07  | 08  | 09  | suggestions | mobile |
+| ------- | --- | --- | --- | --- | --- | --- | --- | --- | ----------- | ------ |
+| Passed  | 75  | 40  | 5   | 8   | 6   | 4   | 10  | 6   | 5           | 15     |
+| Skipped | 0   | 0   | 20  | 32  | 24  | 16  | 40  | 24  | 20          | 0      |
+
+After the ratings-table fix, phases 07 and 08 and the mobile spec ran again: 4, 10 and 15 passed.

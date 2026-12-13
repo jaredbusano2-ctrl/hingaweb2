@@ -9,7 +9,7 @@ import { SkipLink } from './SkipLink.jsx';
 /** Staff portal frame for sign in, verify, and setup (Figs 19-20). */
 export function PortalLayout() {
   return (
-    <div className="flex min-h-screen flex-col bg-canvas">
+    <div className="flex min-h-page flex-col bg-canvas">
       <SkipLink />
       <header className="border-b border-line bg-canvas">
         <div className="mx-auto flex max-w-[1200px] items-center justify-between px-4 py-2 md:px-6">

@@ -10,7 +10,8 @@ import { t } from '../../copy/index.js';
 export function Footer({ variant = 'plain' }) {
   if (variant !== 'site') {
     return (
-      <footer className="mt-8 border-t border-line bg-canvas-alt px-4 py-6 text-center text-[13px] text-ink-muted">
+      // Mobile pass: the bottom padding is at least the iPhone home bar's safe area.
+      <footer className="mt-8 border-t border-line bg-canvas-alt px-4 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-[13px] text-ink-muted">
         {t('common.footer')}
       </footer>
     );

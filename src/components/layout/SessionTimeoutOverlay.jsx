@@ -8,7 +8,7 @@ import { Button } from '../ui/Button.jsx';
 export function SessionTimeoutOverlay() {
   const navigate = useNavigate();
   return (
-    <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
+    <div className="flex min-h-page items-center justify-center bg-canvas px-4">
       <div
         role="alertdialog"
         aria-modal="true"

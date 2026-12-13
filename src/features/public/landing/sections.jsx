@@ -41,19 +41,26 @@ export function HowItWorks() {
           </h2>
           <p className="text-[16px] text-ink-muted">{t('public.landing.how.lead')}</p>
         </div>
-        <ul className="grid gap-6 md:grid-cols-3">
+        {/* Mobile pass (2026-12-13): one column that cannot grow (minmax(0, 1fr)) and cards that
+            may shrink. The box has its own width and the drawing is positioned inside it, so the
+            drawing never sizes the box: before, iOS Safari up to 26 took the box's width from its
+            height and grew it on every layout pass, off the right edge. Phones cap it at 200 px. */}
+        <ul className="grid grid-cols-1 gap-6 md:grid-cols-3">
           {steps.map(({ n, Art, bg, kicker }) => (
             <li
               key={n}
-              className="card-hover flex flex-col gap-2 rounded-[22px] border border-transparent"
+              className="card-hover flex min-w-0 flex-col gap-2 rounded-[22px] border border-transparent"
             >
               <div
                 className={cx(
-                  'flex aspect-[3/2] items-center justify-center rounded-[22px] p-4',
+                  'relative aspect-[3/2] max-h-[200px] w-full rounded-[22px] md:max-h-none',
                   bg,
                 )}
               >
-                <Art className="h-full w-full" days={t('public.landing.how.days')} />
+                <Art
+                  className="absolute top-4 left-4 size-[calc(100%_-_2rem)]"
+                  days={t('public.landing.how.days')}
+                />
               </div>
               <p className={cx('mt-2 text-[13px] font-bold', kicker)}>
                 {t(`public.landing.how.step${n}Kicker`)}

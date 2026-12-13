@@ -47,6 +47,7 @@ import { cx } from '../../components/ui/cx.js';
 import { FormMessage } from '../auth/AuthCard.jsx';
 import { clearDraft, loadDraft, saveDraft } from './checkinDraft.js';
 import { useCrisisItems } from './useCrisisItems.js';
+import { useKeyboardInset } from './useKeyboardInset.js';
 import { PromptDialog } from './PromptDialog.jsx';
 import { BreathCard } from './BreathCard.jsx';
 import { reportCrisisItem, useCrisisReport } from '../crisis/crisisReport.js';
@@ -66,6 +67,9 @@ const QUESTION_ICONS = {
 };
 // The three concern questions share one lead: "What is taking up the most space?" (Phase 13).
 const CONCERN_COLUMNS = ['c1', 'c2', 'c3'];
+// Mobile pass: the bar's buttons are the md size on phones (44 px tall, so Back and "Save
+// check-in" fit side by side at 320 px) and the lg size from md up, as before.
+const BAR_BUTTON = 'md:min-h-12 md:px-6 md:text-base';
 
 export function CheckInPage() {
   const navigate = useNavigate();
@@ -81,6 +85,10 @@ export function CheckInPage() {
   const [direction, setDirection] = useState('next'); // slide direction for the step animation
   const stepHeading = useRef(null);
   const moved = useRef(false); // true after Back/Next, so focus moves only then (not on first load)
+  const barRef = useRef(null);
+  const noteRef = useRef(null);
+  // Mobile pass: while the note has focus, how far the phone keyboard covers the page (0 if none).
+  const keyboard = useKeyboardInset(noteFocused, barRef, noteRef);
   const crisisItems = useCrisisItems();
   const report = useCrisisReport(owner);
 
@@ -309,6 +317,7 @@ export function CheckInPage() {
             </NoteTitle>
             <Field id="checkin-note" label={t('checkin.note.label')} hint={t('checkin.note.hint')}>
               <Textarea
+                ref={noteRef}
                 value={draft.note}
                 placeholder={t('checkin.note.placeholder')}
                 onChange={(e) => update({ note: e.target.value })}
@@ -345,36 +354,41 @@ export function CheckInPage() {
       {step === LAST && !complete && (
         <p className="text-[14px] text-ink-muted">{t('checkin.required')}</p>
       )}
-      {/* Below md the Back / count / Next (or Save) bar sticks to the bottom (under 80 px); the
-          wrapper is display: contents there, so the bar's sticky area is the whole page column.
-          Sticky (not fixed) keeps its own place after the last card. While the note has focus the
-          bar stops sticking (the phone keyboard is open). From md up it is a normal row. */}
-      <div className="max-md:contents md:flex md:items-center md:justify-between md:gap-3">
+      {/* Below md the bar sticks to the bottom of the screen: the answered count on one line, then
+          Back on the left and Next (or Save) on the right, under 80 px tall (plus the iPhone home
+          bar's safe area). The wrapper is display: contents there, so the bar's sticky area is the
+          whole page column; sticky (not fixed) keeps its own place after the last card. While the
+          phone keyboard is open over the page, the bar sits on top of it (useKeyboardInset). From
+          md up it is a normal row: Back, count, Next, and Cancel on the right.
+          Mobile pass: the phone styles are the base styles (md adds the rest), so older iPhones
+          that ignore newer media queries still get this bar. */}
+      <div className="contents md:flex md:items-center md:justify-between md:gap-3">
         <div
-          className={cx(
-            'checkin-savebar -mx-4 flex items-center justify-between gap-3 border-t border-line bg-surface px-4 py-3 md:static md:mx-0 md:justify-start md:gap-4 md:border-t-0 md:bg-transparent md:p-0',
-            noteFocused ? 'static' : 'sticky bottom-0 z-10',
-          )}
+          ref={barRef}
+          className="checkin-savebar sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-line bg-surface px-4 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] md:static md:mx-0 md:flex-nowrap md:justify-start md:gap-4 md:border-t-0 md:bg-transparent md:p-0"
+          style={keyboard ? { bottom: keyboard } : undefined}
         >
           {step > 0 ? (
             <Button
               variant="outline"
-              size="lg"
-              className="shrink-0"
+              className={cx('shrink-0', BAR_BUTTON)}
               onClick={() => goTo(step - 1, 'back', draft.fromReview)}
               iconLeft={<ArrowLeft aria-hidden="true" className="size-5" />}
             >
               {t('checkin.back')}
             </Button>
           ) : null}
-          {/* The one polite live region for the answered count. */}
-          <p role="status" className="text-[14px] font-semibold text-ink">
+          {/* The one polite live region for the answered count. One line; above the buttons on
+              phones, between them from md up. */}
+          <p
+            role="status"
+            className="order-first w-full text-[13px] leading-[18px] font-semibold whitespace-nowrap text-ink md:order-none md:w-auto md:text-[14px] md:leading-6"
+          >
             {progress}
           </p>
           {backToReview ? (
             <Button
-              size="lg"
-              className="shrink-0"
+              className={cx('ml-auto shrink-0 md:ml-0', BAR_BUTTON)}
               onClick={() => goTo(LAST, 'next')}
               iconRight={<ArrowRight aria-hidden="true" className="size-5" />}
             >
@@ -382,8 +396,7 @@ export function CheckInPage() {
             </Button>
           ) : step < LAST ? (
             <Button
-              size="lg"
-              className="shrink-0"
+              className={cx('ml-auto shrink-0 md:ml-0', BAR_BUTTON)}
               onClick={() => goTo(step + 1, 'next', draft.fromReview)}
               iconRight={<ArrowRight aria-hidden="true" className="size-5" />}
             >
@@ -391,8 +404,7 @@ export function CheckInPage() {
             </Button>
           ) : (
             <Button
-              size="lg"
-              className="shrink-0"
+              className={cx('ml-auto shrink-0 md:ml-0', BAR_BUTTON)}
               onClick={onSave}
               disabled={!complete}
               loading={saving}

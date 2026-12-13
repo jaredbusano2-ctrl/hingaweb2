@@ -24,7 +24,7 @@ export function PublicLayout({ width = 'reading' }) {
     </>
   );
   return (
-    <div className="flex min-h-screen flex-col bg-canvas">
+    <div className="flex min-h-page flex-col bg-canvas">
       <SkipLink />
       <AppHeader
         logoTo="/"

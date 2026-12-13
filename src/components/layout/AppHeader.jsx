@@ -8,7 +8,9 @@ import { NavItems } from './NavItems.jsx';
 /**
  * Shared header. Desktop: logo, nav, extras on the right. Below lg (1024 px): logo + "Menu" sheet.
  * mobileAction (below lg, next to Menu): one always-visible link. When it is set, the header is a
- * little tighter below sm (12 px sides, 8 px gaps) so the logo, the link and Menu fit at 360 px.
+ * little tighter below sm (12 px sides, 8 px gaps) and the logo drops its caption below 360 px, so
+ * the logo, the link and Menu fit at 320 px. "Menu" never wraps. Phone values are the base styles
+ * (larger screens add theirs), so iPhones that ignore newer media queries still get them.
  * @param {{ logoTo: string, navLabel: string, items: object[], chip?: node, right?: node, mobileExtras?: node, mobileAction?: node }} props
  */
 export function AppHeader({
@@ -25,25 +27,25 @@ export function AppHeader({
     <header className="border-b border-line bg-surface">
       <div
         className={cx(
-          'mx-auto flex max-w-[1200px] items-center justify-between gap-4 px-4 py-2 md:px-6',
-          mobileAction && 'max-sm:gap-2 max-sm:px-3',
+          'mx-auto flex max-w-[1200px] items-center justify-between py-2 md:px-6',
+          mobileAction ? 'gap-2 px-3 sm:gap-4 sm:px-4' : 'gap-4 px-4',
         )}
       >
-        <div className="flex items-center gap-3">
-          <Logo to={logoTo} />
+        <div className="flex min-w-0 items-center gap-3">
+          <Logo to={logoTo} compact={Boolean(mobileAction)} />
           {chip}
         </div>
         <nav aria-label={navLabel} className="hidden lg:block">
           <NavItems items={items} />
         </nav>
         <div className="hidden items-center gap-2 lg:flex">{right}</div>
-        <div className="flex items-center gap-1 lg:hidden">
+        <div className="flex shrink-0 items-center gap-1 lg:hidden">
           {mobileAction}
           <button
             type="button"
             className={cx(
-              'flex min-h-11 items-center gap-2 rounded-control px-3',
-              mobileAction && 'max-sm:px-2',
+              'flex min-h-11 items-center gap-2 rounded-control whitespace-nowrap',
+              mobileAction ? 'px-2 sm:px-3' : 'px-3',
             )}
             aria-expanded={open}
             aria-controls="mobile-menu"

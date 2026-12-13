@@ -24,7 +24,7 @@ export function StudentLayout({ width = 'reading' }) {
     { to: '/help', label: t('nav.student.help') },
   ];
   return (
-    <div className="flex min-h-screen flex-col bg-canvas">
+    <div className="flex min-h-page flex-col bg-canvas">
       <SkipLink />
       <AppHeader
         logoTo="/"
@@ -40,13 +40,14 @@ export function StudentLayout({ width = 'reading' }) {
         mobileAction={
           // Phones and tablets: help is always one tap away, not only inside the Menu sheet.
           // Below sm only the icon shows (the text does not fit at 360 px); it stays the link's name.
+          // Mobile pass: the phone value is the base style, so older iPhones hide the text too.
           <Link
             to="/help"
             data-header-help=""
-            className="flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-control border border-line bg-blush px-2.5 text-[14px] font-semibold text-ink"
+            className="flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-control border border-line bg-blush px-2.5 text-[14px] font-semibold whitespace-nowrap text-ink"
           >
             <LifeBuoy aria-hidden="true" className="size-5 shrink-0" />
-            <span className="max-sm:sr-only">{t('nav.public.needHelp')}</span>
+            <span className="sr-only sm:not-sr-only">{t('nav.public.needHelp')}</span>
           </Link>
         }
         mobileExtras={

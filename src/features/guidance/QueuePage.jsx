@@ -93,8 +93,10 @@ export function QueuePage() {
               {t('guidance.queue.updated', { time: formatDateTime(queue.loadedAt) })}
             </span>
           )}
+          {/* Mobile pass: "Refresh" stays one word at 320 px (the time beside it wraps instead). */}
           <Button
             variant="outline"
+            className="shrink-0 whitespace-nowrap"
             onClick={queue.reload}
             iconLeft={<RotateCw aria-hidden="true" className="size-4" />}
           >

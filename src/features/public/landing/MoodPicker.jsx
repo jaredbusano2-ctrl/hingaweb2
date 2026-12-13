@@ -43,6 +43,10 @@ export function MoodPicker() {
         </h2>
         <p className="text-[13px] text-ink-muted">{t('public.landing.mood.note')}</p>
       </div>
+      {/* Mobile pass (2026-12-13): below sm the faces take two rows, three and then two that share
+          the whole row, so the longest label ("Overwhelmed") has room to fit whole, with no hyphen,
+          down to 320 px. From sm they are one row of five (no side padding: the labels are
+          centred, and "Overwhelmed" at 14 px needs the room at 640 px). */}
       <div
         role="radiogroup"
         aria-labelledby="mood-title"
@@ -61,8 +65,8 @@ export function MoodPicker() {
               onClick={() => setMood(m)}
               onKeyDown={(e) => onKeyDown(e, i)}
               className={cx(
-                'btn-motion col-span-2 flex min-h-[88px] flex-col items-center justify-center gap-2 rounded-[16px] border px-1 py-3 text-[13px] leading-tight font-semibold text-ink hyphens-auto [overflow-wrap:normal] [word-break:normal] sm:col-span-1 sm:px-2 sm:text-[14px]',
-                i === 3 && 'col-start-2 sm:col-start-auto',
+                'btn-motion flex min-h-[88px] flex-col items-center justify-center gap-2 rounded-[16px] border px-1 py-3 text-[13px] leading-tight font-semibold text-ink hyphens-auto [overflow-wrap:normal] [word-break:normal] sm:col-span-1 sm:px-0 sm:text-[14px]',
+                i < 3 ? 'col-span-2' : 'col-span-3',
                 selected ? 'border-2 border-accent bg-lavender' : 'border-line bg-surface',
               )}
             >

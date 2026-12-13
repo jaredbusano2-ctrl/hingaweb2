@@ -26,6 +26,8 @@ export function ScaleButtons({
   const refs = useRef([]);
   const index = options.findIndex((o) => o.value === value);
   const focusable = index === -1 ? 0 : index;
+  // Every check-in scale has five answers; on narrow phones they take two rows (see below).
+  const twoRows = options.length === 5;
 
   const move = (to) => {
     const i = (to + options.length) % options.length;
@@ -76,10 +78,19 @@ export function ScaleButtons({
           {hint}
         </p>
       )}
-      {/* Below sm the gap and side padding are tight and the text is 12 px so the longest answer
-          ("Somewhat") fits whole at 390 px. Words never break mid-word; on narrower screens a word
-          that still does not fit breaks only with a hyphen. */}
-      <div className="mt-3 grid grid-cols-5 gap-[3px] sm:gap-2">
+      {/* Mobile pass (2026-12-13): below 420 px a five-answer scale takes two rows at 13 px: three
+          answers, then two that share the whole row. Every answer ("Somewhat", "Overwhelmed")
+          then fits whole on one line down to 320 px, with no hyphen, also when chosen (bold).
+          From 420 px it is one row of five, 12 px below sm. Words never break mid-word; the
+          hyphen stays only as a last resort. */}
+      <div
+        className={cx(
+          'mt-3 grid sm:gap-2',
+          twoRows
+            ? 'grid-cols-6 gap-1.5 min-[420px]:grid-cols-5 min-[420px]:gap-[3px]'
+            : 'grid-cols-5 gap-[3px]',
+        )}
+      >
         {options.map((o, i) => {
           const selected = o.value === value;
           return (
@@ -93,7 +104,13 @@ export function ScaleButtons({
               onClick={() => onChange(o.value)}
               onKeyDown={(e) => onKeyDown(e, i)}
               className={cx(
-                'relative min-h-11 rounded-control border px-0 py-1 text-[12px] leading-tight hyphens-auto transition-colors duration-150 ease-out [overflow-wrap:normal] [word-break:normal] sm:px-2 sm:text-[14px]',
+                'relative min-h-11 rounded-control border py-1 leading-tight hyphens-auto transition-colors duration-150 ease-out [overflow-wrap:normal] [word-break:normal] sm:px-2 sm:text-[14px]',
+                twoRows
+                  ? cx(
+                      i < 3 ? 'col-span-2' : 'col-span-3',
+                      'px-1 text-[13px] min-[420px]:col-span-1 min-[420px]:px-0 min-[420px]:text-[12px]',
+                    )
+                  : 'px-0 text-[12px]',
                 selected
                   ? 'border-ink bg-blush-strong font-semibold text-ink'
                   : 'border-line bg-blush text-ink',
