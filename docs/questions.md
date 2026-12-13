@@ -2327,3 +2327,51 @@ no dependency, no migration, no RLS change, no build target change; `saw.js` and
 - **Waiting on the user:** option a or b for iOS 15 (the build target is unchanged until then);
   whether to add `playwright-core` 1.60 for the iOS 26 engine; the real-phone test; the smoke
   script for the signed-in staging numbers.
+
+## Staging sign-in email (14 December)
+
+- **Reported by the user:** the sign-in email on staging was Supabase's default "Your sign-in
+  link" (footer "powered by Supabase"), and its link went to `http://localhost:3000`.
+- **Cause:** sections 1, 3 and 4 of `docs/deploy/supabase-dashboard-steps.md`, and the code
+  length in section 2, were never applied to hingaweb-staging. Read through the Management API
+  (read only): Site URL `http://localhost:3000` (Supabase's default), no redirect URLs, an
+  8-digit code valid 3600 seconds, Supabase's link emails for "Magic link" and "Confirm signup"
+  (`{{ .ConfirmationURL }}`, no `{{ .Token }}`), and no custom SMTP. The auth log shows both
+  emails of that night (00:51 and 00:55) sent by Supabase's built-in sender
+  (`mail.app.supabase.io`). Both link clicks signed the test student in on Supabase's side; the
+  browser was then sent to the Site URL, localhost:3000.
+- **Pushed** (the user's approval of 14 December, hingaweb-staging only), through the Management
+  API. Not `supabase config push`, which would also send config.toml's local values. Site URL
+  `https://hingaweb-staging.vercel.app`; redirect URLs `https://hingaweb-staging.vercel.app/**`
+  only; a 6-digit code valid 600 seconds. Read back: these four fields changed and nothing else.
+- **Refused: the two code templates.** Supabase answered `entitlement_required`: on the free plan,
+  email templates cannot change while the built-in sender is on. The refused request changed
+  nothing (read back). The approved template change (subject "Your HingaWeb code", the whole of
+  `supabase/templates/login-code.html` and `signup-code.html`) goes in right after custom SMTP
+  is saved. The dashboard steps (section 4) and the runbook's go-live list now say to save SMTP
+  first.
+- **Custom SMTP (Brevo):** the user's step, in the dashboard, with the SMTP key typed there only.
+- **So it cannot slip through again:** `npm run check:staging` (`scripts/staging-check.js`,
+  runbook section 6; Going live moves to 7 and the end of the pilot to 8).
+  - Part 1 reads the auth settings (Management API, read only; the token comes from
+    `SUPABASE_ACCESS_TOKEN` or a hidden prompt and is never printed). It fails on a Site URL or
+    redirect URL that is local or not the staging address, a code that is not 6 digits valid 600
+    seconds, a "Magic link" or "Confirm signup" email without `{{ .Token }}` or with
+    `{{ .ConfirmationURL }}`, or custom SMTP off.
+  - Part 2 is the 12 quick checks of D3, which ran from a scratch script until now. They now read
+    the hotlines from `src/content/demo-content.js` and include the noindex header.
+  - 9 unit tests (`scripts/staging-check.test.js`). Staging only: the runbook says to check the
+    pilot project's settings by hand.
+- **First run (14 December, after the four fields):** auth settings 3 of 6 (both templates and
+  custom SMTP fail, as they should until the SMTP step), site 12 of 12. Lint clean, and the whole
+  unit suite passed: 502 tests in 71 files (9 new).
+- **Also found, not changed (not in the approved list):** sign-ups and sign-ins 30 and token
+  verifications 30 per 5 minutes per IP (dashboard steps, section 6: 300 and 300; a class shares
+  one school address), and minimum password length 6 (section 2: 12). The check prints them as
+  INFO lines.
+- **Reading the auth log:** the Management API's `logs.all` endpoint is gone.
+  `/v1/projects/{ref}/analytics/endpoints/logs` takes ClickHouse SQL on one `logs` table
+  (`WHERE source = 'auth_logs'`), at most 24 hours at a time. Each sent email logs `mail.send`
+  with `mail_type` and `mail_from`.
+- **Waiting on the user:** the Brevo SMTP step. Then the two templates go in, one code goes to the
+  test student, and the auth log shows whether it left through Brevo (`mail_from`).

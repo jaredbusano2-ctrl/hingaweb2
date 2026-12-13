@@ -206,6 +206,22 @@ step's details and checks are in `docs/questions.md`, under "Dec 2026 Phase 1" t
   phone. Before and after pictures of the screens that changed are in
   `docs/screenshots/mobile-pass/`.
 
+### Staging sign-in email (14 December)
+
+- **What was wrong.** On staging a student got Supabase's default "Your sign-in link" email from
+  Supabase's own sender, and the link went to http://localhost:3000. Sections 1, 3 and 4 of the
+  dashboard steps had never been applied: the Site URL was Supabase's default, there were no
+  redirect URLs, the code had 8 digits and lasted an hour, and both code emails were Supabase's
+  link emails.
+- **Fixed on hingaweb-staging** (Management API, with your approval): the Site URL and the redirect
+  URLs are the staging address only, and the code has 6 digits and lasts 10 minutes. The two code
+  emails ("Your HingaWeb code", the code and no link) go in once custom SMTP is on: on the free
+  plan Supabase refuses template changes while its own sender is used.
+- **A check, so it cannot slip through again.** `npm run check:staging` (runbook, section 6) reads
+  the auth settings back and fails on a local Site URL or redirect URL, a code that is not 6
+  digits for 10 minutes, a code email without the code or with a sign-in link, or custom SMTP off.
+  It also runs the 12 quick checks of the public pages. No app code changed.
+
 ## Manuscript updates needed
 
 1. **Data dictionary and ERD: the new table `journal_unlocks`** (Phase 2). It holds one row per
@@ -341,8 +357,10 @@ value 8 characters of 10) and `concern_type` (8 of 10), `triage_decisions.band` 
   `docs/placeholders.md` lists every placeholder.
 
 - **On you:**
-  - the hingaweb-staging dashboard settings (`docs/deploy/supabase-dashboard-steps.md`), with
-    `https://hingaweb-staging.vercel.app` as the Site URL;
+  - custom SMTP with Brevo on hingaweb-staging (`docs/deploy/supabase-dashboard-steps.md`,
+    section 3). The Site URL, redirect URLs and code length are set (14 December), and the two
+    code emails go in right after SMTP. Still at the hosted defaults: the minimum password length
+    (section 2) and the two per-IP sign-in limits (section 6);
   - the demo accounts: add the authenticator on both staff accounts right away, then sign in once
     as the test student (`docs/deploy/demo-accounts.md`);
   - the keep-alive: set the two GitHub Actions secrets again and enable the workflow (runbook,
@@ -425,3 +443,8 @@ After the ratings-table fix, phases 07 and 08 and the mobile spec ran again: 4, 
 On the redeployed staging site (a687c35, alias moved): the 12 quick checks and 5 more passed; the
 landing-card check passed at 320, 390 and 430 px on the iOS 26.4, 26.0 and 16.4 engines and on
 WebKit 27.2; Where to get help painted first in 1.41 s and was usable in 3.51 s.
+
+Staging sign-in email (14 December): `scripts/staging-check.test.js` 9 passed. Lint clean, and the
+whole unit suite passed: 502 tests in 71 files (9 new). `npm run check:staging` on
+hingaweb-staging after the four fields: auth settings 3 of 6 (both templates and custom SMTP fail
+until the SMTP step), site 12 of 12.

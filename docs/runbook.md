@@ -139,7 +139,39 @@ Restore the newest backup into a **new** Supabase project, never into one that h
    (`docs/raters/gray-zone-and-floors.md`, Phase 11 decision 4). `saw.js` stays unchanged until
    they decide.
 
-## 6. Going live (production deployment)
+## 6. After every staging deploy — staging quick checks
+
+Run after every redeploy of `https://hingaweb-staging.vercel.app` and after every change to the
+Supabase settings of hingaweb-staging. The check only reads: it never changes a setting, signs in,
+or writes a row.
+
+1. Make a Supabase access token at <https://supabase.com/dashboard/account/tokens> (**Generate new
+   token**). Never paste it into chat, a file or a commit. Revoke it there when you no longer need
+   it.
+2. In a terminal at the repository root, run `npm run check:staging`. Paste the token at the prompt
+   (nothing shows while you type) and press Enter. Or set `$env:SUPABASE_ACCESS_TOKEN` first and
+   clear it afterwards with `Remove-Item Env:SUPABASE_ACCESS_TOKEN`.
+3. Every line must say PASS. **Part 1** reads the auth settings of hingaweb-staging and fails if:
+   - the Site URL or a redirect URL is a local address (`localhost`, `127.0.0.1`) or not the
+     staging address;
+   - the email code is not 6 digits valid for 600 seconds;
+   - the "Magic link" or "Confirm signup" email lacks `{{ .Token }}` (the code) or holds
+     `{{ .ConfirmationURL }}` (a sign-in link);
+   - custom SMTP is off, so the emails would go out through Supabase's built-in sender.
+
+   **Part 2** checks the public pages (12 checks): the security headers, the served JavaScript
+   (the staging project, the publishable key and no secret key, no local address, the demo
+   hotlines), the landing page, the hotlines with the network blocked, the staff login page, and
+   Content Security Policy errors.
+
+4. A FAIL in part 1: correct the setting (`docs/deploy/supabase-dashboard-steps.md`, sections 1
+   to 4) and run the check again. A FAIL in part 2: do not use the deployment for tests, and raise
+   it in `docs/questions.md`.
+
+The INFO lines show the rate limits and the minimum password length next to the values in the
+dashboard steps. They do not fail the check.
+
+## 7. Going live (production deployment)
 
 Vercel runs `npm run build:vercel`. Preview deployments build normally. **Production runs
 `build:pilot`**, which refuses to build until every placeholder is filled, `PROVISIONAL` is false,
@@ -149,15 +181,21 @@ pilot checklist.
 The build cannot check the rest. Before the first student signs in:
 
 - **Sign-in email (Phase 12).** Students sign in with a 6-digit code sent by email.
+  - Authentication → URL Configuration: **Site URL** the pilot address, and **Redirect URLs** that
+    address followed by `/**`, and no other (never a `localhost` address).
   - Supabase → Authentication → Emails → **SMTP settings**: connect a custom email provider. The
-    built-in sender only reaches the project team, about 2 emails an hour.
+    built-in sender only reaches the project team, about 2 emails an hour. Save it before the
+    templates: on the free plan, Supabase refuses template changes while the built-in sender is on.
   - **Email templates:** "Magic link" (log in) uses `supabase/templates/login-code.html`, and
     "Confirm signup" uses `supabase/templates/signup-code.html`. Both have the subject "Your
     HingaWeb code".
-  - Authentication → Providers → Email: **Email OTP expiration** 600 seconds (10 minutes; the
-    screens and the journal say so).
+  - Authentication → Providers → Email: **Email OTP length** 6 and **Email OTP expiration** 600
+    seconds (10 minutes; the screens and the journal say so).
   - Rate limits: the hosted default lets one address request a code every 60 seconds. Raise the
-    hourly email limit to fit a whole class signing in.
+    hourly email limit to fit a whole class signing in, and the two per-IP sign-in limits to 300
+    (`docs/deploy/supabase-dashboard-steps.md`, section 6).
+  - The quick checks (section 6) check these settings on hingaweb-staging only. On the pilot
+    project, check each one by hand.
 - **Placeholders.** `docs/placeholders.md` lists what is left (27 on 2026-12-06), most of them
   waiting for the guidance office's December 16 answers: office hours and holidays, hotlines, the
   IPBM and external professional, and the first two crisis protocol steps.
@@ -166,7 +204,7 @@ The build cannot check the rest. Before the first student signs in:
 - **Resources (Phase 15).** The guidance office approves each resource on its **Resources** screen.
   The administrator cannot publish. Check that the library students see is the office's choice.
 
-## 7. End of the pilot (2.1.6.2.5)
+## 8. End of the pilot (2.1.6.2.5)
 
 **Why the whole project is deleted, not the rows.** The data cannot be removed row by row, by
 design:

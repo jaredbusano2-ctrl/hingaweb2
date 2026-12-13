@@ -79,6 +79,9 @@ Authentication → Emails → Templates
 Both HingaWeb templates use only `{{ .Token }}`, the 6-digit code. A new student gets "Confirm
 signup", and a returning student gets "Magic link" (`config.toml`: `auth.email.template.*`).
 
+Save section 3 first. On the free plan, Supabase refuses any template change while its built-in
+sender is on (`entitlement_required`, found on 14 December).
+
 ## 5. Multi-factor (staff)
 
 Authentication → Multi-Factor
@@ -145,3 +148,6 @@ variable, a file or chat. `npm run check:bundle` fails any build that contains o
 - From the staging address, send yourself a sign-up code. The email comes from the Brevo sender
   with the HingaWeb template, and the code works for 10 minutes.
 - The RLS check in the deployment steps shows RLS on for every table in `public`.
+- `npm run check:staging` (runbook, section 6): every line PASS. Its first part reads sections 1,
+  3 and 4 back from Supabase and fails on a local Site URL, a code email with a link, or the
+  built-in sender.
