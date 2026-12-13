@@ -2125,3 +2125,28 @@ deleting the one self-registered account on hingaweb-staging, and loading the de
   is public, and the D2 rule keeps test addresses out of files. The user has the address.
 - **Waiting on the user:** add the authenticator on both staff accounts, then sign in once as the
   test student.
+
+## Deploy D5, part 3 (13 December): two more test students, simpler staff passwords (branch dec2026-manuscript-update, user decision, 2026-12-13)
+
+Source: the user's requests of 13 December, after the demo data was loaded.
+
+- **Staff passwords changed.** The user asked for passwords that are easy to type in the demo, and
+  approved the two new ones. They were set through the linked CLI, in one statement: both change
+  or neither does, and each change had to match exactly one `@example.test` staff account with
+  that role (`crypt` with a bcrypt salt, as Supabase stores them). A read-only check confirmed
+  both. The new passwords are only in `.staging-accounts.json` (git ignores it), not in any file
+  of the repository. They were shown in the chat only because the user asked for them.
+- **Two more test students.** The user gave two more school addresses and approved adding them:
+  Test Student Two and Test Student Three. They were added through the linked CLI, in one
+  transaction like the seed: the account (email confirmed, no password), the student row (grade
+  12, section TEST-A, class adviser "Ms. Demo Adviser", as for Test Student One), and the parental
+  consent and the assent. The transaction first checked that neither address had an account. The addresses were
+  passed only as a variable on the command, never written to a file.
+- **Checked (read only):** both accounts have one sign-in identity, no password, a confirmed email,
+  and both consents granted. Staging now has 19 accounts: 17 students (3 test students, 14
+  fictional) and 2 staff.
+- **`docs/deploy/demo-accounts.md`** now lists Test Students One, Two and Three in one row, still
+  without their addresses: the repository is public. Nothing else changed: no deletion, no
+  migration, no dependency, no app code.
+- **Why students have no password:** students sign in only with an emailed 6-digit code (Phase
+  12), and the journal asks for a code of its own. This is the design, not a gap in the demo data.

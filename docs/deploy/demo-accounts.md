@@ -1,9 +1,10 @@
 # Demo accounts on hingaweb-staging
 
 The staging site, <https://hingaweb-staging.vercel.app>, holds demo data only. It was loaded on
-13 December 2026 by `scripts/staging-seed.js` (`docs/demo.md`, section 3): 15 students (1 test
-student and 14 fictional ones), 2 staff accounts, 8 support requests, 2 crisis events (1 still
-active), and 12 resources (11 published, "Sleep and routine" waiting for approval).
+13 December 2026 by `scripts/staging-seed.js` (`docs/demo.md`, section 3): 2 staff accounts, 8
+support requests, 2 crisis events (1 still active), and 12 resources (11 published, "Sleep and
+routine" waiting for approval). It has 17 students: 3 test students and 14 fictional ones. Test
+Students Two and Three were added the same day, set up like Test Student One.
 
 > **No passwords in this file.** Each staff password is only in `.staging-accounts.json`, on the
 > computer that loaded the demo data. Git ignores that file: never commit it, paste it into a chat
@@ -12,11 +13,11 @@ active), and 12 resources (11 published, "Sleep and routine" waiting for approva
 
 ## Accounts to test
 
-| Account                                                                  | Email                                                                                                                               | How to sign in                                                                                                                                                                 | Screens to try                                                                                                                                                              |
-| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Guidance staff, "Guidance Associate (demo)"                              | `guidance.one@example.test`                                                                                                         | `/staff/login`: the email and its password from `.staging-accounts.json`, then the 6-digit code from the authenticator app. The first time, you add the authenticator (below). | Queue; a request's detail (status, referral, contact attempts, follow-up date, office tag, Timeline); Crisis; Referrals; Resources (approve and publish)                    |
-| Administrator, "Administrator (demo)"                                    | `admin.one@example.test`                                                                                                            | The same, with its own password and its own authenticator entry.                                                                                                               | Accounts; Consent; Reference data; Resources (add, edit, take down); Audit                                                                                                  |
-| Test Student One (grade 12, section TEST-A, consent and assent recorded) | The address given in `STAGING_TEST_STUDENT_EMAILS` when the demo data was loaded. It is not written here: the repository is public. | `/login`: the email, **Send me a code**, then the 6-digit code from that inbox (look in spam too), **Log in**. There is no password.                                           | Check-in (with "My requests to the guidance office"); Resources ("Suggested for you"); My Trends; My Journal (it asks for its own emailed code); Where to get help; Account |
+| Account                                                                                  | Email                                                                                                       | How to sign in                                                                                                                                                                 | Screens to try                                                                                                                                                              |
+| ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Guidance staff, "Guidance Associate (demo)"                                              | `guidance.one@example.test`                                                                                 | `/staff/login`: the email and its password from `.staging-accounts.json`, then the 6-digit code from the authenticator app. The first time, you add the authenticator (below). | Queue; a request's detail (status, referral, contact attempts, follow-up date, office tag, Timeline); Crisis; Referrals; Resources (approve and publish)                    |
+| Administrator, "Administrator (demo)"                                                    | `admin.one@example.test`                                                                                    | The same, with its own password and its own authenticator entry.                                                                                                               | Accounts; Consent; Reference data; Resources (add, edit, take down); Audit                                                                                                  |
+| Test Students One, Two and Three (grade 12, section TEST-A, consent and assent recorded) | The team's own school addresses, one per test student. They are not written here: the repository is public. | `/login`: the email, **Send me a code**, then the 6-digit code from that inbox (look in spam too), **Log in**. There is no password.                                           | Check-in (with "My requests to the guidance office"); Resources ("Suggested for you"); My Trends; My Journal (it asks for its own emailed code); Where to get help; Account |
 
 ### The other 14 students cannot sign in
 
@@ -46,8 +47,8 @@ Staff are signed out after 15 minutes without activity.
 About 20 minutes. Use two separate sign-ins: an ordinary browser window for the student and a
 private (incognito) window for staff. Two tabs of the same window share one sign-in.
 
-1. **Student signs in.** In the ordinary window, open `/login` and sign in as Test Student One with
-   the emailed code. The check-in opens.
+1. **Student signs in.** In the ordinary window, open `/login` and sign in as one of the test
+   students with the emailed code. The check-in opens.
 2. **Check-in.** How are you feeling? **Low**. "School work and academic pressure has been
    affecting me." **Very much**. The next two questions: **Not at all**. "I have been able to manage
    what I am carrying." **Somewhat**. How stressed have you felt today? **Quite a lot**. On the
@@ -84,4 +85,4 @@ private (incognito) window for staff. Two tabs of the same window share one sign
     routine". Press **Approve and publish**: the guide appears on the public **Guides** page.
 
 Everything done in the script stays on staging, and the demo data cannot be loaded a second time.
-So resolve each crisis event you raise, and keep test requests to the test student.
+So resolve each crisis event you raise, and keep test requests to the test students.
