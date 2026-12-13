@@ -164,6 +164,9 @@ step's details and checks are in `docs/questions.md`, under "Dec 2026 Phase 1" t
 - **Smoke test.** `node scripts/staging-smoke.js https://hingaweb-staging.vercel.app` runs the
   smoke test and times the signed-in views in one go. You type the addresses, the password and the
   codes into its browser window. It needs the demo data.
+- **Demo data.** Loaded on 13 December, with one test student, after the account that had signed
+  up first was removed (your approval). The MFA check passed. `docs/deploy/demo-accounts.md` lists
+  the accounts to test and a 10-step script for the December 16 demo.
 
 ## Manuscript updates needed
 
@@ -295,16 +298,13 @@ value 8 characters of 10) and `concern_type` (8 of 10), `triage_decisions.band` 
 - **On you:**
   - the hingaweb-staging dashboard settings (`docs/deploy/supabase-dashboard-steps.md`), with
     `https://hingaweb-staging.vercel.app` as the Site URL;
-  - the staging demo data: run `node scripts/staging-seed.js` yourself, then register an
-    authenticator on both demo staff accounts right away. On 13 December it had not loaded yet: the
-    test student who signed up first makes the script refuse (`docs/questions.md`, D3 follow-up).
-    Delete that account first (Supabase → Authentication → Users), then give its address in
-    `STAGING_TEST_STUDENT_EMAILS` when you run the script;
+  - the demo accounts: add the authenticator on both staff accounts right away, then sign in once
+    as the test student (`docs/deploy/demo-accounts.md`);
   - the keep-alive: set the two GitHub Actions secrets again and enable the workflow (runbook,
     section 1), and set up the uptime monitor (`docs/deploy/uptime-monitor.md`);
   - `.env.local`: remove the `VITE_DEMO_CONTENT` and `VERCEL_OIDC_TOKEN` lines (you said you
     would). Local demo mode then needs `--mode demo` (`docs/demo.md`);
-  - the smoke test, once the demo data is in:
+  - the smoke test, once both authenticators are added:
     `node scripts/staging-smoke.js https://hingaweb-staging.vercel.app`;
   - the performance decision, after the smoke test has timed the signed-in views on the staging
     site. The public view already misses the 3 s first paint there (3.26 s).

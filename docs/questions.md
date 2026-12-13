@@ -2094,3 +2094,34 @@ signed-in checks wait. Everything below is read only.
 - **Seen on the way:** Vercel serves the build manifest (`/.vite/manifest.json`). It holds file
   names only, which the scripts show anyway.
 - **Keep-alive:** still `disabled_inactivity`, no run since 10 December.
+
+## Deploy D5, part 2 (13 December): the self-registered account removed, the demo data loaded, the demo accounts doc (branch dec2026-manuscript-update, user decision, 2026-12-13)
+
+Source: the user's request of 13 December ("I want working demo accounts on staging"). It approved
+deleting the one self-registered account on hingaweb-staging, and loading the demo data.
+
+- **Before deleting (read only).** hingaweb-staging had exactly one account: a student, not staff,
+  who signed up through the site on 12 December. It had 0 support requests, 0 crisis events, 0
+  check-ins, 0 consent records, no authenticator, and one sign-in identity.
+- **Deleted** through the linked CLI (`supabase db query`: no database password, no API key), by
+  its id, in one statement that deleted only while it was still the only account and had no staff
+  row, support requests or crisis events. Its identity and its student row went with it, and the
+  project then had no accounts. Nothing else was deleted.
+- **Test student addresses.** The request still had placeholders. Asked, the user chose one test
+  student: the address of the deleted account. It was passed only as a variable on the seed
+  command, never written to a file.
+- **Demo data loaded** (`node scripts/staging-seed.js`, through the linked CLI, in one
+  transaction): 15 students (1 test student, 14 fictional), 2 staff accounts, 8 support requests,
+  2 crisis events, 12 resources (11 published, "Sleep and routine" waiting for approval) and 3
+  crisis items. The staff passwords are only in `.staging-accounts.json` (git ignores it); they
+  were not printed.
+- **MFA check:** with only the password, guidance sees 0 requests and 0 crisis events; with the
+  authenticator code, 8 requests and 2 crisis events. OK. A separate read-only check gave the same
+  counts, no account with the local seed password, and no staff authenticator yet.
+- **New `docs/deploy/demo-accounts.md`.** One row per account to test (guidance, administrator, the
+  test student): how each signs in and which screens to try. Then the note that the
+  `@example.test` students cannot sign in, how to add the authenticator, and a 10-step test script
+  for the December 16 demo. No passwords. The test student's address is not in it: the repository
+  is public, and the D2 rule keeps test addresses out of files. The user has the address.
+- **Waiting on the user:** add the authenticator on both staff accounts, then sign in once as the
+  test student.
