@@ -1,5 +1,5 @@
 // Landing page sections (ui-landing-v2; design: docs/design/HingaWeb-Landing.pdf).
-import { useId, useState } from 'react';
+import { lazy, Suspense, useId, useState } from 'react';
 import { Link } from 'react-router';
 import { BookOpen, Minus, Phone, Plus } from 'lucide-react';
 import { t } from '../../../copy/index.js';
@@ -177,6 +177,31 @@ const slugOf = (url) => {
     return '';
   }
 };
+
+// 14 December 2026: on the large card, the exam guide's picture is an animation (ExamPressureArt).
+// Its module, the player and the animation are fetched only after the page has loaded and the
+// browser is idle; until the first frame is drawn, and if anything fails (offline), the still
+// drawing stays, with no error.
+const afterLoadAndIdle = () =>
+  new Promise((resolve) => {
+    const idle = () =>
+      window.requestIdleCallback
+        ? window.requestIdleCallback(() => resolve(), { timeout: 4000 })
+        : setTimeout(resolve, 1500);
+    if (document.readyState === 'complete') idle();
+    else window.addEventListener('load', idle, { once: true });
+  });
+const ExamPressureArt = lazy(() =>
+  afterLoadAndIdle()
+    .then(() => import('./ExamPressureArt.jsx'))
+    .then(
+      (m) => ({ default: m.ExamPressureArt }),
+      () => ({ default: ({ still }) => still }),
+    ),
+);
+// The still drawing, the size it has always had: 3/4 of the frame's height, centred.
+const EXAM_STILL = <BooksArt className="absolute top-[12.5%] left-[12.5%] size-3/4" />;
+
 /** The thumbnail for a guide: night sky for sleep, books for exams, chat bubbles otherwise. */
 function ReadArt({ slug, className }) {
   if (slug === 'sleep-problems') return <NightArt className={className} />;
@@ -248,16 +273,14 @@ function ReadCard({ resource, large = false }) {
         large ? 'flex-col' : 'flex-row items-start',
       )}
     >
-      {large ? (
+      {large && slug === 'exam-stress' ? (
+        <ExamPressureFrame />
+      ) : large ? (
         // The night sky fills the frame; the other pictures sit centred on a matching tint.
         <span
           className={cx(
             'flex aspect-[16/10] w-full shrink-0 items-center justify-center overflow-hidden rounded-[22px]',
-            slug === 'sleep-problems'
-              ? ''
-              : slug === 'exam-stress'
-                ? 'bg-butter/50'
-                : 'bg-blush-strong/50',
+            slug === 'sleep-problems' ? '' : 'bg-blush-strong/50',
           )}
         >
           <ReadArt
@@ -278,6 +301,29 @@ function ReadCard({ resource, large = false }) {
         {summary && <span className="line-clamp-2 text-[14px] text-ink-muted">{summary}</span>}
       </span>
     </a>
+  );
+}
+
+/**
+ * The large card's frame for the exam guide. Built like the How it works boxes (mobile pass): the
+ * frame takes its width from the card and is at most 200 px tall on phones, and the picture is
+ * positioned inside it, so the picture never sizes the frame (iOS Safari up to 26 grew such boxes
+ * sideways). The picture is a square as tall as the frame: decorative, hidden from screen readers,
+ * and taps go through it to the card's link.
+ */
+function ExamPressureFrame() {
+  return (
+    <span className="relative block aspect-[16/10] max-h-[200px] w-full shrink-0 overflow-hidden rounded-[22px] bg-butter/50 md:max-h-none">
+      <span
+        aria-hidden="true"
+        data-testid="exam-art"
+        className="pointer-events-none absolute top-0 left-1/2 aspect-square w-[62.5%] max-w-[200px] -translate-x-1/2 md:max-w-none"
+      >
+        <Suspense fallback={EXAM_STILL}>
+          <ExamPressureArt still={EXAM_STILL} />
+        </Suspense>
+      </span>
+    </span>
   );
 }
 
