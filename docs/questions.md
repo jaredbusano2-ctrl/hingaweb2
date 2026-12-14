@@ -2375,3 +2375,59 @@ no dependency, no migration, no RLS change, no build target change; `saw.js` and
   with `mail_type` and `mail_from`.
 - **Waiting on the user:** the Brevo SMTP step. Then the two templates go in, one code goes to the
   test student, and the auth log shows whether it left through Brevo (`mail_from`).
+
+## Dev shortcuts: staff 2FA codes and a repeatable demo seed (branch dev-staff-2fa, 2026-12-03)
+
+Found uncommitted on `ui-cbf-visible` next to that feature and moved to its own branch. Local
+development only; no app behaviour changes outside the dev server.
+- **Staff verify screen (dev server only):** `src/features/auth/devTotp.js` holds fixed TOTP secrets
+  for `guidance.one` and `admin.one`. On `/staff/verify` the current code shows in a box (press it to
+  fill the field) and is logged to the console every 5 s; `123456` is also accepted and swapped for
+  the real code before it is sent. Behind `import.meta.env.DEV`: the production build contains
+  neither the secrets nor the box (checked by searching `dist/`). The swap only works where the
+  factor uses these known secrets, i.e. the seeded local accounts.
+- **`scripts/demo-seed.js`:** inserts those two factors directly into `auth.mfa_factors` and writes
+  `.dev-totp.json`. A second run now clears the demo records and loads them again (it used to stop).
+  Demo students get fixed IDs. New `npm run db:seed`. `docs/demo.md` updated.
+- **`scripts/verify-all-accounts.js`:** logs in to every seeded account in a browser and prints a
+  table (needs the dev server on port 5173). No npm script.
+- Fixed here: the verify box used `amber-*` classes, which `check:colours` forbids (and which the
+  theme does not define); it now uses `butter`/`ink`.
+- **Open questions for the team:**
+  - `scripts/dev-enrol-totp.js` already enrols these factors through the auth API. Keep both, or
+    drop one? (After the demo seed, `dev-enrol-totp.js` just reports "already enrolled".)
+  - The clear-out runs with `session_replication_role = 'replica'`, which also turns off foreign-key
+    cascades, so rows that point at deleted demo users or requests (audit entries, guide views) can
+    be left behind.
+  - The clear-out also deletes the check-ins and requests of `student.full` and the 7 demo guides by
+    title.
+  - Once this and `ui-cbf-visible` are both merged, the `already loaded` catch in
+    `e2e/suggestions/suggestions.spec.js` can go, since the seed no longer stops on a second run.
+- Checks (2026-12-03): lint, check:copy, check:colours, unit tests, build, check:bundle OK. **Not
+  run:** the seed, the inserted factors, and `verify-all-accounts.js` (Docker was not running).
+
+## dev-staff-2fa merged into main (user request, 2026-12-15)
+
+The user asked for all work on one branch, main ("move everything to main"). GitHub now keeps main
+only. `dev-staff-2fa` (above) was the one branch whose work was not yet in main; merged with these
+choices:
+- **Kept from the branch:** `src/features/auth/devTotp.js` and the dev-server code box on
+  `/staff/verify` (behind `import.meta.env.DEV`), the two staff TOTP factors and `.dev-totp.json`
+  in `scripts/demo-seed.js`, `npm run db:seed`, `scripts/verify-all-accounts.js`, and the
+  `docs/demo.md` note.
+- **`scripts/demo-seed.js`** keeps main's structure (records in `scripts/demo-data.js`) and main's
+  "only once per reset" stop. The branch's clear-and-reload list was written for the 3 December
+  records and no longer matches them (v1-draft crisis items, contact attempts, Phase 14 data), so
+  a second run would delete part of the data and then fail. The "already loaded" catch in
+  `e2e/suggestions/suggestions.spec.js` stays. The secrets are read from `devTotp.js` (one place).
+- **The two secrets are public** (the repo is public, and the branch was on GitHub on 15 December).
+  They work only on the local stack: `demo-seed.js` refuses any non-local `VITE_SUPABASE_URL`.
+  Never enrol them on staging or the pilot.
+- **`scripts/verify-all-accounts.js` predates Phase 12:** it signs students in with a password,
+  but students now sign in with an emailed code, so its student rows will fail until it is updated.
+- Checks (2026-12-15): verify passes both with `.env.local` as is and with
+  `VITE_DEMO_CONTENT=false` (lint, check:copy, check:colours, 510/510 unit tests, build,
+  check:bundle). Neither build contains the secrets, `DEV_STAFF_SECRETS` or the "Local Dev 2FA"
+  box (searched all 70 files in `dist/`). The 2FA SQL the seed builds matches the branch's.
+  **Not run:** the seed and the inserted factors (they need a local `db reset`), and
+  `verify-all-accounts.js`.

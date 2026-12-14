@@ -26,6 +26,7 @@
     "backup": "node scripts/backup.js",
     "restore:local": "node scripts/restore-local.js",
     "ahp": "node scripts/ahp.js",
+    "db:seed": "node scripts/demo-seed.js",
     "build:vercel": "node scripts/vercel-build.js"
   },
   "dependencies": {
