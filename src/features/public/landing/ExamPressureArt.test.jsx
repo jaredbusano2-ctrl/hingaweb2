@@ -29,6 +29,7 @@ function fakePlayer() {
   return {
     addEventListener: (type, fn) => listeners.set(type, [...(listeners.get(type) ?? []), fn]),
     removeEventListener: () => {},
+    listens: (type) => (listeners.get(type) ?? []).length > 0,
     emit: (type) => act(() => (listeners.get(type) ?? []).forEach((fn) => fn({ type }))),
   };
 }
@@ -148,6 +149,10 @@ describe('Short reads: the exam guide card', () => {
 
     await waitFor(() => expect(canvas(art)).not.toBeNull());
     expect(art.querySelector('svg')).not.toBeNull(); // still there until the first frame
+    // The canvas can be on the page a moment before the player's listeners are attached (an
+    // effect that runs after the render; on a busy machine, later). Fire 'load' only once the
+    // page listens for it, as the real player can fire it only after it has started.
+    await waitFor(() => expect(fake.player.listens('load')).toBe(true));
     fake.player.emit('load');
     expect(art.querySelector('svg')).toBeNull();
     expect(canvas(art)).not.toHaveClass('opacity-0');
