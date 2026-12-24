@@ -326,6 +326,15 @@ end $$;`);
       `${YM}/coping-with-life/young-carers/`,
       { school_work: 2, home_family: 5, future: 1, managing: 3 },
     ],
+    // Sample demo guide (user request, 2026-12-24), not part of the real library: physical
+    // activity, linked to the WHO fact sheet (it covers the mental-health benefits). Mostly about
+    // coping (managing 5), a little about each concern. Ranks 7th of 12 published demo guides for
+    // (4,5,2,3), 3rd for (2,2,5,3) and 1st for (2,2,2,5).
+    [
+      'Move a little: short activity to ease stress',
+      'https://www.who.int/news-room/fact-sheets/detail/physical-activity',
+      { school_work: 1, home_family: 1, future: 1, managing: 5 },
+    ],
   ];
   sql.push(
     `insert into public.resources (title, url, attributes, verified_by) values\n  ${RESOURCES.map(

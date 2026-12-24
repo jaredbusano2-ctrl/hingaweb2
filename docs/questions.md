@@ -2525,3 +2525,24 @@ migration, no other dependency, no other app change, no hosted change except ite
 - Checks: layout unit tests 7 passed; e2e on fresh databases, five projects: phase 02 74 passed and
   the known /login contrast flake (axe during the 150 ms fade-in; that spec then passed 45 of 45
   in three repeats), phase 03 40, phase 06 journal 3, phase 07 9, phase 09 6, mobile 18.
+
+### Sample physical activity guide in the demo data (user request, 24 December)
+
+- `scripts/demo-data.js`: "Move a little: short activity to ease stress", published and approved by
+  `guidance.one` like the other demo guides, linked to the WHO fact sheet on physical activity
+  (<https://www.who.int/news-room/fact-sheets/detail/physical-activity>; it covers the lower
+  depression and anxiety symptoms and the well-being benefits). Demo data only: not in
+  `supabase/seed.sql`, not in the real content, and no caption in `guide-summaries.js` (captions
+  are only for YoungMinds pages), so its card shows the title and link only. Resources have no
+  "sample" field; like the other demo guides, it is marked as demo data in the code and in
+  `docs/demo.md`.
+- **Areas:** school work 1, home and family 1, future 1, coping 5. Ranks with the app's
+  `rankResources` (unchanged) among the 12 published demo guides, checked on the loaded rows:
+  (4,5,2,3) 7th (top 3: Young carers, Family, Managing exam pressure); (2,2,5,3) 3rd (after
+  Thinking about life after senior high, Believing in yourself); (2,2,2,5) 1st (then Believing in
+  yourself, Social media).
+- Unchanged: the ranking code, the Table 8 test (it uses its own resources), the seed and real
+  content. Staging was loaded on 13 December and the seed runs only once, so the guide is not on
+  hingaweb-staging.
+- Checks: check:copy, check:placeholders (27, unchanged), check:colours, lint, unit tests 512, and
+  the suggestions e2e on a fresh database (5 passed; it loads the demo data).

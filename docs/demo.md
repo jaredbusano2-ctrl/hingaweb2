@@ -118,13 +118,18 @@ it needs no extra packages. It runs only once per reset; a second run stops with
     "Sleep and routine" stays the draft.
   - 7 more published guides are added, each titled to match its page: Problems at school, Family,
     Self-care, Believing in yourself, Friendships, Social media, Young carers.
+  - 1 more sample guide (24 December), published and approved by `guidance.one`: "Move a little:
+    short activity to ease stress", linked to the WHO fact sheet on physical activity. Its areas are
+    coping 5 and 1 for each concern, so it comes first after a check-in that is mostly about coping,
+    such as (2, 2, 2, 5). It is demo data only, not part of the real library.
 - **Staff authenticator secrets:** `guidance.one` and `admin.one` get a TOTP factor with the fixed
   local-only secret in `src/features/auth/devTotp.js`, also saved to `.dev-totp.json`
   (git-ignored); `dev-enrol-totp.js` then reports "already enrolled". In the dev server, the staff
   verify screen shows the current code for these two accounts and also accepts `123456`. These
   secrets are public (the repo is public): never use them on staging or the pilot.
 
-Demo guides link to YoungMinds (UK); the guidance office chooses the real library before the pilot.
+Demo guides link to YoungMinds (UK), and the sample activity guide to the WHO; the guidance office
+chooses the real library before the pilot.
 
 Requests, audit entries and crisis events carry the time the script ran, because the database
 stamps them. Only the check-ins are backdated.
