@@ -2508,3 +2508,20 @@ migration, no other dependency, no other app change, no hosted change except ite
   (the new ones on the four other projects). The check failing before the fix was shown in the
   mobile pass (cards 3312 px wide at 320 px on this engine); the pre-fix build kept then is gone,
   so that was not repeated.
+
+### Menu at 1024 px: whole labels, closer items (user decision, 24 December, option 1)
+
+- `NavItems` (desktop row only): a label never wraps (`whitespace-nowrap`, `shrink-0`), and the
+  items sit closer below xl: 10 px each side below 1100 px, 12 px to 1280 px, then the old 16 px
+  with the 4 px gap. The Menu sheet is unchanged.
+- It also fixes the administrator's menu, which broke its labels the same way at 1024 to 1088 px
+  before My Requests (five items and the "Admin console" chip).
+- **Scan** (scratch script, local stack, signed in where needed): the student, public, guidance and
+  administrator headers at 129 widths from 320 to 1920 px (every 8 px to 1200, then every 40), the
+  desktop row from 1024 px and the open Menu sheet below it, on Chromium and WebKit 27.2. It looks
+  for a label on two lines, a word split by a line break anywhere in the header, an item past the
+  screen or over the account button, and sideways scroll. Before: student 9 widths and admin 9
+  widths (1024 to 1088 px) failed. After: none on either engine.
+- Checks: layout unit tests 7 passed; e2e on fresh databases, five projects: phase 02 74 passed and
+  the known /login contrast flake (axe during the 150 ms fade-in; that spec then passed 45 of 45
+  in three repeats), phase 03 40, phase 06 journal 3, phase 07 9, phase 09 6, mobile 18.
