@@ -2462,3 +2462,28 @@ migration, no other dependency, no other app change, no hosted change except ite
 - Checks: unit tests 512 (two files timed out once under load in the full run and passed on their
   own), lint, check:copy, check:colours; e2e on fresh databases: phase 02 75 passed (after the
   wait), phase 06 journal 3 passed, phase 07 9 passed (4 on desktop, the new spec on 5 projects).
+
+### 4. iOS 15: option a, build target Safari 15.4
+
+- `vite.config.js`: `build.target` and `build.cssTarget` are Safari and iOS 15.4, Chrome and Edge
+  111, Firefox 114 (Vite's defaults except Safari, which was 16.4). Lightning CSS is already Vite's
+  CSS minifier; with this target it writes every breakpoint as a `min-width` query (the built CSS
+  has no range-syntax query left) and keeps the cascade layers, which Safari reads from 15.4.
+- **Size per core view** (`check:bundle`, build without demo content), before and after:
+  check-in 289.0 and 289.0 KB, resources 290.4 and 290.4 KB, help 289.0 and 289.0 KB, guidance
+  queue 294.6 and 294.6 KB: no change at 0.1 KB, all under 500 KB.
+- **iOS 15.4 engine** (playwright-core 1.23.4 and its WebKit 15.4 build, rev 1668, in a scratch
+  folder, not the repo), iPhone at 390 × 664 and iPad at 1024 × 768, local stack, signed in as
+  `student.full` by emailed code: landing, help, login, every check-in step up to the review
+  (nothing saved), resources, the journal locked and then opened with its own emailed code. Every
+  screen has the Inter font, the theme colours and no sideways scroll; at 1024 px the desktop
+  layout shows (before, the 15.4 engine showed the phone layout stretched). The only console
+  errors are the breathing animation's (this Windows WebKit build has no WebAssembly, as in the
+  mobile pass) and a 204 reply the old engine reports as aborted (`journal_request_code`; the code
+  email still arrived and the journal opened).
+- **Found during this check, not caused by it:** at 1024 to about 1100 px the student menu breaks
+  its labels inside words ("Hom|e", "Check-|in", "Resource|s"). Same on Chromium with this build.
+  With six items (before "My Requests") the menu fits at 1024 px. Reported to the user; not fixed
+  here (an app change outside the list).
+- Manuscript: "Manuscript updates needed" item 16 in `docs/CHANGES_DEC2026.md` (Table 2: iOS 15.4
+  or later).

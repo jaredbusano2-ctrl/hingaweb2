@@ -199,8 +199,8 @@ step's details and checks are in `docs/questions.md`, under "Dec 2026 Phase 1" t
   `VITE_DEMO_CONTENT=false` whatever `.env.local` says (`playwright.config.js`), and
   `e2e/global-setup.js` stops a run that would test a demo build left on port 4173.
 - **Older iPhones.** On an iOS 15.4 engine the student screens work at phone width. On iOS 15.0
-  to 15.3 the app shows no styles at all. The build target is unchanged until you choose (item 16
-  and "Still waiting").
+  to 15.3 the app shows no styles at all. On 24 December you chose option a: the build now
+  targets Safari and iOS 15.4 (item 16).
 - **Size.** Each core view grew by 1.2 KB (check-in 289.1 KB).
 - **For you:** `docs/deploy/real-phone-checklist.md`, 11 steps on one iPhone and one Android
   phone. Before and after pictures of the screens that changed are in
@@ -286,13 +286,12 @@ step's details and checks are in `docs/questions.md`, under "Dec 2026 Phase 1" t
 15. **Tables 11 and 18, now enforced as written:** `support_requests.disclosed` at most 2 KB (a
     CHECK rule) and `resources.url` VARCHAR(500). The sizes match the manuscript. Add the 2 KB
     rule to Table 11 if the table lists its CHECK rules.
-16. **Table 2, minimum versions (waits for your choice; see "Still waiting").** The build targets
-    Safari 16.4 and Chrome 111 (Vite's default); Table 2 says iOS 15 and Android 8.
-    - Option a: the build target goes down to Safari 15.4, and Table 2 says iOS 15.4 or later.
-      Every iPhone that runs iOS 15 can update to 15.8.
-    - Option b: Table 2 says iOS 16.4 or later.
-    - Either way, Android 8.0 or later with Chrome 111 or later. Chrome 138 is the last version
-      for Android 8 and 9, so those phones meet it with an updated Chrome.
+16. **Table 2, minimum versions: the iPhone minimum becomes iOS 15.4** (option a, chosen 24
+    December). The build targets Safari and iOS 15.4, Chrome and Edge 111, Firefox 114
+    (`vite.config.js`). Table 2 says "iOS 15.4 or later" instead of iOS 15. Every iPhone that
+    runs iOS 15 can update to 15.8. iOS 15.0 to 15.3 show the app without styles.
+    - Android stays 8.0 or later, with Chrome 111 or later. Chrome 138 is the last version for
+      Android 8 and 9, so those phones meet it with an updated Chrome.
 
 ## Field sizes: Tables 10-22 against the app (decided 12 December)
 
@@ -372,9 +371,6 @@ value 8 characters of 10) and `concern_type` (8 of 10), `triage_decisions.band` 
   - the performance decision, after the smoke test has timed the signed-in views on the staging
     site, now with the static first-paint shell. Where to get help paints first in 1.41 s there
     (3.26 s before);
-  - older iPhones: option a (build target Safari 15.4, Table 2 "iOS 15.4 or later") or option b
-    (Table 2 "iOS 16.4 or later"). The test results are in `docs/questions.md`, "Mobile pass".
-    The build target is unchanged until you choose;
   - whether to add `playwright-core` 1.60 as a dev dependency, so the landing-card test also runs
     on the iOS 26 engine;
   - the real-phone test (`docs/deploy/real-phone-checklist.md`), on one iPhone and one Android

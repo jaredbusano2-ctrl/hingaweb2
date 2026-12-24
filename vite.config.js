@@ -27,6 +27,12 @@ export default defineConfig({
     }),
   ],
   build: {
+    // Older iPhones (user decision 2026-12-24, option a): Safari and iOS 15.4 instead of Vite's
+    // default 16.4; the others are Vite's defaults. Lightning CSS (Vite's CSS minifier) then writes
+    // the breakpoints as min-width queries, which Safari 15.4 reads. Table 2: iOS 15.4 or later.
+    // iOS 15.0 to 15.3 stay unstyled (no CSS cascade layers before 15.4).
+    target: ['safari15.4', 'ios15.4', 'chrome111', 'edge111', 'firefox114'],
+    cssTarget: ['safari15.4', 'ios15.4', 'chrome111', 'edge111', 'firefox114'],
     // Phase 10 · scripts/check-bundle.js reads this manifest to measure each core view's first
     // load. The real budget (2.1.6.1.2) is 500 KB COMPRESSED and is enforced there; this raw-size
     // warning limit only keeps the build log quiet about the uncompressed main chunk.
