@@ -1229,16 +1229,15 @@ most 1000 characters, like the manuscript; drafts may lack a link (publishing ne
 
 ## Phase 16: pilot readiness and data handling (branch phase-16-pilot-readiness, user decision, 2026-12-06)
 
-Source: the implementation plan's Phase 16. Documentation only; no code changed. The user said no
-SMS provider has been chosen yet: skip the adapter and do the parts that need no outside answer.
+Source: the implementation plan's Phase 16. Documentation only; no code changed. Only the parts
+that need no outside answer were done.
 
 - **Placeholders: waiting.** `docs/placeholders.md` lists 27, not the plan's 31. Phase 13 replaced
   the crisis item placeholders with draft wording, leaving only the first two protocol steps. Most
   wait for the guidance office's December 16 answers. `build:pilot` still refuses to build until
   they are filled.
-- **Crisis text message: blocked (no provider).** `notify-crisis` is unchanged. Runbook section 5
-  now gives the steps for when a provider is chosen: the adapter, the secrets (the on-duty number
-  the office designates), and the database webhook with its secret header.
+- **Crisis alert:** staff are alerted on the crisis channel screen only (team decision of
+  9 December; the `notify-crisis` function was deleted on 12 December, see "Dec 2026 Phase 5").
 - **End-of-pilot deletion.** Runbook section 8 now explains why rows cannot be deleted one by one.
   Triggers block DELETE on `staff_access_audit`, `crisis_events`, `triage_decisions` and
   `office_tags` (and `crisis_items`), and `on delete restrict` foreign keys block deleting a
@@ -1255,8 +1254,8 @@ SMS provider has been chosen yet: skip the adapter and do the parts that need no
   changed in it. `00-conventions.md` also has the October-to-December table number mapping, an
   updated route table (`/journal` and `/staff/resources` added, the reset pages removed), and
   updated hosted auth settings.
-- **Not done (needs an outside answer):** filling the placeholders, the SMS adapter, and the data
-  agreement itself (a team document).
+- **Not done (needs an outside answer):** filling the placeholders, and the data agreement itself
+  (a team document).
 - Checks (2026-12-06): test:db 13 files (248 tests) PASS. verify 387/387 on the second run. On the
   first run one unit test (`reference.test.jsx`, untouched here) hit the 5-second timeout. It
   passed on its own and on the rerun, and it passed in Phase 15. E2E not rerun: only `docs/`
@@ -1502,7 +1501,7 @@ truth for Table 8 and the field sizes).
   - the rounding tolerance came after that e2e run. It changes none of the 1,250 orders of the
     seed and demo guides (all 625 check-ins, with and without the demo guides), so the run stands.
 
-## Dec 2026 Phase 5: a timeline on each request, the SAW example, no crisis text message, settings listed (branch dec2026-manuscript-update, 2026-12-12)
+## Dec 2026 Phase 5: a timeline on each request, the SAW example, notify-crisis deleted, settings listed (branch dec2026-manuscript-update, 2026-12-12)
 
 Source: the user's December 2026 plan, Phase 5, and decisions 4, 5 and 7.
 
@@ -1527,18 +1526,19 @@ Source: the user's December 2026 plan, Phase 5, and decisions 4, 5 and 7.
 - **SAW example.** `saw.test.js`: (4,5,2,3) scores 4.0496 and is P1, with and without the gray
   zone (4(0.2616) + 5(0.4531) + 2(0.1182) + 3(0.1671)). It sits with the manuscript's other worked
   examples, which run while `PROVISIONAL` is true. saw.js and scoring-config.js are unchanged.
-- **Crisis text message removed (decision 5).**
+- **`notify-crisis` deleted (decision 5; team decision of 9 December: the crisis alert is on the
+  crisis channel screen only).**
   - Deleted `supabase/functions/notify-crisis/` (the handler, its 6 tests, the entry point) and
     its `[functions.notify-crisis]` block in `supabase/config.toml`.
-  - `supabase/functions/.env.example` keeps only `ALLOWED_ORIGIN`. The three SMS settings are
+  - `supabase/functions/.env.example` keeps only `ALLOWED_ORIGIN`. The three gateway settings are
     gone, and so is `WEBHOOK_SECRET`: it only authenticated the database webhook that called
     notify-crisis, and nothing else reads it.
   - Runbook section 5 is gone, with the go-live line that pointed to it, so sections 6 to 8 are
     now 5 to 7. Older entries in this file keep the old numbers.
   - No migration called the function (the webhook was a manual runbook step), so the database is
     unchanged. The crisis channel's on-screen alert (Phase 08) is unchanged.
-  - Kept: `scripts/check-bundle.js` still fails a build whose bundle contains `WEBHOOK_SECRET` or
-    `SMS_GATEWAY_TOKEN`. It is a guard and harms nothing.
+  - Kept: `scripts/check-bundle.js` still fails a build whose bundle contains one of the two old
+    secret names. It is a guard and harms nothing.
   - The local `supabase/functions/.env` (git ignores it) still holds the old values. Nothing reads
     them now.
 - **Settings listed (decision 7).** The root `.env.example` lists, with a one-line description
