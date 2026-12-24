@@ -19,6 +19,7 @@
     "test:e2e": "playwright test",
     "check:placeholders": "node scripts/check-placeholders.js",
     "check:copy": "node scripts/check-copy.js",
+    "check:library": "node scripts/check-library.js",
     "check:colours": "node scripts/check-colour-words.js",
     "verify": "npm run lint && npm run check:copy && npm run check:colours && npm run test && npm run build && npm run check:bundle",
     "check:bundle": "node scripts/check-bundle.js",

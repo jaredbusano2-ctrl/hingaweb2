@@ -2546,3 +2546,97 @@ migration, no other dependency, no other app change, no hosted change except ite
   hingaweb-staging.
 - Checks: check:copy, check:placeholders (27, unchanged), check:colours, lint, unit tests 512, and
   the suggestions e2e on a fresh database (5 passed; it loads the demo data).
+
+## 24 December: the HingaWeb resource library (main, user request, 2026-12-24)
+
+Source: the user's request of 24 December: "build our own draft resource library. Our team writes
+it; the guidance office only approves it." 16 to 20 guides, at least 3 per criterion, each with a
+title, a 2 to 3 sentence summary in plain English for Philippine senior high students, one link to a
+reputable public page (public bodies first), and four tags. No diagnosis, labels or clinical
+advice, and nothing that replaces the crisis path. Demo data: published, with one draft. Real
+content: drafts only. The ranking code and the Table 8 test do not change.
+
+### What was built
+
+- **18 guides:** 4 school work, 4 home and family, 4 future, 6 coping. The physical activity guide
+  (397fee6) is one of them, with the same title, link and tags.
+- **`src/content/resource-library.js`:** what students read, which is the key, title, link, source
+  name and summary. It has no tags, so no attribute vector reaches the browser (2.1.6.1.5).
+- **`scripts/resource-library.js`:** the tags, which guide is the demo draft (`sleep-routine`), the
+  625-profile check, and the drafts SQL.
+- **`npm run check:library`:** prints (a), (b) and (c) for the full library and for the demo set,
+  and fails if (a) or (b) is not empty. `scripts/resource-library.test.js` asserts the same in the
+  unit tests, plus the text rules (2 to 3 sentences, check:copy words, https links of at most 500
+  characters, unique keys, links and tag sets).
+- **Links:** every candidate link was opened in Chromium (status, final address, title, first
+  heading, word count), and each chosen page was read to check that its summary matches. These were
+  replaced:
+  - The ANU routine page loops on redirects.
+  - DepEd Lusog-Isip returned 502.
+  - PhilJobNet returned 403 ("This web app is stopped").
+  - The UP and CHED main sites show a bot check.
+  - The NHS Hull grounding leaflet redirects to the trust's home page.
+  - Youth Central (Victoria) gave an HTTP/2 error.
+  - My Next Move (US) timed out.
+  - The Better Health Channel teen sleep page timed out in 2 of 5 loads (7 seconds with curl). The
+    NHS sleep-habits page replaced it.
+- **Sources:** 2 Philippine (UniFAST, UP Office of Admissions), WHO 2, UNICEF 3, NHS 4, the
+  Queensland Government 2, the UK National Careers Service 1, and 4 university student services
+  (Carnegie Mellon, North Carolina twice, Northern Illinois).
+
+### Tags
+
+- The tags were checked with the app's own `rankResources` (unchanged) over all 625 profiles (1 to
+  5 on each of C1 to C4):
+  - **(a)** A guide must reach the top 3 for at least one profile.
+  - **(b)** Every top 3 must hold a guide whose main area (its highest tag, as on the card's area
+    chip) is one of the profile's highest-rated areas.
+- **Ties:** when the guides at places 3 and 4 have the same similarity, the database breaks the tie
+  by approval time, which nobody can know in advance. For those profiles only the guides sure to be
+  shown count. A second check ran the real ranking under 200 random approval orders.
+- **First draft:** (a) and (b) were already empty. But "Deadlines and putting things off" and "Slow
+  breathing" reached the top 3 for one profile each, so six guides were moved by one point
+  (procrastination, career exploration, uncertainty, breathing, sleep, trusted person). Every main
+  area stayed 4 or 5, and the physical activity guide kept 1, 1, 1, 5.
+- **Now:** every guide reaches the top 3 for 30 to 304 profiles, and (a) and (b) are empty for the
+  full library and for the demo set, under every approval order tried.
+
+### Where it goes
+
+- **Demo data (`scripts/demo-data.js`):**
+  - The five `example.org` seed rows keep their ids and take five guides.
+  - Seed row 5 stays the draft as "Sleep and routine", so the approval step can still be shown.
+  - The other 13 guides are inserted, published by `guidance.one`.
+  - On the loaded rows: 17 published and 1 draft, and the rankings match `check:library`.
+- **Real content:** `scripts/load-library.js` prints SQL that adds each guide as a draft (no
+  verifier), skips a link already stored, and publishes nothing. `--local` applies it to the local
+  stack, refusing any other host, like demo-seed. Locally it gave 18 drafts added, 0 published, and
+  0 added on a second run. No migration, and `supabase/seed.sql` is unchanged. See the runbook,
+  section 7.
+- **Cards:**
+  - `guide-summaries.js` matches library guides by the whole link, with or without a trailing slash,
+    and shows the summary and source.
+  - The YoungMinds captions stay for the guides already stored on hingaweb-staging.
+  - `ResourceCard` now shows the whole summary instead of two lines. The landing teaser still shows
+    two.
+- **Crisis path:** "When home feels heavy" tells a student who is being hurt or does not feel safe to
+  call a help line right away. No guide covers abuse or self-harm.
+- **Unchanged:** `cbf.js`, the Table 8 test, `saw.js`, `scoring-config.js`, and the database.
+  hingaweb-staging still holds the 13 December demo guides, because its seed runs only once.
+
+### Checks
+
+- check:copy (it now also scans the library's titles, summaries and sources), check:library, lint,
+  and the library unit tests (10).
+- verify: unit tests 522 and check:bundle. The summaries ship in the main bundle, so each core view
+  is about 3 KB larger: check-in 292.7 KB, resources 294.1, help 292.7, guidance queue 298.3, all
+  under 500 KB.
+- e2e on fresh databases:
+  - suggestions: 5 passed, with the new expected orders. Hannah (5,1,1,1) sees "Deadlines and
+    putting things off", "Asking a teacher for help", "Plan your study week". Bea (4,4,3,3) sees
+    "Exam stress: staying steady before tests" first, and "When money worries are on your mind"
+    under Home and family.
+  - phase 06: 6 passed.
+  - phase 03: 40 passed.
+  - phase 08: 10 passed.
+  - mobile: 18 passed.

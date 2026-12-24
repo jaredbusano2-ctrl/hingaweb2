@@ -7,7 +7,8 @@ import { answerCheckin } from '../helpers/checkin.js';
 // ui-cbf-visible (user request 2026-10-13): the existing rank-resources order, made visible after a
 // check-in, on /resources ("Top match"), and on the student home. Needs the local stack AND
 // `npx supabase functions serve`. Run right after `npx supabase db reset`: it loads the demo
-// records (scripts/demo-seed.js) for Hannah, Bea, and the published demo guides. Adds rows, so it
+// records (scripts/demo-seed.js) for Hannah, Bea, and the published demo guides (the resource library,
+// 24 December 2026; the expected orders come from npm run check:library and the stored rows). Adds rows, so it
 // runs once (desktop project only).
 test.describe.configure({ mode: 'serial' });
 test.beforeEach(() => {
@@ -31,7 +32,7 @@ async function checkIn(page, answers) {
 }
 
 test.describe('ui-cbf-visible · suggested guides from the content-based ranking', () => {
-  test('Hannah (school work 5, the rest low): after the help offer, "Managing exam pressure" comes first', async ({
+  test('Hannah (school work 5, the rest low): after the help offer, "Deadlines and putting things off" comes first', async ({
     page,
   }) => {
     await studentLogin(page, 'demo.student07@example.test');
@@ -54,9 +55,9 @@ test.describe('ui-cbf-visible · suggested guides from the content-based ranking
     const section = page.getByRole('region', { name: 'Suggested for you' });
     const titles = section.getByRole('heading', { level: 3 });
     await expect(titles).toHaveCount(3);
-    await expect(titles.first()).toHaveText('Managing exam pressure');
-    await expect(titles.nth(1)).toHaveText('Problems at school');
-    await expect(titles.nth(2)).toHaveText('Friendships');
+    await expect(titles.first()).toHaveText('Deadlines and putting things off');
+    await expect(titles.nth(1)).toHaveText('Asking a teacher for help');
+    await expect(titles.nth(2)).toHaveText('Plan your study week');
     await expect(section.getByText('Picked to match the check-in you just did.')).toBeVisible();
     await expect(section.getByRole('link', { name: 'See all suggestions' })).toHaveAttribute(
       'href',
@@ -67,7 +68,9 @@ test.describe('ui-cbf-visible · suggested guides from the content-based ranking
     expect(results.violations).toEqual([]);
   });
 
-  test('Bea (4, 4, 3, 3): "Young carers" comes first after her check-in', async ({ page }) => {
+  test('Bea (4, 4, 3, 3): "Exam stress: staying steady before tests" comes first after her check-in', async ({
+    page,
+  }) => {
     await studentLogin(page, 'demo.student01@example.test');
     await expect(page).toHaveURL(/\/check-in$/);
     // Stored c1..c4 = 4, 4, 3, 3 (C4 "Somewhat" is stored as 3). No answer at 5, no gray zone.
@@ -84,7 +87,7 @@ test.describe('ui-cbf-visible · suggested guides from the content-based ranking
       .getByRole('region', { name: 'Suggested for you' })
       .getByRole('heading', { level: 3 });
     await expect(titles).toHaveCount(3);
-    await expect(titles.first()).toHaveText('Young carers');
+    await expect(titles.first()).toHaveText('Exam stress: staying steady before tests');
     await expect(page.locator('main')).not.toContainText(NUMBERS);
   });
 
@@ -97,7 +100,9 @@ test.describe('ui-cbf-visible · suggested guides from the content-based ranking
     await expect(page.getByText('The first guides match your latest check-in best.')).toBeVisible();
     // The ranked guides, named by the page title (the hotline list sits above them since Dec 2026).
     const items = page.getByRole('list', { name: 'Suggested for you' }).getByRole('listitem');
-    await expect(items.first().getByRole('heading')).toHaveText('Young carers');
+    await expect(items.first().getByRole('heading')).toHaveText(
+      'Exam stress: staying steady before tests',
+    );
     for (let i = 0; i < 3; i += 1) await expect(items.nth(i)).toContainText('Top match');
     await expect(items.nth(3)).not.toContainText('Top match');
     await expect(page.getByText('Top match')).toHaveCount(3);
@@ -106,7 +111,9 @@ test.describe('ui-cbf-visible · suggested guides from the content-based ranking
     expect(results.violations).toEqual([]);
     await page.getByRole('radio', { name: 'Home and family' }).click();
     await expect(page.getByText('Top match')).toHaveCount(0);
-    await expect(items.first().getByRole('heading')).toHaveText('Young carers');
+    await expect(items.first().getByRole('heading')).toHaveText(
+      'When money worries are on your mind',
+    );
   });
 
   test('the student home shows the top 2 guides', async ({ page }) => {
@@ -116,7 +123,7 @@ test.describe('ui-cbf-visible · suggested guides from the content-based ranking
     const section = page.getByRole('region', { name: 'Suggested for you' });
     const titles = section.getByRole('heading', { level: 3 });
     await expect(titles).toHaveCount(2);
-    await expect(titles.first()).toHaveText('Young carers');
+    await expect(titles.first()).toHaveText('Exam stress: staying steady before tests');
     await expect(section.getByText('Picked to match your latest check-in.')).toBeVisible();
     await expect(section).not.toContainText(NUMBERS);
     // Decision 2 (2026-12-12): the hotlines appear once, at the top, above the guides. The two

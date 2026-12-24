@@ -98,6 +98,23 @@ if (process.argv[1] && process.argv[1].endsWith('check-copy.js')) {
         );
       }
     }
+    // The resource library (src/content/resource-library.js): every title and summary students read.
+    const libraryPath = join(ROOT, 'src/content/resource-library.js');
+    if (existsSync(libraryPath)) {
+      const { RESOURCE_LIBRARY } = await import(pathToFileURL(libraryPath).href);
+      const library = Object.fromEntries(
+        RESOURCE_LIBRARY.map((g) => [
+          g.key,
+          { title: g.title, summary: g.summary, source: g.source },
+        ]),
+      );
+      v.push(
+        ...findViolations({ resourceLibrary: library }, allowlist).map((x) => ({
+          ...x,
+          lang: 'library',
+        })),
+      );
+    }
     const demoPath = join(ROOT, 'src/content/demo-content.js');
     if (existsSync(demoPath)) {
       const { DEMO_SITE, DEMO_DIRECTORY } = await import(pathToFileURL(demoPath).href);
@@ -113,6 +130,6 @@ if (process.argv[1] && process.argv[1].endsWith('check-copy.js')) {
         console.error(`check:copy: [${x.lang}] ${x.key} matches ${x.pattern}: "${x.value}"`);
       process.exit(1);
     }
-    console.log('check:copy: OK (en, ceb, tl, demo content)');
+    console.log('check:copy: OK (en, ceb, tl, resource library, demo content)');
   }
 }

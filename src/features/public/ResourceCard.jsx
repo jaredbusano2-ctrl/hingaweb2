@@ -29,7 +29,8 @@ export function ResourceCard({ resource, onOpen, topMatch = false, className = '
       </div>
       <h3 className="text-[17px] font-semibold text-ink">{resource.title}</h3>
       {summary && (
-        <p className="line-clamp-2 text-[15px] leading-normal text-ink-muted">{summary}</p>
+        // The whole summary (2-3 sentences for the resource library, 24 December 2026).
+        <p className="text-[15px] leading-normal text-ink-muted">{summary}</p>
       )}
       {source && (
         <p className="text-[13px] text-ink-muted">{t('public.guides.source', { source })}</p>

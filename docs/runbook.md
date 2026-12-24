@@ -203,6 +203,14 @@ The build cannot check the rest. Before the first student signs in:
   administrator publishes the final set on **Reference data** and retires the drafts.
 - **Resources (Phase 15).** The guidance office approves each resource on its **Resources** screen.
   The administrator cannot publish. Check that the library students see is the office's choice.
+- **Resource library (24 December 2026).** The team writes the guides (`src/content/resource-library.js`
+  for the titles and summaries, `scripts/resource-library.js` for the area tags); the guidance office
+  only approves them. Load them as drafts with `node scripts/load-library.js`. It prints the SQL; the
+  database owner runs it, for example in the Supabase SQL editor. It adds each guide as a draft, skips
+  any link already stored, and publishes nothing. On the local stack, `node scripts/load-library.js --local`
+  does the same. Each guide then waits on the office's **Resources** screen until it is approved.
+  After changing any tags, run `npm run check:library`: every guide must reach the top 3 for some
+  rating profile, and every top 3 must hold a guide on the profile's highest-rated area.
 
 ## 8. End of the pilot (2.1.6.2.5)
 

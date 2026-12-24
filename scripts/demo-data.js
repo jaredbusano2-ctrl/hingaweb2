@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import * as config from '../supabase/functions/_shared/scoring-config.js';
 import { triage } from '../supabase/functions/_shared/saw.js';
 import { OFFICE_TAGS } from '../src/config/vocabulary.js';
+import { DEMO_DRAFT_KEY, libraryGuides } from './resource-library.js';
 
 export const q = (v) =>
   v === null || v === undefined ? 'null' : `'${String(v).replace(/'/g, "''")}'`;
@@ -259,92 +260,50 @@ end $$;`);
     `insert into public.crisis_events (id, student_id, trigger_item_id) values ('ddddddd1-0000-4000-8000-000000000002', ${q(S.Dana)}, ${q(ITEMS[1][0])});`,
   );
 
-  // ---- 10. Resources: real guide pages (YoungMinds, UK) for the demo library ----
-  // The four published seed resources and the seed draft keep their titles and areas; only their
-  // links change. "Sleep and routine" stays a draft (no verifier). The guidance office chooses the
-  // real library before the pilot (docs/demo.md).
-  const YM = 'https://www.youngminds.org.uk/young-person';
-  const SEED_LINKS = [
-    ['bbbbbbb1-0000-4000-8000-000000000001', `${YM}/coping-with-life/exam-stress/`], // Managing exam pressure
-    ['bbbbbbb1-0000-4000-8000-000000000002', `${YM}/coping-with-life/money-and-mental-health/`], // Talking to family about money worries
-    ['bbbbbbb1-0000-4000-8000-000000000003', `${YM}/my-feelings/down-and-unable-to-cope/`], // When everything feels like too much
-    [
-      'bbbbbbb1-0000-4000-8000-000000000004',
-      `${YM}/coping-with-life/looking-after-yourself-at-uni/`,
-    ], // Thinking about life after senior high
-    ['bbbbbbb1-0000-4000-8000-000000000005', `${YM}/my-feelings/sleep-problems/`], // Sleep and routine (draft)
+  // ---- 10. Resources: the HingaWeb resource library (scripts/resource-library.js) ----
+  // Demo data: the library's guides stand in for the five example.org seed resources and are all
+  // published, approved by guidance.one, except one draft (DEMO_DRAFT_KEY, "Sleep and routine") so
+  // the approval step can still be shown. On a real database the same guides are loaded as drafts
+  // only (scripts/load-library.js) and the guidance office approves each one.
+  const library = libraryGuides();
+  const draft = library.find((g) => g.key === DEMO_DRAFT_KEY);
+  // The five seed rows keep their ids (and seed #5 stays the draft); they take five library guides.
+  const SEED_GUIDES = [
+    ['bbbbbbb1-0000-4000-8000-000000000001', 'exam-stress'], // was Managing exam pressure
+    ['bbbbbbb1-0000-4000-8000-000000000002', 'money-worries'], // was Talking to family about money worries
+    ['bbbbbbb1-0000-4000-8000-000000000003', 'trusted-person'], // was When everything feels like too much
+    ['bbbbbbb1-0000-4000-8000-000000000004', 'choosing-course'], // was Thinking about life after senior high
+    ['bbbbbbb1-0000-4000-8000-000000000005', DEMO_DRAFT_KEY], // was Sleep and routine (draft)
   ];
-  // Phase 15: a new link sends a published resource back to the guidance office (the database clears
-  // its approval). These seed guides were approved before the relink, so their approver signs them off
-  // again; the draft stays a draft.
-  const seedIds = SEED_LINKS.map(([id]) => q(id)).join(', ');
+  // Phase 15: an edited resource goes back to the guidance office (the database clears its
+  // approval). The four published seed rows were approved before the edit, so their approver signs
+  // them off again; the draft stays a draft.
+  const seedIds = SEED_GUIDES.map(([id]) => q(id)).join(', ');
   sql.push(
     `create temp table demo_seed_approvals as
   select id, verified_by from public.resources where id in (${seedIds}) and verified_by is not null;`,
   );
-  for (const [id, url] of SEED_LINKS)
-    sql.push(`update public.resources set url = ${q(url)} where id = ${q(id)};`);
+  for (const [id, key] of SEED_GUIDES) {
+    const g = library.find((x) => x.key === key);
+    sql.push(
+      `update public.resources set title = ${q(g.title)}, url = ${q(g.url)}, attributes = ${j(g.attributes)} where id = ${q(id)};`,
+    );
+  }
   sql.push(
     `update public.resources r set verified_by = a.verified_by
   from demo_seed_approvals a where r.id = a.id;`,
   );
-
-  // Added for the demo, all published. Each title matches its page; the highest value is the main area.
-  const RESOURCES = [
-    [
-      'Problems at school',
-      `${YM}/coping-with-life/problems-at-school/`,
-      { school_work: 5, home_family: 0, future: 1, managing: 2 },
-    ],
-    [
-      'Family',
-      `${YM}/coping-with-life/family/`,
-      { school_work: 1, home_family: 5, future: 0, managing: 2 },
-    ],
-    [
-      'Self-care',
-      `${YM}/coping-with-life/self-care/`,
-      { school_work: 1, home_family: 1, future: 0, managing: 5 },
-    ],
-    [
-      'Believing in yourself',
-      `${YM}/coping-with-life/self-esteem-and-believing-in-yourself/`,
-      { school_work: 1, home_family: 0, future: 2, managing: 5 },
-    ],
-    [
-      'Friendships',
-      `${YM}/coping-with-life/friends/`,
-      { school_work: 2, home_family: 0, future: 0, managing: 4 },
-    ],
-    [
-      'Social media',
-      `${YM}/coping-with-life/social-media-and-mental-health/`,
-      { school_work: 1, home_family: 1, future: 0, managing: 4 },
-    ],
-    [
-      'Young carers',
-      `${YM}/coping-with-life/young-carers/`,
-      { school_work: 2, home_family: 5, future: 1, managing: 3 },
-    ],
-    // Sample demo guide (user request, 2026-12-24), not part of the real library: physical
-    // activity, linked to the WHO fact sheet (it covers the mental-health benefits). Mostly about
-    // coping (managing 5), a little about each concern. Ranks 7th of 12 published demo guides for
-    // (4,5,2,3), 3rd for (2,2,5,3) and 1st for (2,2,2,5).
-    [
-      'Move a little: short activity to ease stress',
-      'https://www.who.int/news-room/fact-sheets/detail/physical-activity',
-      { school_work: 1, home_family: 1, future: 1, managing: 5 },
-    ],
-  ];
+  const seeded = new Set(SEED_GUIDES.map(([, key]) => key));
+  const RESOURCES = library.filter((g) => !seeded.has(g.key));
   sql.push(
     `insert into public.resources (title, url, attributes, verified_by) values\n  ${RESOURCES.map(
-      ([title, url, a]) => `(${q(title)}, ${q(url)}, ${j(a)}, ${q(GUIDANCE_ID)})`,
+      (g) => `(${q(g.title)}, ${q(g.url)}, ${j(g.attributes)}, ${q(GUIDANCE_ID)})`,
     ).join(',\n  ')};`,
   );
 
   const summary =
     `added ${STUDENTS.length} students, ${checkinRows.length} check-ins (${ANA_CHECKINS.length} for student.full), ` +
     `${REQUESTS.length} support requests (bands ${[...bands].join(', ')}), 2 crisis events (on the v1-draft items), ` +
-    `${RESOURCES.length} published resources, and YoungMinds links on the ${SEED_LINKS.length} seed resources.`;
+    `and the ${library.length}-guide resource library (${library.length - 1} published, "${draft.title}" a draft).`;
   return { sql, summary };
 }

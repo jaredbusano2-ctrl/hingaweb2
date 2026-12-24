@@ -1,8 +1,12 @@
-// One-line captions for guide cards (user request, 2026-10-11). Matched by the guide's link: the
-// site must be in GUIDE_SOURCES and the last part of the path must be a key of GUIDE_SUMMARIES.
-// A guide that is not listed shows no caption and no source line (captions are never made up).
-// Bisaya (ceb) and Tagalog (tl) are AI drafts waiting for the team's check
-// (docs/translation-sheet.csv); /guides and /resources show English (no language switch there).
+// Captions for guide cards. Two kinds, both matched by the guide's link:
+// 1. The HingaWeb resource library (src/content/resource-library.js, 24 December 2026): the team's
+//    own summary and the source name, matched by the whole link (site and path).
+// 2. The YoungMinds captions (user request, 2026-10-11), kept for the guides already stored on
+//    staging: the site must be in GUIDE_SOURCES and the last part of the path a key of
+//    GUIDE_SUMMARIES. Bisaya (ceb) and Tagalog (tl) are AI drafts waiting for the team's check
+//    (docs/translation-sheet.csv); /guides and /resources show English (no language switch there).
+// A guide that is in neither shows no caption and no source line (captions are never made up).
+import { RESOURCE_LIBRARY } from './resource-library.js';
 
 /** Sites whose guides have captions, and the name shown in "From {source} · opens in a new tab". */
 export const GUIDE_SOURCES = Object.freeze({
@@ -72,6 +76,10 @@ export const GUIDE_SUMMARIES = Object.freeze({
   },
 });
 
+// Site and path, without a trailing slash, so a link typed with or without one still matches.
+const linkKey = (u) => `${u.hostname}${u.pathname.replace(/\/+$/, '')}`;
+const LIBRARY_BY_LINK = new Map(RESOURCE_LIBRARY.map((g) => [linkKey(new URL(g.url)), g]));
+
 /** { summary, source } for a guide link; each is null when the guide is not listed. */
 export function guideInfo(url, lang = 'en') {
   let parsed;
@@ -80,6 +88,8 @@ export function guideInfo(url, lang = 'en') {
   } catch {
     return { summary: null, source: null };
   }
+  const guide = LIBRARY_BY_LINK.get(linkKey(parsed));
+  if (guide) return { summary: guide.summary, source: guide.source };
   const source = GUIDE_SOURCES[parsed.hostname] ?? null;
   if (!source) return { summary: null, source: null };
   const slug = parsed.pathname.split('/').filter(Boolean).at(-1);
