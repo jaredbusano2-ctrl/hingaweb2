@@ -110,5 +110,7 @@ export const requestCopy = {
         'The guidance office has tried to reach you about this request. Their door is open: you can drop by the office whenever you are ready.',
     },
     loadError: 'We could not load your requests right now.',
+    empty: "You haven't sent a request yet.",
+    pageTitle: 'My Requests',
   },
 };

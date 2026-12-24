@@ -12,9 +12,22 @@ import { useMyRequests } from './useMyRequests.js';
 
 const STEPS = ['sent', 'seen', 'closed'];
 
-export function MyRequests() {
+// showEmpty (the My Requests page, 2026-12-18): with no request yet, say so instead of nothing.
+// The check-in page keeps the default and shows nothing.
+export function MyRequests({ showEmpty = false }) {
   const { status, requests, reload } = useMyRequests();
-  if (status === 'loading' || (status === 'ready' && requests.length === 0)) return null;
+  if (status === 'loading') return null;
+  if (status === 'ready' && requests.length === 0) {
+    if (!showEmpty) return null;
+    return (
+      <Card aria-labelledby="my-requests-title" className="flex flex-col gap-1">
+        <h2 id="my-requests-title" className="text-[17px] font-semibold text-ink">
+          {t('request.mine.title')}
+        </h2>
+        <p className="text-[15px] text-ink">{t('request.mine.empty')}</p>
+      </Card>
+    );
+  }
   return (
     <Card aria-labelledby="my-requests-title" className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">

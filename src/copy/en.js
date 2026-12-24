@@ -60,6 +60,7 @@ export const en = {
       label: 'Student',
       home: 'Home',
       checkin: 'Check-in',
+      myRequests: 'My Requests',
       trends: 'My Trends',
       journal: 'My Journal',
       resources: 'Resources',

@@ -34,6 +34,7 @@ describe('StudentLayout (00 Section 8.5)', () => {
     expect([...links].map((a) => a.textContent)).toEqual([
       'Home',
       'Check-in',
+      'My Requests',
       'My Trends',
       'My Journal',
       'Resources',

@@ -26,6 +26,11 @@ test.describe('Phase 02 · student accounts', () => {
   test('routes each seed student by consent state', async ({ page }) => {
     await studentLogin(page, 'student.full@example.test');
     await expect(page).toHaveURL(/\/check-in$/);
+    // Wait for the check-in screen itself (2026-12-24): the URL changes a moment before the student
+    // layout replaces the sign-in screen, and a Menu tap in between opened the old header's menu.
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'How have things been?' }),
+    ).toBeVisible();
     const visited = [];
     page.on('framenavigated', (frame) => {
       if (frame === page.mainFrame()) visited.push(new URL(frame.url()).pathname);

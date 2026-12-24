@@ -18,6 +18,7 @@ export function StudentLayout({ width = 'reading' }) {
   const items = [
     { to: '/', label: t('nav.student.home'), end: true },
     { to: '/check-in', label: t('nav.student.checkin') },
+    { to: '/my-requests', label: t('nav.student.myRequests') },
     { to: '/trends', label: t('nav.student.trends') },
     { to: '/journal', label: t('nav.student.journal') },
     { to: '/resources', label: t('nav.student.resources') },

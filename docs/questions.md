@@ -2431,3 +2431,34 @@ choices:
   box (searched all 70 files in `dist/`). The 2FA SQL the seed builds matches the branch's.
   **Not run:** the seed and the inserted factors (they need a local `db reset`), and
   `verify-all-accounts.js`.
+
+## 24 December: My Requests, run sheet, wording, iOS 15.4, playwright-core 1.60, staging limits (main, user decisions, 2026-12-24)
+
+Source: the user's list of 24 December (nine items, one commit each on main, stop points: no
+migration, no other dependency, no other app change, no hosted change except item 6).
+
+### 1. "My Requests" in the student menu (built 18 December, committed 24 December)
+
+- `/my-requests` (`src/features/requests/MyRequestsPage.jsx`): the same progress card as on the
+  check-in page (Sent, Seen by the guidance office, Closed), with "You haven't sent a request yet."
+  when there is none. The student menu has "My Requests" after "Check-in".
+- **What it can show:** only what `my_support_requests()` returns: `id`, `created_at`, `stage`
+  (`sent`, `seen`, `open_door`, `closed`), `seen_at`, `closed_at`. No priority band or score, no
+  office tag, no staff status words, no note (the database function never selects them). The new
+  e2e spec checks the response keys on every row and that the page has none of those words.
+- **New e2e spec:** `e2e/phase-07/requests-mine.spec.js`, read only, on all five projects (Chromium
+  desktop and Pixel 7, WebKit iPhone SE, SE 3rd gen, 14): opens the page from the student menu (the
+  Menu sheet on phones), checks the heading, the title, the rows or the empty line, the words, and
+  no sideways scroll. It sorts after `request.spec.js`, so in a phase 07 run it sees the requests
+  that file sent.
+- **Wait fix (race only), `e2e/phase-02/student-auth.spec.js`** › "routes each seed student by
+  consent state", iPhone SE: it failed in 3 of 4 full phase 02 runs (and passed every time run on
+  its own, with and without the My Requests change). The trace shows the Menu tap about 300 ms after
+  the URL became `/check-in`, before the student layout had replaced the sign-in screen (its logo
+  and the check-in requests load after the tap), so the old header's menu opened and the new one
+  started closed. The test now waits for the check-in heading before the tap, as the new spec does.
+  What the test checks is unchanged. A real tap that early would be lost the same way; the screen
+  is still the sign-in screen then.
+- Checks: unit tests 512 (two files timed out once under load in the full run and passed on their
+  own), lint, check:copy, check:colours; e2e on fresh databases: phase 02 75 passed (after the
+  wait), phase 06 journal 3 passed, phase 07 9 passed (4 on desktop, the new spec on 5 projects).

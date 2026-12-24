@@ -46,14 +46,30 @@ const OPEN_DOOR = {
   closed_at: null,
 };
 
-function setup(rpcResult) {
+function setup(rpcResult, element = <MyRequests />) {
   const client = createMockSupabase();
   client.rpc.mockResolvedValue(rpcResult);
   client.from.mockImplementation(() => queryResult({ data: [], error: null }));
   mock.client = client;
-  renderWithAuth(<Route path="/" element={<MyRequests />} />, { path: '/' });
+  renderWithAuth(<Route path="/" element={element} />, { path: '/' });
   return client;
 }
+
+describe('MyRequests page (student menu, 2026-12-18)', () => {
+  it('says the student has not sent a request yet, instead of nothing', async () => {
+    const { MyRequestsPage } = await import('./MyRequestsPage.jsx');
+    setup({ data: [], error: null }, <MyRequestsPage />);
+    expect(await screen.findByText("You haven't sent a request yet.")).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'My Requests' })).toBeInTheDocument();
+  });
+
+  it('shows the same progress as the check-in page when there are requests', async () => {
+    const { MyRequestsPage } = await import('./MyRequestsPage.jsx');
+    setup({ data: [SEEN], error: null }, <MyRequestsPage />);
+    expect(await screen.findByText(/^Seen by the guidance office/)).toBeInTheDocument();
+    expect(screen.queryByText("You haven't sent a request yet.")).toBeNull();
+  });
+});
 
 describe('MyRequests', () => {
   it('shows nothing when the student has not sent a request', async () => {

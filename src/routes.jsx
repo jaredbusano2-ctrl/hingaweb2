@@ -25,6 +25,7 @@ import { HelpPage } from './features/public/HelpPage.jsx';
 import { AssentPage } from './features/assent/AssentPage.jsx';
 import { WaitingForConsentPage } from './features/assent/WaitingForConsentPage.jsx';
 import { CheckInPage } from './features/checkin/CheckInPage.jsx';
+import { MyRequestsPage } from './features/requests/MyRequestsPage.jsx';
 import { CrisisPage } from './features/crisis/CrisisPage.jsx';
 
 // Phase 10 · loaded on first visit (2.1.6.1.2). Student core screens, the crisis screen, and the
@@ -141,6 +142,7 @@ export function AppRoutes() {
         </Route>
         <Route element={<StudentLayout />}>
           <Route path="check-in" element={<CheckInPage />} />
+          <Route path="my-requests" element={<MyRequestsPage />} />
           <Route
             path="trends"
             element={
