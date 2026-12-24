@@ -188,7 +188,7 @@ export const en = {
     },
     login: {
       title: 'Guidance office sign in',
-      lead: 'Access to student identity records and triage queues requires multi-factor authentication.',
+      lead: 'Access to student identity records and priority queues requires multi-factor authentication.',
       badge: 'Staff access',
       cardTitle: 'Guidance office sign in',
       cardLead: 'Authorized guidance personnel and administrators.',
