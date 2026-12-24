@@ -21,3 +21,6 @@ test-results/
 # Mobile pass (2026-12-13): the full before/after screenshot set stays local. Only the 390 px
 # pairs of the screens that changed are committed (docs/screenshots/mobile-pass/*.jpg).
 docs/screenshots/mobile-pass/full/
+
+# December 16 demo (2026-12-16): backup screenshots of staging, kept local only.
+docs/screenshots/demo-day/
