@@ -4,7 +4,7 @@
 // not scroll sideways. Read-only (signed out, nothing saved), so it runs on every project.
 // Playwright's WebKit is 27.2, which no longer has the bug; the same check (e2e/helpers/
 // landing-cards.js) was also run by hand on the iOS 26 engine: it failed before the fix and passes
-// after it.
+// after it. Since 2026-12-24 it runs there in landing-cards-ios26.spec.js.
 import { test, expect } from '@playwright/test';
 import { LANDING_CARD_WIDTHS, measureLandingCards } from '../helpers/landing-cards.js';
 

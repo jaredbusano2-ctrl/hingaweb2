@@ -371,8 +371,6 @@ value 8 characters of 10) and `concern_type` (8 of 10), `triage_decisions.band` 
   - the performance decision, after the smoke test has timed the signed-in views on the staging
     site, now with the static first-paint shell. Where to get help paints first in 1.41 s there
     (3.26 s before);
-  - whether to add `playwright-core` 1.60 as a dev dependency, so the landing-card test also runs
-    on the iOS 26 engine;
   - the real-phone test (`docs/deploy/real-phone-checklist.md`), on one iPhone and one Android
     phone.
 

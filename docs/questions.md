@@ -2487,3 +2487,24 @@ migration, no other dependency, no other app change, no hosted change except ite
   here (an app change outside the list).
 - Manuscript: "Manuscript updates needed" item 16 in `docs/CHANGES_DEC2026.md` (Table 2: iOS 15.4
   or later).
+
+### 5. playwright-core 1.60 for the iOS 26 engine (dev dependency, approved 24 December)
+
+- `package.json` devDependencies: `"playwright-core-ios26": "npm:playwright-core@1.60.0"`, pinned
+  (an npm alias, so it sits beside the 1.64 copy that `@playwright/test` uses). Lockfile: one
+  package, `dev: true`. Its WebKit is 26.4 (revision 2287).
+- Used only by `e2e/mobile/landing-cards-ios26.spec.js`: the landing-card check of the mobile pass
+  at 320, 390 and 430 px, in a WebKit 26.4 browser the test launches itself (desktop project only,
+  so it runs once). The browser is a one-time download:
+  `node node_modules/playwright-core-ios26/cli.js install webkit`. Without it the test is skipped
+  with that command as the reason.
+- Not in the app: the app code never imports it, and no file in `dist/` mentions playwright (all
+  files searched after a fresh build). Vercel installs dev dependencies to build, so the install
+  there is about 12.5 MB larger; the served files are unchanged.
+- Side effect: the `playwright-core` command in `node_modules/.bin` now starts the 1.60 copy (both
+  packages name their command `playwright-core`). Nothing in the repo runs that command;
+  `playwright test` and `playwright install` are the `playwright` command of 1.64.
+- Checks: `e2e/mobile` 18 passed (the 15 before, and the 3 new ones on WebKit 26.4), 12 skipped
+  (the new ones on the four other projects). The check failing before the fix was shown in the
+  mobile pass (cards 3312 px wide at 320 px on this engine); the pre-fix build kept then is gone,
+  so that was not repeated.
