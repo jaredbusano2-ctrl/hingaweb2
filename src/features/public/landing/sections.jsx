@@ -5,6 +5,7 @@ import { BookOpen, Minus, Phone, Plus } from 'lucide-react';
 import { t } from '../../../copy/index.js';
 import { HOTLINES, GUIDANCE_OFFICE, emergencyHotline } from '../../../content/directory.js';
 import { guideInfo } from '../../../content/guide-summaries.js';
+import { RESOURCE_LIBRARY } from '../../../content/resource-library.js';
 import { useBreathing } from '../../checkin/useBreathing.js';
 import { EmptyState, ErrorState, Skeleton } from '../../../components/ui/index.js';
 import { cx } from '../../../components/ui/cx.js';
@@ -178,6 +179,14 @@ const slugOf = (url) => {
   }
 };
 
+// 26 December 2026: the library's exam guide ("Exam stress: staying steady before tests") links to a
+// page whose address does not end in "exam-stress", so it is known by its title, taken from the
+// library itself. The YoungMinds guides on staging are still known by their link.
+const EXAM_TITLE = RESOURCE_LIBRARY.find((g) => g.key === 'exam-stress')?.title;
+/** Which picture a guide gets, and where it sorts: 'exam-stress', 'sleep-problems' or its link's end. */
+const readKind = (resource) =>
+  EXAM_TITLE && resource.title?.trim() === EXAM_TITLE ? 'exam-stress' : slugOf(resource.url);
+
 // 14 December 2026: on the large card, the exam guide's picture is an animation (ExamPressureArt).
 // Its module, the player and the animation are fetched only after the page has loaded and the
 // browser is idle; until the first frame is drawn, and if anything fails (offline), the still
@@ -211,8 +220,8 @@ function ReadArt({ slug, className }) {
 
 export function ShortReads({ status, resources, reload }) {
   const ranked = [...resources].sort((a, b) => {
-    const ia = PREFERRED.indexOf(slugOf(a.url));
-    const ib = PREFERRED.indexOf(slugOf(b.url));
+    const ia = PREFERRED.indexOf(readKind(a));
+    const ib = PREFERRED.indexOf(readKind(b));
     return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
   });
   const picks = ranked.slice(0, 3);
@@ -259,7 +268,7 @@ export function ShortReads({ status, resources, reload }) {
 }
 
 function ReadCard({ resource, large = false }) {
-  const slug = slugOf(resource.url);
+  const slug = readKind(resource);
   const { summary } = guideInfo(resource.url);
   const area = primaryArea(resource.attributes);
   return (

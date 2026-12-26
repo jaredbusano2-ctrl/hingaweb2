@@ -22,6 +22,7 @@ vi.mock('@lottiefiles/dotlottie-react', async () => {
 
 const { ExamPressureArt } = await import('./ExamPressureArt.jsx');
 const { ShortReads } = await import('./sections.jsx');
+const { RESOURCE_LIBRARY } = await import('../../../content/resource-library.js');
 
 /** A stand-in for the player: it only keeps listeners, and the test fires its events. */
 function fakePlayer() {
@@ -161,6 +162,35 @@ describe('Short reads: the exam guide card', () => {
   it('on a small card, the drawing stays still', () => {
     renderReads([SLEEP, EXAM]);
     const card = screen.getByRole('link', { name: /Managing exam pressure/ });
+    expect(within(card).queryByTestId('exam-art')).toBeNull();
+    expect(card.querySelector('svg')).not.toBeNull();
+  });
+
+  // 26 December 2026: the library's exam guide links to UNICEF, whose address does not end in
+  // "exam-stress". It is known by its title, so it still leads and gets the animation.
+  const libraryGuide = (key, id) => {
+    const g = RESOURCE_LIBRARY.find((x) => x.key === key);
+    return {
+      id,
+      title: g.title,
+      url: g.url,
+      attributes: { school_work: 1, home_family: 1, future: 1, managing: 1 },
+    };
+  };
+
+  it('puts the library exam guide on the large card with the animation, wherever it is listed', async () => {
+    const exam = libraryGuide('exam-stress', 'l2');
+    expect(exam.url).not.toMatch(/exam-stress/);
+    renderReads([libraryGuide('study-planning', 'l1'), libraryGuide('breathing', 'l3'), exam]);
+    const links = screen.getAllByRole('link', { name: /Read/ });
+    expect(links[0]).toHaveAccessibleName(/Exam stress: staying steady before tests/);
+    const art = within(links[0]).getByTestId('exam-art');
+    await waitFor(() => expect(canvas(art)).not.toBeNull());
+  });
+
+  it('gives other library guides the plain drawing', () => {
+    renderReads([libraryGuide('study-planning', 'l1')]);
+    const card = screen.getByRole('link', { name: /Plan your study week/ });
     expect(within(card).queryByTestId('exam-art')).toBeNull();
     expect(card.querySelector('svg')).not.toBeNull();
   });
