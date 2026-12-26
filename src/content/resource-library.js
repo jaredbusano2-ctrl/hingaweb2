@@ -81,7 +81,7 @@ export const RESOURCE_LIBRARY = Object.freeze([
     url: 'https://www.unicef.org/india/stories/six-tips-adolescents-building-better-relationships-parents',
     source: 'UNICEF',
     summary:
-      'Tension at home happens in many families. UNICEF’s checklist for teenagers suggests spending one-to-one time with a parent, doing things you both enjoy, and talking about everyday things, and it reminds you that you can ask a trusted adult or your guidance counselor for help. If someone at home is hurting you or you do not feel safe, call one of the help lines on this site right away.',
+      'Tension at home happens in many families. UNICEF’s checklist for teenagers suggests spending one-to-one time with a parent, doing things you both enjoy, and talking about everyday things, and it reminds you that you can ask a trusted adult or the guidance office for help. If someone at home is hurting you or you do not feel safe, call one of the help lines on this site right away.',
   },
   // ---- Future (C3) ----
   {
