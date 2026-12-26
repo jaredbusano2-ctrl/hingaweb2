@@ -2692,10 +2692,12 @@ and (b) empty.
 - **Test:** the check:copy unit test now scans the same fields as check:copy (title, summary,
   source). Two UNICEF addresses contain "anxiety" and "anxious", but students do not read the
   address as our copy.
-- **Landing page (no code change):** "Short reads" picks its pictures by the last part of the link
-  (`exam-stress`, `sleep-problems`). The new exam link ends in `how-deal-anxiety-exams`, so in the
-  demo the large card no longer shows the exam animation, and the three picks fall back to the
-  order the guides are listed in. Staging's YoungMinds guides are not affected.
+- **Landing page (fixed in 95ee33c):** "Short reads" picked its pictures by the last part of the
+  link (`exam-stress`, `sleep-problems`). The new exam link ends in `how-deal-anxiety-exams`, so for
+  a while the large card did not show the exam animation. Since 95ee33c the library's exam guide is
+  known by its title ("Exam stress: staying steady before tests"), so it gets the large card and the
+  animation again, wherever it is listed; two unit tests cover it. Staging's YoungMinds guides are
+  still matched by their link.
 - **Review sheet:** `docs/resource-library-for-guidance-review.md`, generated from the two library
   files: title, summary, source link, the four tags, and Approve / Change / Reject and Notes columns.
 - **Manuscript:** item 17 in "Manuscript updates needed" (`docs/CHANGES_DEC2026.md`): the library is
