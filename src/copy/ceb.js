@@ -166,7 +166,7 @@ export const ceb = {
         step3Kicker: 'Kung andam na ka',
         step3Title: 'Istoryahi ang imong guidance office',
         step3Body:
-          'Pagpadala og request para makigkita sa counselor kung gusto ka makig-istorya. Ikaw ang mobuot kung kanus-a.',
+          'Pagpadala og request para makig-istorya sa guidance office kung andam na ka. Ikaw ang mobuot kung kanus-a.',
         days: 'M T W T F S S',
       },
       breathe: {
@@ -196,7 +196,7 @@ export const ceb = {
         title: 'Mga pangutana sa mga estudyante',
         q1: 'Diagnosis ba ang HingaWeb?',
         a1: 'Dili. Ang HingaWeb motabang nimo nga makamatikod kung kumusta ka ug makaabot sa imong guidance office kung gusto nimo. Dili kini mosulti kung unsa ang sayop nimo, ug dili kini puli sa pakig-istorya sa usa ka tawo.',
-        q2: 'Kinahanglan ba ko makig-istorya sa counselor?',
+        q2: 'Kinahanglan ba ko makig-istorya sa guidance office?',
         a2: 'Dili. Ikaw gyud ang mopili kung makig-istorya ka sa guidance office. Walay ipadala kanila kung dili nimo pilion nga ipadala.',
         q3: 'Kinsa ang makakita sa akong mga check-in?',
         a3: 'Ikaw ra. Dili maablihan sa mga staff sa school ang imong mga check-in, bisan ang guidance office. Kung pilion nimo nga magpadala og support request, makita sa guidance office imong pangalan, grade, section ug class adviser, imong tubag sa upat ka pangutana sa imong pinakabag-o nga check-in, ug ang imong gisulat sa request. Dili gyud nila makita imong mood, imong stress, imong mga note sa check-in o imong ubang check-in. Kung i-tick nimo ang usa sa mga safety item, ipahibalo dayon ang guidance office ug makita nila imong pangalan, grade, section, class adviser ug ang item nga imong gi-tick.',

@@ -8,7 +8,7 @@ export const publicCopy = {
     leadNot: 'It is not a diagnosis and it is not a replacement for talking to someone.',
     tryCheckin: 'Try a check-in',
     seeHow: 'See how it works',
-    listenNote: 'Your school guidance counselors are here to listen without judgment.',
+    listenNote: 'The guidance office is here to listen without judgment.',
     mood: {
       title: "How's today, honestly?",
       note: 'Nothing is saved until you make an account.',
@@ -39,7 +39,8 @@ export const publicCopy = {
       step2Body: 'See how your week has been going, so it is easier to name what you are feeling.',
       step3Kicker: "Whenever you're ready",
       step3Title: 'Talk to your guidance office',
-      step3Body: 'Send a request to see a counselor when you want to talk. You decide if and when.',
+      step3Body:
+        'Send a request to talk with the guidance office when you are ready. You decide if and when.',
       days: 'M T W T F S S',
     },
     breathe: {
@@ -69,7 +70,7 @@ export const publicCopy = {
       title: 'Questions students ask',
       q1: 'Is HingaWeb a diagnosis?',
       a1: 'No. HingaWeb helps you notice how you are doing and reach your guidance office when you want to. It does not tell you what is wrong, and it does not replace talking to someone.',
-      q2: 'Do I have to talk to a counselor?',
+      q2: 'Do I have to talk to the guidance office?',
       a2: 'No. Talking to the guidance office is always your choice. Nothing is sent to them unless you choose to send it.',
       q3: 'Who can see my check-ins?',
       a3: 'Only you. School staff cannot open your check-ins, not even the guidance office. If you choose to send a support request, the guidance office sees your name, grade, section and class adviser, your answers to the four questions from your latest check-in, and what you write in the request. They never see your mood, your stress, your check-in notes or your other check-ins. If you tick one of the safety items, the guidance office is told right away and sees your name, grade, section, class adviser and the item you ticked.',
@@ -104,7 +105,7 @@ export const publicCopy = {
     office: {
       eyebrow: 'CAMPUS ANCHOR',
       title: 'Your school guidance office',
-      personLabel: 'Counselor in charge',
+      personLabel: 'Guidance staff in charge',
       locationLabel: 'Location',
       hoursLabel: 'Office hours',
       phoneLabel: 'Phone',

@@ -165,7 +165,7 @@ export const tl = {
         step3Kicker: 'Kapag handa ka na',
         step3Title: 'Kausapin ang guidance office mo',
         step3Body:
-          'Magpadala ng request para makipagkita sa counselor kapag gusto mong makipag-usap. Ikaw ang bahala kung kailan.',
+          'Magpadala ng request para makipag-usap sa guidance office kapag handa ka na. Ikaw ang bahala kung kailan.',
         days: 'M T W T F S S',
       },
       breathe: {
@@ -195,7 +195,7 @@ export const tl = {
         title: 'Mga tanong ng mga estudyante',
         q1: 'Diagnosis ba ang HingaWeb?',
         a1: 'Hindi. Tinutulungan ka ng HingaWeb na mapansin kung kumusta ka at makausap ang guidance office mo kapag gusto mo. Hindi nito sinasabi kung ano ang mali sa iyo, at hindi nito pinapalitan ang pakikipag-usap sa isang tao.',
-        q2: 'Kailangan ko bang makipag-usap sa counselor?',
+        q2: 'Kailangan ko bang makipag-usap sa guidance office?',
         a2: 'Hindi. Ikaw palagi ang pipili kung kakausapin mo ang guidance office. Walang ipapadala sa kanila maliban kung pipiliin mong ipadala.',
         q3: 'Sino ang makakakita ng mga check-in ko?',
         a3: 'Ikaw lang. Hindi mabubuksan ng mga staff ng school ang mga check-in mo, kahit ang guidance office. Kung pipiliin mong magpadala ng support request, makikita ng guidance office ang pangalan mo, grade, section at class adviser, ang mga sagot mo sa apat na tanong mula sa pinakabago mong check-in, at ang isinulat mo sa request. Hindi nila kailanman makikita ang mood mo, stress mo, mga note mo sa check-in o ang iba mong check-in. Kung i-tick mo ang isa sa mga safety item, agad na sasabihan ang guidance office at makikita nila ang pangalan mo, grade, section, class adviser at ang item na tinick mo.',
