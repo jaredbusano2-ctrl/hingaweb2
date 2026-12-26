@@ -38,7 +38,14 @@ describe('resource library text', () => {
   });
 
   it('keeps titles and summaries free of clinical words (check:copy rules)', () => {
-    const copy = Object.fromEntries(RESOURCE_LIBRARY.map((g) => [g.key, g]));
+    // The same fields as check:copy: what students read. The link is the source's own address
+    // (two UNICEF addresses contain "anxiety" and "anxious"), so it is not our copy.
+    const copy = Object.fromEntries(
+      RESOURCE_LIBRARY.map((g) => [
+        g.key,
+        { title: g.title, summary: g.summary, source: g.source },
+      ]),
+    );
     expect(findViolations({ resourceLibrary: copy }, [])).toEqual([]);
   });
 

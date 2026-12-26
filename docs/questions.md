@@ -56,7 +56,7 @@ behaves correctly; the spec has a race.
 Proposed change (a wait only, as the plan allows; expected results unchanged), after line 43:
 
 ```js
-    await expect(page).toHaveURL(/\/check-in$/);
+await expect(page).toHaveURL(/\/check-in$/);
 ```
 
 What we need to know: may this line be added?
@@ -87,6 +87,7 @@ is Tab + Enter/Space acceptable and check 11 should drop "arrow keys"?
 
 **Team decision (10 Oct 2026), answering the question above — change to a Phase 02 file:**
 `src/components/ui/SegmentedControl.jsx` now uses a roving tabindex with focus-only arrows:
+
 - the group is one Tab stop (the selected option has `tabIndex` 0, the others -1; if nothing is
   selected, the first option has 0);
 - Left/Up and Right/Down move focus to the previous/next option (wrapping); Home/End go to the
@@ -133,6 +134,7 @@ student's crisis event is saved (201, "The guidance office has been told."), but
 never shows "A new crisis event was raised." (also with the Realtime container healthy first).
 
 Diagnosis (measured):
+
 - Database side is correct: `crisis_events` is in `supabase_realtime`; policy
   `crisis_events_select_guidance` uses `is_guidance()` (requires aal2). A Node probe signed in as
   guidance at aal2, with that token given to Realtime, received the INSERT in 421 ms.
@@ -148,6 +150,7 @@ Diagnosis (measured):
   60-second poll (count only) or a reload. 2.1.6.1.6 / P08-D14 ("at once") is not met.
 
 Two possible fixes (not applied; app code, not a spec wait):
+
 1. `src/features/auth/StaffVerifyPage.jsx` and `StaffSetupPage.jsx`: after a successful
    `challengeAndVerify`, `await supabase.auth.refreshSession()` before `completeStaffSignIn()`.
    This emits `TOKEN_REFRESHED`, so supabase-js gives Realtime the aal2 token. Matches 02 §3.7
@@ -155,7 +158,7 @@ Two possible fixes (not applied; app code, not a spec wait):
 2. `src/features/guidance/crisisFeed.js`: before `.subscribe()`, read the current session and call
    `supabase.realtime.setAuth(session.access_token)`. Local to Phase 08, but other future Realtime
    users would need the same.
-What we need to know: which fix (1 recommended), and may it be applied?
+   What we need to know: which fix (1 recommended), and may it be applied?
 
 **Team decision (10 Oct 2026), answering the question above — change to a Phase 02 file (option 1,
 in one place):** `src/features/auth/completeStaffSignIn.js` now calls
@@ -204,14 +207,15 @@ Measured in Chromium on a production build (`nav-trace`, admin.one): after "Veri
 are client-side navigations. Same pattern for guidance (`/staff/queue`).
 
 Cause: two things send the staff member home after the second factor:
+
 1. `RequireStaffSession` on `/staff/verify` (and `/staff/setup`) renders
    `<Navigate to={homePathFor(...)} />` as soon as `AuthProvider` sees aal2 (from the
    `MFA_CHALLENGE_VERIFIED` / `TOKEN_REFRESHED` events), and
 2. `completeStaffSignIn()` then finishes `refreshSession()` + `refresh()` and calls
    `navigate(home, { replace: true })` regardless of where the user is now.
-In the Phase 02 code both fired at almost the same moment, so the gap was tiny; the Phase 08
-`refreshSession()` (team decision above) widened it to about 0.2 s. No Phase 02–09 spec clicks
-that fast, so all specs pass; it would surprise a quick user and it blocks a scripted check run.
+   In the Phase 02 code both fired at almost the same moment, so the gap was tiny; the Phase 08
+   `refreshSession()` (team decision above) widened it to about 0.2 s. No Phase 02–09 spec clicks
+   that fast, so all specs pass; it would surprise a quick user and it blocks a scripted check run.
 
 Proposed fix (not applied; change to `src/features/auth/completeStaffSignIn.js` only, the same file
 as the Phase 08 decision): navigate only if the browser is still on the sign-in step, e.g.
@@ -552,6 +556,7 @@ with no change.
 Branched from `ui-guides-layout`, not `main`: the Lottie animation exists only on that unmerged
 branch (`main` still has the wave SVG), so merging this branch also brings in the guides layout.
 `LandingPage.jsx` only:
+
 - The hero row is `md:items-stretch`; the left column fills the row; the help card is wrapped in
   `md:self-start` so its own height is unchanged (the card component is not edited).
 - The animation wrapper (`aria-hidden`, `pointer-events-none`) sits under the reassurance line,
@@ -574,6 +579,7 @@ branch (`main` still has the wave SVG), so merging this branch also brings in th
 
 The plain monospace number line under each hotline is removed; the number stays in the Call button
 ("Call {number}", tel: link and accessible name unchanged).
+
 - `HotlineList.jsx` (shared by the landing "Need help right now?" card, `/help`, and the request and
   request-sent pages): the `font-mono` number line is deleted. Description to button gap is the
   existing 12 px (`gap-3`). The Call button gets `py-2 text-left leading-snug` and a non-shrinking
@@ -593,6 +599,7 @@ The plain monospace number line under each hotline is removed; the number stays 
 ## Hero columns end on the same line (branch ui-hero-balance, user request, 2026-10-11; merged)
 
 `LandingPage.jsx` hero only.
+
 - From 1024 px: 2-column grid, `items-stretch`; the help card is no longer `self-start`, so it sets
   the row height. The left column is `flex h-full flex-col`; text, buttons, and reassurance line keep
   their natural size. The animation wrapper is `relative flex-1 overflow-hidden` with no height of
@@ -645,6 +652,7 @@ Tagalog"; "written by the HingaWeb team, not by AI translation"). The headers of
 `tl.js` now say so. **Every line still needs a native speaker on the team to check it before the
 pilot**, the crisis screen first: `docs/translation-sheet.csv` (page, key, english, bisaya,
 tagalog, checked_by; crisis rows first, then assent; checked_by empty).
+
 - Scope: only the assent walkthrough (`/welcome`, 32 keys) and the crisis screen (`/crisis`, 19
   keys) have Bisaya and Tagalog; they are the only screens with a language switch. The check-in
   page, the home page, and everything else are English only (no language switch, no ceb/tl keys),
@@ -668,6 +676,7 @@ tagalog, checked_by; crisis rows first, then assent; checked_by empty).
 ## Guide captions and translated-text spacing (branch ui-guide-captions, user request, 2026-10-11; merged)
 
 **A. Captions.**
+
 - New `src/content/guide-summaries.js`: the 12 captions from the request, each with Bisaya and
   Tagalog (AI draft), matched by link (site `www.youngminds.org.uk` + last path part). There is no
   `summary` column: adding one would mean a migration (must-never 18), so the captions live with the
@@ -690,6 +699,7 @@ tagalog, checked_by; crisis rows first, then assent; checked_by empty).
 
 **B. Spacing with longer Bisaya/Tagalog text.** Only the crisis screen and the assent walkthrough
 show Bisaya/Tagalog (the only screens with a language switch). Fixes:
+
 - `SegmentedControl.jsx`: new `nowrap` prop (group `flex-nowrap whitespace-nowrap shrink-0`,
   buttons `shrink-0 whitespace-nowrap`); used for the language switcher on `/crisis` and
   `/welcome`. All three buttons keep the same `min-h-11 px-4`. Other segmented controls (filters,
@@ -710,8 +720,9 @@ show Bisaya/Tagalog (the only screens with a language switch). Fixes:
 
 Fixes the previous change, where the long Bisaya/Tagalog chip pushed the whole switcher onto its
 own row at every width (the row could wrap).
+
 - Crisis and assent header rows: `flex flex-col gap-3 sm:flex-row sm:items-center
-  sm:justify-between sm:gap-4`. From 640 px the row never wraps: the chip has `min-w-0` and wraps its
+sm:justify-between sm:gap-4`. From 640 px the row never wraps: the chip has `min-w-0` and wraps its
   text (2 lines in Bisaya/Tagalog), the switcher stays right-aligned and never shrinks. Below 640 px:
   chip, then switcher, 12 px apart. The crisis chip is full width on phones; the short assent step
   chip keeps its own width (`self-start`).
@@ -727,6 +738,7 @@ own row at every width (the row could wrap).
 ## Student side interactive touches (branch ui-interactive, user request, 2026-10-11; merged)
 
 Four parts, one commit each (plus a focus fix).
+
 - **Part 1 (feedback):** `index.css` `.btn-motion` (all `buttonClasses` buttons: lift 1 px + soft
   shadow on hover, scale 0.98 on press), `.card-hover` (guide cards, "How HingaWeb works" cards,
   hotline cards: lift 2 px, blush-strong border, "Read guide" arrow slides 4 px; also on keyboard
@@ -769,6 +781,7 @@ Four parts, one commit each (plus a focus fix).
 Design: `docs/design/HingaWeb-Landing.pdf` (copied from Downloads; it was not in docs/design).
 UI only: no routes, database, Edge Functions, scoring, login, or saved data changed (`supabase/`:
 0 files changed).
+
 - **Tokens (whole app):** canvas #f3f0f9, surface #fff, ink #28223e, ink-muted #5e5873, line #e4def0,
   action #28223e with action-ink #fff, plus accent, lavender, mint, mint-ink, peach, butter, help-bg,
   help-strip, help-ink, footer. Existing names kept: blush = lavender #e3daf5, blush-strong #d3c7ef and
@@ -822,6 +835,7 @@ The hotline strip at the top of public pages ("Need to talk to someone right now
 (`CrisisStrip.jsx` deleted, `PublicLayout.jsx`), with its copy keys (`nav.strip.*` in en, ceb, tl)
 and its two translation-sheet rows (now 135). The hotlines stay on the landing page ("If you need
 help right now", with Call buttons) and on `/help`.
+
 - Also (same request): the footer tagline reads "HingaWeb, a mental health platform for senior high
   students." (was "a guidance platform"; Bisaya/Tagalog drafts updated), and the hero label "For
   senior high students and their guidance office" (with its leaf icon) is removed, with its copy key
@@ -843,12 +857,12 @@ guidance office confirmation**.
   "saved" card after saving). It shows only when the student has sent at least one request; the five
   newest are listed, each with its reference ("Ref 1a2b3c4d") and the date sent.
 - **Three steps only**, mapped in the database so the office's own words never reach the student:
-  | Office status | Student sees |
-  |---|---|
-  | pending, never opened | Sent |
+  | Office status                                                                               | Student sees                                             |
+  | ------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+  | pending, never opened                                                                       | Sent                                                     |
   | pending but opened (any audit row: view, status change, follow-up, tag), reviewed, referred | Seen by the guidance office (with the date first opened) |
-  | resolved | Closed (with the date) |
-  "Referred" is never shown: it could worry a student before anyone has spoken to them.
+  | resolved                                                                                    | Closed (with the date)                                   |
+  | "Referred" is never shown: it could worry a student before anyone has spoken to them.       |
 - **Database:** new migration `20261011000100_my_requests.sql` adds `my_support_requests()` (security
   definer, students only, own rows only). It returns `id`, `created_at`, `stage`, `seen_at`,
   `closed_at` and nothing else: no note, concern, triage, office tag, follow-up date, or status word.
@@ -881,6 +895,7 @@ changed. Verify passes in the Linux container (57 files, 321 tests).
 The existing content-based ranking (`rank-resources`, Equation 2) now shows outside `/resources`.
 The ranking itself is unchanged: `supabase/` 0 files changed, and the browser still gets only each
 guide's order and area, never a similarity number or a vector.
+
 - **Plan conflict for the team:** Fig 13 / plan 06 says "no 'match' wording". At the user's request
   `/resources` now marks the first three guides under "All" with a **"Top match"** chip and adds the
   line "The first guides match your latest check-in best." Topic tabs keep the ranked order with no
@@ -926,14 +941,14 @@ manuscript revised December 4. **The December 4 manuscript itself is not in the 
 table numbers below are the plan's. The user adopted the plan's recommendations, except that the
 scoring order waits for the raters. Phases 13, 14 and 12 follow, in that order.
 
-| # | Decision | Where it lands |
-|---|---|---|
-| 1 | A check-in row holds mood only ("doing well") or mood + stress + c1..c4, enforced by an all-or-none CHECK | Phase 13 (schema and the branching check-in) |
-| 2 | Referral notes become `referred_to`, one of four fixed targets (guidance office, IPBM, external professional, hotline); no free text | Phase 14 |
-| 3 | Login codes go by email only for the pilot | Phase 12 |
-| 4 | Gray zone or guardrail floors first: **taken to the raters, `saw.js` unchanged** | Brief below |
-| 5 | Keep the repo's 8 audit actions (plus `contact_attempt` in Phase 14) | Manuscript only |
-| 6 | Parental consent after the study is one switch | Done here |
+| #   | Decision                                                                                                                             | Where it lands                               |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------- |
+| 1   | A check-in row holds mood only ("doing well") or mood + stress + c1..c4, enforced by an all-or-none CHECK                            | Phase 13 (schema and the branching check-in) |
+| 2   | Referral notes become `referred_to`, one of four fixed targets (guidance office, IPBM, external professional, hotline); no free text | Phase 14                                     |
+| 3   | Login codes go by email only for the pilot                                                                                           | Phase 12                                     |
+| 4   | Gray zone or guardrail floors first: **taken to the raters, `saw.js` unchanged**                                                     | Brief below                                  |
+| 5   | Keep the repo's 8 audit actions (plus `contact_attempt` in Phase 14)                                                                 | Manuscript only                              |
+| 6   | Parental consent after the study is one switch                                                                                       | Done here                                    |
 
 - **Decision 6:** migration `20261205000100_parental_consent_flag.sql` adds
   `parental_consent_required()` (returns true) and makes `student_has_tier2()` use it. While it is
@@ -1008,6 +1023,7 @@ Source: the implementation plan's Phase 13 (2.1.3.11, 2.1.3.12, 2.1.3.15) and Ph
 
   **Question for the guidance office:** the protocol steps for items 1 and 2. The placeholder count
   went from 31 to 27 (`docs/placeholders.md`).
+
 - **Branching map:** `node scripts/branching-map.js` writes `docs/branching.md` (a Mermaid flow, each
   screen's wording and answers, the safety items and their protocol steps, and four questions for
   December 16). It is built from the live config, copy and seed; a unit test fails if the file is
@@ -1184,14 +1200,14 @@ most 1000 characters, like the manuscript; drafts may lack a link (publishing ne
   copy file. Marked draft on screen until the office's December 16 review.
 - **Schema vs. the December 4 data dictionary:**
 
-| Item | Now | Manuscript action (team) |
-|---|---|---|
-| `note` length | 1000, check-in and request notes (migration, textarea, `submit-support-request`) | none |
-| `mood`, `stress` | mood NOT NULL; stress empty only on a "doing well" row (Phase 13) | Table 10 as in Phase 11 decision 1 |
-| `protocol_ref` | NOT NULL (Phase 13) | none |
-| `resources.url` | empty allowed on drafts; publishing needs it | Table 18: "required before publishing" |
-| Audit actions | the repo's 8 plus `contact_attempt` (Phase 11 decision 5) | Table 19 lists them |
-| Table numbers | comments use 10 to 22 | none |
+| Item             | Now                                                                              | Manuscript action (team)               |
+| ---------------- | -------------------------------------------------------------------------------- | -------------------------------------- |
+| `note` length    | 1000, check-in and request notes (migration, textarea, `submit-support-request`) | none                                   |
+| `mood`, `stress` | mood NOT NULL; stress empty only on a "doing well" row (Phase 13)                | Table 10 as in Phase 11 decision 1     |
+| `protocol_ref`   | NOT NULL (Phase 13)                                                              | none                                   |
+| `resources.url`  | empty allowed on drafts; publishing needs it                                     | Table 18: "required before publishing" |
+| Audit actions    | the repo's 8 plus `contact_attempt` (Phase 11 decision 5)                        | Table 19 lists them                    |
+| Table numbers    | comments use 10 to 22                                                            | none                                   |
 
 - **Table numbers:** 37 code and test comments moved from the October numbers (8 to 20) to the
   December 4 ones (10 to 22), and a migration re-issues every table comment in the database. Not
@@ -1298,6 +1314,7 @@ their OK.
   no `maxLength`. The two 1000-character notes show "N of 1000 characters" under the field. That
   count is part of the field's description, and screen readers also hear "N characters left" once
   typing pauses.
+
 - **Kept as is:** router-only navigation and the reload-on-failed-chunk retry.
 - **Waiting:** `docs/HingaWeb_Manuscript_Tables_8_and_10-22.md` was not in the repo on 2026-12-12.
   The sizes above get checked against it when it arrives.
@@ -1381,8 +1398,7 @@ reload locks the journal, and asked for the "1 characters left" fix.
   - the journal window is written only in `journal_unlock_minutes()`. The Phase 12 migration still
     shows its old interval as history; the function it made is dropped.
   - e2e, each phase on a fresh database (the mobile project skips the tests that add rows):
-    phase-03 16 passed; phase-04 5; phase-05 7; phase-07 4; phase-08 10; phase-09 6; suggestions
-    5. Phases 02 and 06 failed on the log-out wait below, then passed after the fix: phase-02 30
+    phase-03 16 passed; phase-04 5; phase-05 7; phase-07 4; phase-08 10; phase-09 6; suggestions 5. Phases 02 and 06 failed on the log-out wait below, then passed after the fix: phase-02 30
     passed, phase-06 6 passed (the amr printed again as method "otp" with a numeric timestamp).
 - **Test wait after log out (2 attempts; no expectation changed).** Log out now waits for
   `journal_lock()` before signing out, so it takes a little longer.
@@ -2380,6 +2396,7 @@ no dependency, no migration, no RLS change, no build target change; `saw.js` and
 
 Found uncommitted on `ui-cbf-visible` next to that feature and moved to its own branch. Local
 development only; no app behaviour changes outside the dev server.
+
 - **Staff verify screen (dev server only):** `src/features/auth/devTotp.js` holds fixed TOTP secrets
   for `guidance.one` and `admin.one`. On `/staff/verify` the current code shows in a box (press it to
   fill the field) and is logged to the console every 5 s; `123456` is also accepted and swapped for
@@ -2411,6 +2428,7 @@ development only; no app behaviour changes outside the dev server.
 The user asked for all work on one branch, main ("move everything to main"). GitHub now keeps main
 only. `dev-staff-2fa` (above) was the one branch whose work was not yet in main; merged with these
 choices:
+
 - **Kept from the branch:** `src/features/auth/devTotp.js` and the dev-server code box on
   `/staff/verify` (behind `import.meta.env.DEV`), the two staff TOTP factors and `.dev-totp.json`
   in `scripts/demo-seed.js`, `npm run db:seed`, `scripts/verify-all-accounts.js`, and the
@@ -2640,3 +2658,45 @@ content: drafts only. The ranking code and the Table 8 test do not change.
   - phase 03: 40 passed.
   - phase 08: 10 passed.
   - mobile: 18 passed.
+
+## 26 December: resource library sources, review sheet, staging (main, user request, 2026-12-26)
+
+Source: the user's request of 26 December: replace links that are specific to another country
+(starting with the NHS money page and the UK National Careers Service). Prefer Philippine sources,
+then WHO, UNICEF and UNESCO, and keep foreign university or government pages only for general topics
+where nothing local fits. Keep the tags unless the content changes, and keep check:library's (a)
+and (b) empty.
+
+- **Replaced (6):**
+
+  | Guide                                    | Was                         | Now                                                           |
+  | ---------------------------------------- | --------------------------- | ------------------------------------------------------------- |
+  | When money worries are on your mind      | NHS (money worries)         | UNICEF Viet Nam, family budgeting in times of money stress    |
+  | Exploring careers that fit you           | UK National Careers Service | DOLE Bureau of Local Employment, Careerinfo PH (careers list) |
+  | Exam stress: staying steady before tests | Queensland Government       | UNICEF India, tips for students before exams                  |
+  | When home feels heavy                    | Queensland Government       | UNICEF India, six tips for teens and their parents            |
+  | When the future feels uncertain          | NHS (dealing with change)   | UNICEF Cambodia (Voices of Youth), five tips                  |
+  | Sleep and routine                        | NHS (sleep habits)          | UNICEF Europe and Central Asia, teenagers and tiredness       |
+
+- **Not used:** the BSP's financial education videos for learners (about saving, not about money
+  worries at home), UNICEF Nepal (written for the September 2025 protests, with Nepal help lines),
+  the PIA sleep feature (bot check, 403), and the Trinity University of Asia course guide (timed
+  out).
+- **Kept from abroad, general topics:** Carnegie Mellon (study planning), North Carolina
+  (procrastination, choosing a course), Northern Illinois (asking a teacher), NHS (breathing).
+- **Tags:** unchanged. Each guide keeps its topic, so the tags still hold, and check:library is
+  unchanged: (a) and (b) empty for the full library and the demo set, and the same (c) lists.
+- **Link check, 26 December:** 17 of 18 loaded in Chromium with the expected title. The UNC advising
+  page shows a "Checking connection" step to automated browsers and then loads the page (about 15
+  seconds in headless Chromium). A person's browser passes it.
+- **Test:** the check:copy unit test now scans the same fields as check:copy (title, summary,
+  source). Two UNICEF addresses contain "anxiety" and "anxious", but students do not read the
+  address as our copy.
+- **Landing page (no code change):** "Short reads" picks its pictures by the last part of the link
+  (`exam-stress`, `sleep-problems`). The new exam link ends in `how-deal-anxiety-exams`, so in the
+  demo the large card no longer shows the exam animation, and the three picks fall back to the
+  order the guides are listed in. Staging's YoungMinds guides are not affected.
+- **Review sheet:** `docs/resource-library-for-guidance-review.md`, generated from the two library
+  files: title, summary, source link, the four tags, and Approve / Change / Reject and Notes columns.
+- **Manuscript:** item 17 in "Manuscript updates needed" (`docs/CHANGES_DEC2026.md`): the library is
+  drafted by the researchers and approved by the guidance office.

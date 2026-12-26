@@ -292,6 +292,14 @@ step's details and checks are in `docs/questions.md`, under "Dec 2026 Phase 1" t
     runs iOS 15 can update to 15.8. iOS 15.0 to 15.3 show the app without styles.
     - Android stays 8.0 or later, with Chrome 111 or later. Chrome 138 is the last version for
       Android 8 and 9, so those phones meet it with an updated Chrome.
+17. **Resource library (content-based filtering, Table 18 `resources`, and the guidance role):**
+    the library is drafted by the researchers and approved by the guidance office. The research
+    team wrote 18 guides (title, plain-English summary, one link to a public page, and the four
+    C1 to C4 tags). They are loaded as drafts, and a guide is published only when a guidance
+    account approves it (Phase 15). The guidance office reviews them with
+    `docs/resource-library-for-guidance-review.md`. Wherever the manuscript says the guidance
+    office writes or supplies the resources, change it to say that the office reviews and
+    approves them.
 
 ## Field sizes: Tables 10-22 against the app (decided 12 December)
 

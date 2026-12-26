@@ -1,8 +1,11 @@
 // HingaWeb resource library (user request, 2026-12-24). The team writes these guides; the
 // guidance office only approves them (Phase 15: an approved guide is published, every other guide
-// is a draft). Each guide links to one public page, chosen from public bodies (WHO, UNICEF, NHS,
-// government offices) and university student services. Every link was opened in a browser on
-// 24 December 2026.
+// is a draft). Each guide links to one public page: Philippine government offices first (DOLE,
+// UniFAST, the UP Office of Admissions), then WHO and UNICEF. Foreign university and NHS pages
+// are kept only for general topics where no local page fits (study skills, asking a teacher,
+// choosing a course, breathing). Every link was opened in a browser on 24 December 2026; six
+// country-specific links (NHS, the UK National Careers Service, the Queensland Government) were
+// replaced on 26 December 2026.
 //
 // What is here is what students read: the title, a short summary in plain English for senior high
 // students in the Philippines, and the name of the source. The four area tags are NOT here: they
@@ -26,10 +29,10 @@ export const RESOURCE_LIBRARY = Object.freeze([
   {
     key: 'exam-stress',
     title: 'Exam stress: staying steady before tests',
-    url: 'https://www.qld.gov.au/youth/looking-after-your-mental-health/managing-your-thoughts/exam-stress',
-    source: 'Queensland Government',
+    url: 'https://www.unicef.org/india/stories/how-deal-anxiety-exams',
+    source: 'UNICEF',
     summary:
-      'Feeling nervous before exams is very common. This page has study ideas, like breaking topics into small tasks and taking short breaks, and tips for sleep, food and the morning of the exam.',
+      'Feeling worried before exams is normal. UNICEF’s tips for students include talking with family and friends about how you feel, going to bed at the same time each night, and putting your phone away before you sleep. When you feel restless, try breathing slowly and deeply.',
   },
   {
     key: 'procrastination',
@@ -59,10 +62,10 @@ export const RESOURCE_LIBRARY = Object.freeze([
   {
     key: 'money-worries',
     title: 'When money worries are on your mind',
-    url: 'https://www.nhs.uk/every-mind-matters/lifes-challenges/money-worries-mental-health/',
-    source: 'NHS',
+    url: 'https://www.unicef.org/vietnam/stories/family-budgeting-times-financial-stress',
+    source: 'UNICEF',
     summary:
-      'Worries about money at home can make it hard to focus on school. This page has ways to look after yourself when money is tight, and explains why it helps to talk about it with someone you trust.',
+      'When money is tight at home, it can be hard to focus on school. UNICEF’s family budgeting steps, written for parents, show how to list what your family spends each month, sort needs from wants, and decide together where to spend less. You can share them with a parent or guardian, and talk with your guidance office if money worries are affecting school.',
   },
   {
     key: 'college-aid',
@@ -75,10 +78,10 @@ export const RESOURCE_LIBRARY = Object.freeze([
   {
     key: 'home-heavy',
     title: 'When home feels heavy',
-    url: 'https://www.qld.gov.au/youth/relationships-safety-sexuality/family-relationships-care',
-    source: 'Queensland Government',
+    url: 'https://www.unicef.org/india/stories/six-tips-adolescents-building-better-relationships-parents',
+    source: 'UNICEF',
     summary:
-      'Arguments, changes and pressure at home happen in many families. This page has ideas for easing tension and telling your family how you feel. If someone at home is hurting you or you do not feel safe, call one of the help lines on this site right away.',
+      'Tension at home happens in many families. UNICEF’s checklist for teenagers suggests spending one-to-one time with a parent, doing things you both enjoy, and talking about everyday things, and it reminds you that you can ask a trusted adult or your guidance counselor for help. If someone at home is hurting you or you do not feel safe, call one of the help lines on this site right away.',
   },
   // ---- Future (C3) ----
   {
@@ -100,18 +103,18 @@ export const RESOURCE_LIBRARY = Object.freeze([
   {
     key: 'career-exploration',
     title: 'Exploring careers that fit you',
-    url: 'https://nationalcareers.service.gov.uk/explore-careers',
-    source: 'National Careers Service (UK)',
+    url: 'https://cip.philjobnet.gov.ph/?post_type=careers',
+    source: 'Department of Labor and Employment',
     summary:
-      'Browse job profiles to see what people do each day and what training they need. If you are not sure where to start, answer a few questions about your interests to find areas to explore. Pay and training details are for the UK, so check local options with your guidance office.',
+      'Careerinfo PH, from the Department of Labor and Employment, has short profiles of jobs in the Philippines. Each one explains what the work involves, the course or training you need, what the schooling costs and the usual pay. Pick a few that interest you and talk them over with your guidance office.',
   },
   {
     key: 'uncertainty',
     title: 'When the future feels uncertain',
-    url: 'https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/how-to-deal-with-change/',
-    source: 'NHS',
+    url: 'https://www.unicef.org/cambodia/stories/five-tips-young-people-feeling-anxious',
+    source: 'UNICEF',
     summary:
-      'Not knowing what comes next, like results or plans after senior high, can keep your mind busy. This page has ten small things to try, such as focusing on the next few days, noticing what is going well, and talking with someone you trust.',
+      'Not knowing what comes next, like results or plans after senior high, can make anyone uneasy. These five tips come from Voices of Youth, UNICEF’s site for young people: breathe slowly, talk with someone you trust, look after your sleep and meals, and plan early for things you know are coming, like a test or a deadline.',
   },
   // ---- Coping (C4) ----
   {
@@ -133,10 +136,10 @@ export const RESOURCE_LIBRARY = Object.freeze([
   {
     key: 'sleep-routine',
     title: 'Sleep and routine',
-    url: 'https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/how-to-fall-asleep-faster-and-sleep-better/',
-    source: 'NHS',
+    url: 'https://www.unicef.org/eca/stories/why-does-my-teenager-seem-so-tired',
+    source: 'UNICEF',
     summary:
-      'Going to bed and waking up at about the same time each day helps your body know when it is time to sleep. This page has six small habits to try, like a calm routine before bed and putting your phone away an hour before you sleep.',
+      'Most teenagers need eight to ten hours of sleep, and it is normal for your body clock to shift later during your teens. This UNICEF page is written for parents, but its ideas work for you too: go to bed at the same time each day, use your bedroom for sleep, and keep your phone out of it at night.',
   },
   {
     key: 'physical-activity',
