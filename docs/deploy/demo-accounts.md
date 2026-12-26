@@ -2,9 +2,15 @@
 
 The staging site, <https://hingaweb-staging.vercel.app>, holds demo data only. It was loaded on
 13 December 2026 by `scripts/staging-seed.js` (`docs/demo.md`, section 3): 2 staff accounts, 8
-support requests, 2 crisis events (1 still active), and 12 resources (11 published, "Sleep and
-routine" waiting for approval). It has 17 students: 3 test students and 14 fictional ones. Test
-Students Two and Three were added the same day, set up like Test Student One.
+support requests, 2 crisis events (1 still active), and 12 resources. It has 17 students: 3 test
+students and 14 fictional ones. Test Students Two and Three were added the same day, set up like
+Test Student One.
+
+**Resources since 26 December 2026:** 19 rows. 17 are published, all from the HingaWeb resource
+library (`src/content/resource-library.js`), approved by "Guidance Associate (demo)". 2 are drafts
+waiting for approval: the library's "Sleep and routine" and the old "Young carers" guide, kept
+unpublished because a student view is recorded for it. The other 11 old YoungMinds guides were
+deleted (`docs/questions.md`, "26 December").
 
 > **No passwords in this file.** Each staff password is only in `.staging-accounts.json`, on the
 > computer that loaded the demo data. Git ignores that file: never commit it, paste it into a chat
@@ -81,8 +87,9 @@ private (incognito) window for staff. Two tabs of the same window share one sign
    the form with an https link and save. It is saved as a draft: the administrator cannot publish
    it.
 10. **Guidance approves it.** Sign out and sign in as guidance again. Open **Resources** ("Resources
-    for students"). "Waiting for approval" lists the new draft and the demo draft "Sleep and
-    routine". Press **Approve and publish**: the guide appears on the public **Guides** page.
+    for students"). "Waiting for approval" lists the new draft and the demo drafts "Sleep and
+    routine" and "Young carers". Press **Approve and publish**: the guide appears on the public
+    **Guides** page.
 
 Everything done in the script stays on staging, and the demo data cannot be loaded a second time.
 So resolve each crisis event you raise, and keep test requests to the test students.

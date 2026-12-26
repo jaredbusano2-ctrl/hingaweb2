@@ -2700,3 +2700,11 @@ and (b) empty.
   files: title, summary, source link, the four tags, and Approve / Change / Reject and Notes columns.
 - **Manuscript:** item 17 in "Manuscript updates needed" (`docs/CHANGES_DEC2026.md`): the library is
   drafted by the researchers and approved by the guidance office.
+- **Staging resources, 26 December (user decision):** one guarded SQL block through the linked CLI,
+  on hingaweb-staging only. Before: 12 rows, all YoungMinds, 11 published, 1 draft (the old "Sleep
+  and routine"), 1 resource view (on "Young carers"). It deleted the 11 YoungMinds guides with no
+  resource view, set "Young carers" to unpublished, and added the 18 library guides (17 published
+  by "Guidance Associate (demo)", "Sleep and routine" a draft). After: 19 rows, 17 published (all
+  from the library), 2 drafts ("Young carers" and "Sleep and routine"), resource views unchanged
+  at 1. Staging was redeployed from 95ee33c and the alias moved; check:staging: site 12 of 12, auth
+  3 of 6 (the code email templates and custom SMTP wait on Brevo).
